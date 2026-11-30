@@ -77,6 +77,14 @@
       "use": "@vercel/static"
     },
     {
+      "src": "visit-report.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "rte.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "xlsx.full.min.js",
       "use": "@vercel/static"
     },

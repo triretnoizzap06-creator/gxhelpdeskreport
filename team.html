@@ -447,7 +447,7 @@ function toolModal(gi, ii, mode) {
     if (team !== TEAM) toast('Added to ' + TEAMLABEL[team] + ' ✓');
   });
 }
-$('#vrOpen').onclick = () => !window.VisitReport ? toast('Report tool did not load (visit-report.js) — refresh the page') : VisitReport.open({ by: ME && ME !== 'SPV' ? nick(ME) : (AUTH && AUTH.spv ? SPVNAME : '') });
+$('#vrOpen').onclick = () => !window.VisitReport ? toast('Report tool did not load (visit-report.js) — refresh the page') : VisitReport.open({ by: ME && ME !== 'SPV' ? ME : (AUTH && AUTH.spv ? SPVFULL : '') });
 $('#tEdit').onclick = () => { TL.edit = !TL.edit; renderTools(); };
 $('#tLogin').onclick = () => {
   const el = document.createElement('div'); el.className = 'md';

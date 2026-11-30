@@ -1146,7 +1146,7 @@ addQ('reposisi-relokasi', [
 (() => {
 /* urutan opsi diacak deterministik (sama di setiap load) supaya posisi jawaban benar tidak berpola */
 const mix = (seed, n) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const p = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; const j = h % (i + 1); [p[i], p[j]] = [p[j], p[i]]; } return p; };
-const S = (id, arr) => { const m = window.KB_MATERI.find(x => x.id === id); if (m) m.quiz = arr.map(([q, o, a, e]) => { const p = mix(id + q, o.length); return { q, o: p.map(i => o[i]), a: p.indexOf(a), e }; }); };
+const S = (id, arr, add) => { const m = window.KB_MATERI.find(x => x.id === id); if (m) m.quiz = (add ? (m.quiz || []) : []).concat(arr.map(([q, o, a, e]) => { const p = mix(id + q, o.length); return { q, o: p.map(i => o[i]), a: p.indexOf(a), e }; })); };
 
 /* ---------------- INFO HELPDESK ---------------- */
 S('sop-flow-helpdesk', [
@@ -1197,8 +1197,8 @@ S('masterlist-vip', [
 ]);
 S('inv-vip-25', [
   ['Setiap bulan, PIC wajib meng-update INV VIP group yang dibagikan kepadanya. Pada tanggal berapa?', ['Tanggal 25', 'Tanggal 1', 'Tanggal 20', 'Tanggal 30'], 0, 'Setiap tanggal 25, masing-masing PIC meng-update INV VIP group miliknya di sheet Reminder Bill 25.'],
-  ['Tanggal 25 tiba dan group Canggu Property M, Taman Bali Surga, dan Padma perlu di-update. Siapa PIC-nya?', ['Sevia', 'Desi', 'Bagas', 'Rani'], 0, 'Ketiga group itu dipegang Sevia. Desi memegang Balinest dan Red Cubic, Bagas memegang Gilangram dan Betrand.'],
-  ['Tanggal 25 tiba dan INV group BnB Profits serta Saridewi perlu di-update. Siapa PIC-nya?', ['Sita', 'Oka', 'Desi', 'Rani'], 0, 'BnB Profits dan Saridewi dipegang Sita. Oka memegang Taufik Hidayat, Rani memegang Mr. Arnaulth dan Pepito.'],
+  ['Tanggal 25 tiba dan kamu perlu meng-update INV VIP. Di sheet mana update itu dilakukan?', ['Reminder Bill 25', 'Masterlist VIP & Intracity', 'Outstanding Bills DIA', 'Pak Ferre Project Overview'], 0, 'INV VIP di-update di sheet Reminder Bill 25 — VIP & Intracity.'],
+  ['Kamu tidak menemukan link sheet Reminder Bill 25 di bookmark. Selain di Knowledge Base, di mana link itu juga tersedia?', ['Di deskripsi group', 'Di email CSO', 'Di Qiscus Helpdesk', 'Di ticket GX-One'], 0, 'Link sheet Reminder Bill 25 juga dicantumkan di deskripsi group.'],
 ]);
 S('tools-akses', [
   ['Rekan baru di tim menanyakan password Qiscus Helpdesk. Ke mana sebaiknya kamu mengarahkannya?', ['Tools & Access di dashboard tim', 'Materi Tools & Access di KB', 'Pesan tersemat di grup WA', 'Email cso@globalxtreme.net'], 0, 'Password tidak ditampilkan di Knowledge Base karena halamannya publik. Cek Tools & Access di Dashboard Helpdesk/AM atau tanya SPV.'],
@@ -1255,6 +1255,9 @@ S('proforma-invoice', [
   ['Customer menerima proforma hardware, tetapi baru ingin menyetujuinya 10 hari kemudian. Apa yang perlu kamu sampaikan?', ['Berlaku 1 minggu, perlu proforma baru', 'Berlaku 2 minggu, masih bisa dipakai', 'Berlaku 1 bulan, masih bisa dipakai', 'Berlaku sampai barang habis'], 0, 'Proforma hardware hanya berlaku 1 minggu. Setelah itu perlu dibuatkan proforma baru.'],
   ['Invoice customer sudah terbit 7 hari dan belum juga dibayar. Apa konsekuensinya bagi layanan?', ['Layanan auto-disconnect', 'Diberi grace otomatis', 'Invoice dibatalkan', 'Dikenakan denda 10%'], 0, 'Invoice jatuh tempo 7 hari setelah terbit. Lewat dari itu, layanan auto-disconnect.'],
 ]);
+S('proforma-invoice', [
+  ['Billing Helpdesk sudah membuat proforma dari ticket GX-One yang kamu kirim. Ke mana nomor ticket proforma diinfokan?', ['Group CSO', 'Group VIP customer', 'Email customer', 'Qiscus Helpdesk'], 0, 'Request proforma lewat ticket GX-One ke Billing Helpdesk, lalu nomor ticket proforma diinfokan di group CSO.'],
+], true);
 S('changing-customer-data', [
   ['Customer ingin mengubah data pelanggan di akunnya. Lewat jalur apa permintaan ini diajukan sekarang?', ['Form GX Document dan ticket GX-One', 'Google Form dan ticket GX-One', 'Email ke Billing Helpdesk', 'Form GX Document lewat chat WA'], 0, 'Perubahan data memakai form GX Document dan ticket GX-One ke Billing Helpdesk. Google Form sudah tidak dipakai.'],
   ['Dari permintaan berikut, mana yang masih diproses lewat email, bukan lewat form?', ['Berhenti layanan TV', 'Ganti alamat', 'Ganti nomor HP', 'Ganti pemilik akun'], 0, 'Trial, refund, dan stop layanan TV masih diproses lewat email.'],
@@ -1271,8 +1274,8 @@ S('maintenance-fee', [
 ]);
 S('follow-up-blokir', [
   ['Bulan ini November dan kamu akan memilih UID blokir untuk di-follow up. Blokir bulan apa yang boleh dipilih?', ['Agustus sampai Oktober', 'Oktober saja', 'Mei sampai Oktober', 'September sampai Oktober'], 0, 'Kriteria umur blokir maksimal 3 bulan ke belakang.'],
-  ['UID blokir yang ingin kamu ambil ternyata sudah di-follow up rekanmu 4 hari lalu. Apakah boleh kamu ambil?', ['Tidak, harus lewat 7 hari', 'Boleh, sudah lewat 3 hari', 'Boleh bila template berbeda', 'Boleh bila beda shift'], 0, 'UID yang dipilih harus belum di-follow up dalam 7 hari terakhir.'],
-  ['Berapa target harian follow up user blokir untuk setiap CSO?', ['2 UID, masing-masing dengan ticket', '1 UID, dengan ticket', '5 UID, ticket tidak wajib', '10 UID per minggu, tanpa ticket'], 0, 'Setiap CSO wajib follow up 2 UID per hari dan membuat ticket untuk setiap follow up.'],
+  ['Kamu menulis pesan follow up untuk customer blokir. Setelah menyapa namanya, data apa yang wajib kamu sebutkan?', ['ID, Paket, dan Alamat', 'Nama sales dan MRR', 'Nomor KTP dan email', 'Riwayat tiket teknis'], 0, 'Pesan berisi sapaan nama, lalu info ID, Paket, Alamat, dan status nonaktif sementara karena pembayaran periode tersebut belum diterima.'],
+  ['Saat kamu follow up, customer blokir mengaku sudah membayar tagihannya. Apa yang kamu lakukan?', ['Minta bukti bayar', 'Langsung aktifkan layanan', 'Tutup ticket tanpa catatan', 'Minta customer bayar ulang'], 0, 'Bila customer sudah membayar, minta bukti bayarnya, lalu tutup pesan dengan tanda tangan "[Nama CSO] – GlobalXtreme".'],
   ['Saat follow up user blokir, penawaran apa yang kamu sampaikan agar customer aktif kembali?', ['6 bulan diskon 10%, 12 bulan 20%', '3 bulan diskon 5%, 6 bulan 10%', 'Gratis 1 bulan berikutnya', '12 bulan diskon 25%'], 0, 'Tawarkan perpanjangan 6 bulan dengan diskon 10% atau 12 bulan dengan diskon 20%.'],
 ]);
 S('e-form', [
@@ -1283,7 +1286,6 @@ S('e-form', [
   ['Kamu menulis nama customer di GX Document. Mana penulisan yang sesuai aturan?', ['Made Budi Santosa', 'MADE BUDI SANTOSA', 'made budi santosa', 'Made budi santosa'], 0, 'Nama ditulis dengan huruf kapital di awal setiap kata; singkatan tetap sesuai aslinya.'],
 ]);
 S('cashier-dcr', [
-  ['Kamu menyusun Daily Cashier Report untuk dikirim ke SPV. Pembayaran dipisahkan ke dalam kelompok apa?', ['GlobalXtreme, SBN, Pasang Baru', 'GlobalXtreme, SBN, Reaktivasi', 'Cash, Transfer, QRIS, VA', 'Bali, Malang, Online'], 0, 'DCR memisahkan GlobalXtreme, SBN, dan Pasang Baru (masing-masing Cash dan Debet/CC), plus daftar UID Promo Google Review.'],
 ]);
 S('retention-program', [
   ['Customer belum membayar bulan berjalan, dan tagihan bulan berikutnya sudah terbit tanggal 25. Berapa bulan yang harus ia bayar?', ['2 bulan', '1 bulan', '3 bulan', 'Prorata saja'], 0, 'Bila membayar setelah tagihan bulan berikutnya terbit, customer membayar 2 bulan.'],

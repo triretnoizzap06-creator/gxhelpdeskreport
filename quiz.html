@@ -276,7 +276,7 @@ function home() {
     <form class="join" id="joinF"><input id="pinIn" placeholder="PIN" maxlength="8" autocomplete="off" aria-label="PIN quiz"><button class="btn y" style="font-size:16px;padding:12px 22px">Join quiz →</button></form>
     ${IS_SPV ? `<div class="h2">Live quiz (SPV)</div><div class="panel"><div class="fg">
       <div><label>Question set</label><select id="hSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === 'admin' ? 'selected' : ''}>${esc(l)} (${questions(k).length} questions)</option>`).join('')}</select></div>
-      <div><label>Number of questions</label><select id="hN"><option value="10">10 random questions</option><option value="20">20 random questions</option><option value="35" selected>35 questions</option><option value="0">All questions</option></select></div>
+      <div><label>Number of questions</label><select id="hN"><option value="10">10 random questions</option><option value="20">20 random questions</option><option value="35" selected>35 questions</option><option value="0">All questions</option><option value="p1">Part 1 (first half of the set)</option><option value="p2">Part 2 (second half of the set)</option></select></div>
       <div><label>Time per question</label><select id="hT"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></div>
       <div><label>Session title</label><input id="hTitle" placeholder="mis. Test Administrasi — Nov 2026"></div></div>
       <button class="btn pri" id="hCreate">Create session & show QR</button></div>
@@ -294,7 +294,9 @@ async function loadSessions() {
 }
 async function createSession() {
   const set = $('#hSet').value, all = questions(set); if (!all.length) return toast('This set has no questions yet');
-  const qs = prepare(all, +$('#hN').value), title = $('#hTitle').value.trim() || `Quiz ${SETNAME[set]} — ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const nv = $('#hN').value, part = nv === 'p1' ? 1 : nv === 'p2' ? 2 : 0, half = Math.ceil(all.length / 2);
+  const pool = part ? (part === 1 ? all.slice(0, half) : all.slice(half)) : all;   // Part 1/2 = fixed split of the set, so 2 sessions cover every question once
+  const qs = prepare(pool, part ? 0 : +nv), title = $('#hTitle').value.trim() || `Quiz ${SETNAME[set]}${part ? ' — Part ' + part : ''} — ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   $('#hCreate').disabled = true;
   const r = await API.create({ title, set_key: set, timer_s: +$('#hT').value, questions: qs });
   $('#hCreate').disabled = false;
@@ -307,7 +309,7 @@ async function host(code) {
   const s = await API.session(code); if (!s) { app.innerHTML = '<div class="msg">Session not found.</div>'; return; }
   const url = joinUrl(code);
   app.innerHTML = `<p style="margin:0 0 14px"><button class="btn sm" data-home>← All sessions</button></p><h1>${esc(s.title || 'Live quiz')}</h1><p class="lead">${esc(SETNAME[s.set_key] || '')} · ${s.n ?? s.questions.length} questions · ${s.timer_s} seconds per question</p>
-    <div class="host"><div class="pin"><small>SCAN ATAU MASUKKAN PIN</small><div class="code">${esc(code)}</div><div class="qr" id="qr"></div><div class="url">${esc(url)}</div>
+    <div class="host"><div class="pin"><small>SCAN OR ENTER THE PIN</small><div class="code">${esc(code)}</div><div class="qr" id="qr"></div><div class="url">${esc(url)}</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn sm" id="cpy">Copy link</button><button class="btn sm" id="tog">${s.status === 'open' ? 'Close session' : 'Reopen'}</button><button class="btn sm" id="qref" title="Replace this session&#39;s questions with the latest question bank (before anyone starts)">↻ Refresh questions</button><button class="btn sm danger" id="del">Delete</button></div></div>
       <div><div class="lb"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Leaderboard</b><span id="cnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span> <button class="btn sm mute" data-mute data-host-live type="button"></button><button class="btn sm" id="bhsBtn" title="Go through questions one by one: answer spread, key & explanation">📖 Review questions</button><button class="btn sm y" id="podBtn" title="Tampilkan podium layar penuh">🏆 Podium</button><span class="pill ${s.status}">${s.status === 'open' ? 'Live' : 'Ditutup'}</span></div><div id="prog" class="prog hidden"></div><div id="pod"></div><div id="lb"></div><div style="font-size:12px;color:var(--muted);margin-top:8px">Click a player&#39;s name to review their answers.</div></div>
       <div class="appr"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Players & approval</b><span id="pcnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span><button class="btn sm y hidden" id="apAll">Approve all</button></div><div id="ap"></div>
@@ -398,7 +400,7 @@ async function discuss(code, title, at) {
   const stats = k => { const q = Q[k], cnt = q.o.map(() => []), none = []; R.forEach(x => { const a = (x.answers || [])[k] || {}; if (a.c == null || !cnt[a.c]) none.push(x.player); else cnt[a.c].push(x.player); }); return { q, cnt, none, ok: cnt[q.a].length }; };
   const draw = () => { const { q, cnt, none, ok } = stats(i), n = R.length, pct = v => n ? Math.round(v / n * 100) : 0;
     const hard = Q.map((_, k) => stats(k).ok / n);
-    m.innerHTML = `<div class="bhs-in"><div class="bhs-top"><div><small>📖 PEMBAHASAN · ${esc(title || 'Live quiz')}</small><b>Question ${i + 1} / ${Q.length}</b></div><span class="sp"></span><label class="bhs-nm"><input type="checkbox" id="bhNm" ${names ? 'checked' : ''}> tampilkan nama</label><button class="btn sm" data-x>Close</button></div>
+    m.innerHTML = `<div class="bhs-in"><div class="bhs-top"><div><small>📖 REVIEW · ${esc(title || 'Live quiz')}</small><b>Question ${i + 1} / ${Q.length}</b></div><span class="sp"></span><label class="bhs-nm"><input type="checkbox" id="bhNm" ${names ? 'checked' : ''}> show names</label><button class="btn sm" data-x>Close</button></div>
       <div class="bhs-q">${esc(q.q)}</div>
       <div class="bhs-o">${q.o.map((o, j) => `<div class="bo ${j === q.a ? 'ok' : ''}"><div class="bo-t"><span class="sh">${SHAPES[j % 4]}</span><span class="tx">${esc(o)}</span><b>${cnt[j].length}</b></div><div class="bo-bar t${j % 4}"><i style="width:${pct(cnt[j].length)}%"></i></div>${names && cnt[j].length ? `<div class="bo-nm">${cnt[j].map(esc).join(', ')}</div>` : ''}</div>`).join('')}
         ${none.length ? `<div class="bo none"><div class="bo-t"><span class="sh">⏱</span><span class="tx">No answer / time out</span><b>${none.length}</b></div>${names ? `<div class="bo-nm">${none.map(esc).join(', ')}</div>` : ''}</div>` : ''}</div>
@@ -406,7 +408,7 @@ async function discuss(code, title, at) {
       ${(() => { const wrong = q.o.flatMap((o, j) => j === q.a ? [] : cnt[j].map(nm => [nm, o])), right = cnt[q.a];
         return `<div class="bhs-who"><div class="bw bad"><b>✗ Wrong (${wrong.length + none.length})</b>${wrong.length || none.length ? wrong.map(([nm, o]) => `<span title="Memilih: ${esc(o)}">${esc(nm)} <i>→ ${esc(o.length > 38 ? o.slice(0, 36) + '…' : o)}</i></span>`).join('') + none.map(nm => `<span>${esc(nm)} <i>→ no answer</i></span>`).join('') : '<em>Everyone got it right 🎉</em>'}</div>
           <div class="bw ok"><b>✓ Correct (${right.length})</b>${right.length ? right.map(nm => `<span>${esc(nm)}</span>`).join('') : '<em>None yet</em>'}</div></div>`; })()}
-      <div class="bhs-nav"><button class="btn" id="bhP" ${i ? '' : 'disabled'}>← Sebelumnya</button><div class="bhs-dots">${hard.map((h, k) => `<button class="${k === i ? 'on' : ''} ${h < .5 ? 'hard' : ''}" data-bq="${k}" title="Question ${k + 1}: ${Math.round(h * 100)}% correct">${k + 1}</button>`).join('')}</div><button class="btn pri" id="bhN">${i < Q.length - 1 ? 'Berikutnya →' : '🏆 Podium'}</button></div>
+      <div class="bhs-nav"><button class="btn" id="bhP" ${i ? '' : 'disabled'}>← Previous</button><div class="bhs-dots">${hard.map((h, k) => `<button class="${k === i ? 'on' : ''} ${h < .5 ? 'hard' : ''}" data-bq="${k}" title="Question ${k + 1}: ${Math.round(h * 100)}% correct">${k + 1}</button>`).join('')}</div><button class="btn pri" id="bhN">${i < Q.length - 1 ? 'Next →' : '🏆 Podium'}</button></div>
       <div class="bhs-leg"><span class="hard">merah</span> = under 50% of players answered correctly — focus here</div></div>`;
   };
   const go = k => { i = k; draw(); };

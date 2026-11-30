@@ -115,6 +115,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .h2t{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:6px 0 10px}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.cv{grid-template-columns:1fr}.sumk{grid-template-columns:repeat(2,1fr)}.tt .hm{display:none}}
 @media (max-width:600px){.top{flex-wrap:wrap;padding:10px 14px}.top h1{display:none}main{padding:16px 12px 50px}.pg{padding:20px 14px}.cv{padding:30px 22px}.cv h2{font-size:34px}.fg{grid-template-columns:1fr}.lrow{grid-template-columns:1fr}}
+.rtag{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(52,199,89,.14);color:#1E8E3E;margin-left:8px;white-space:nowrap}.rtag.var{background:rgba(255,159,10,.16);color:#B25E00}
 </style>
 </head>
 <body>
@@ -135,7 +136,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
     <div class="bar">
       <select id="month" aria-label="Month"></select>
       <button class="btn pri" id="addBtn">+ Task</button>
-      <button class="btn" id="copyBtn" title="Copy Daily, Weekly, Monthly & Pak Ferre tasks from the previous month (status reset)">Copy routine tasks from last month</button>
+      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). Weekly tasks are not copied — they change every month.">Copy routine tasks from last month</button>
       <button class="btn y hidden" id="importBtn">Import Monthly Tracker</button>
       <button class="btn hidden" id="inv25Btn" title="Create the team monthly task: update INV VIP in Reminder Bill 25 per assignee">+ Task INV VIP (25th)</button>
       <span class="grow"></span>
@@ -474,13 +475,13 @@ function renderTodo() {
   let html = '';
   if (!v || v === 'me') html += `<div class="blk-h"><h2>Personal To-Do List</h2></div>` + SECTIONS.map(([k, name]) => {
     const rows = list.filter(x => !x.team && x.section === k).sort(bySort), tot = mine.filter(x => x.section === k), dn = tot.filter(x => x.status === 'DONE').length;
-    return `<div class="sec"><div class="sec-h"><h2>${name}</h2><span class="cnt">${dn}/${tot.length} done</span><span class="sp"></span><button class="btn sm" data-add="${k}">+ Task</button></div>
+    return `<div class="sec"><div class="sec-h"><h2>${name}</h2>${k === 'WEEKLY' ? '<span class="rtag var" title="Not routine — the load can be different every month; not copied to the next month">Varies per month</span>' : ['DAILY', 'MONTHLY', 'FERRE'].includes(k) ? '<span class="rtag" title="Routine — copied to next month with “Copy routine tasks”">Routine</span>' : ''}<span class="cnt">${dn}/${tot.length} done</span><span class="sp"></span><button class="btn sm" data-add="${k}">+ Task</button></div>
       ${rows.length ? rowsHtml(rows) : `<div class="empty">${tot.length ? 'No tasks match the filter.' : 'No tasks yet.'}</div>`}</div>`;
   }).join('');
   const TB = [['HD', 'To-Do List Helpdesk Customer Support', '/dashboard-helpdesk'], ['AM', 'To-Do List Account Manager VIP', '/dashboard-am']].filter(([tm]) => !v || v === tm);
   if (TB.length) html += `<div class="blk-h"><h2>Team To-Do List</h2></div>` + TB.map(([tm, name, href]) => {
     const rows = list.filter(x => x.team === tm).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999')), tot = teamT.filter(x => x.team === tm), dn = tot.filter(x => x.status === 'DONE').length;
-    return `<div class="sec team ${tm}"><div class="sec-h"><h2>${name}</h2><span class="cnt">${dn}/${tot.length} done</span><span class="sp"></span><a class="btn sm" href="${href}" target="_blank" rel="noopener">Open team dashboard ↗</a><button class="btn sm" data-addteam="${tm}">+ Task tim</button></div>
+    return `<div class="sec team ${tm}"><div class="sec-h"><h2>${name}</h2><span class="cnt">${dn}/${tot.length} done</span><span class="sp"></span><a class="btn sm" href="${href}" target="_blank" rel="noopener">Open team dashboard ↗</a><button class="btn sm" data-addteam="${tm}">+ Team task</button></div>
       ${rows.length ? rowsHtml(rows, true) : `<div class="empty">${tot.length ? 'No tasks match the filter.' : 'No tasks for this team yet.'}</div>`}</div>`;
   }).join('');
   $('#secs').innerHTML = html;
@@ -507,13 +508,13 @@ function taskModal(t) {
   const asOpts = `<option value="">— Myself (not assigned) —</option>` + ['HD', 'AM'].map(tm => `<optgroup label="${TEAMNAME[tm]}"><option value="${tm}:*">${TEAMNAME[tm]} (all members)</option>${ROSTER[tm].map(([f, k]) => `<option value="${tm}:${esc(f)}">${esc(k)} — ${esc(f)}</option>`).join('')}</optgroup>`).join('');
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${isNew ? 'Add task' : 'Edit task'} · ${ymLabel(t.month)}</h3>
     <div class="fg">
-      <div class="f"><label>Bagian</label><select data-f="section">${SECTIONS.map(([k, n]) => `<option value="${k}" ${k === t.section ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      <div class="f"><label>Kategori</label><input data-f="category" list="catList" value="${esc(t.category)}" placeholder="General / VIP / Pribadi"><datalist id="catList"><option>General</option><option>VIP</option><option>Pribadi</option><option>Helpdesk</option><option>AM</option></datalist></div>
+      <div class="f"><label>Section</label><select data-f="section">${SECTIONS.map(([k, n]) => `<option value="${k}" ${k === t.section ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="f"><label>Category</label><input data-f="category" list="catList" value="${esc(t.category)}" placeholder="General / VIP / Pribadi (Pribadi = not in the report)"><datalist id="catList"><option>General</option><option>VIP</option><option>Pribadi</option><option>Helpdesk</option><option>AM</option></datalist></div>
       <div class="f full"><label>Task</label><textarea data-f="title" rows="2">${esc(t.title)}</textarea></div>
       <div class="f full"><label>Links (title + full URL, opens in a new tab)</label><div id="lrows"></div><button class="btn sm" type="button" id="addL">+ Link</button></div>
       <div class="f"><label>Priority</label><select data-f="priority">${PRIOS.map(p => `<option ${p === t.priority ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
       <div class="f"><label>Status</label><select data-f="status">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-      <div class="f"><label>Assign ke</label><select data-f="as">${asOpts}</select></div>
+      <div class="f"><label>Assign to</label><select data-f="as">${asOpts}</select></div>
       <div class="f"><label>Due date</label><input data-f="due" type="date" value="${esc(t.due || '')}"></div>
       <div class="f full"><label>Remarks / instructions</label><textarea data-f="remarks" rows="3">${esc(t.remarks)}</textarea></div>
       ${t.team_note ? `<div class="f full"><label>Note from the team</label><div class="tnbox"><b>${esc(t.team_by || 'Team')}:</b> ${rich(t.team_note)}</div></div>` : ''}
@@ -550,10 +551,10 @@ $('#month').onchange = e => { ST.month = e.target.value; try { localStorage.setI
 ['#fAs', '#fSt'].forEach(s => $(s).onchange = renderTodo); $('#fQ').oninput = renderTodo;
 $('#copyBtn').onclick = async () => {
   const from = ST.months.filter(m => m < ST.month).sort().pop() || ymPrev(ST.month);
-  if (!confirm(`Copy Daily, Weekly, Monthly & Pak Ferre tasks from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.`)) return;
+  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nWeekly tasks are not copied — add them per month as needed.`)) return;
   if (ST.mode === 'preview') { toast('Preview mode — cannot copy'); return; }
   const r = await api('', { method: 'POST', body: JSON.stringify({ copy: { from, to: ST.month } }) });
-  if (r.status === 200) { toast(`${r.j.copied} task disalin ✓`); loadMonth(); } else banner('e', errText(r));
+  if (r.status === 200) { toast(`${r.j.copied} routine tasks copied ✓`); loadMonth(); } else banner('e', errText(r));
 };
 $('#importBtn').onclick = async () => {
   const miss = Object.keys(SEEDS).filter(m => !ST.months.includes(m)); if (!miss.length) return;
@@ -561,7 +562,7 @@ $('#importBtn').onclick = async () => {
   if (!confirm(`Import ${n} tasks from Monthly Tracker - Putri.xlsx (${miss.map(ymLabel).join(', ')})? Months that already have tasks are left untouched.`)) return;
   let ok = 0, last = null;
   for (const m of miss) { const r = await api('', { method: 'POST', body: JSON.stringify({ import: SEEDS[m] }) }); if (r.status === 200) ok += r.j.imported; else last = r; }
-  if (last) banner('e', errText(last)); else toast(`${ok} task diimport ✓`);
+  if (last) banner('e', errText(last)); else toast(`${ok} tasks imported ✓`);
   loadMonth();
 };
 function inv25Missing() { const have = new Set(ST.tasks.filter(t => t.team).map(t => t.team + '|' + t.assignee + '|' + t.title)); return inv25Tasks(ST.month).filter(t => !have.has(t.team + '|' + t.assignee + '|' + t.title)); }

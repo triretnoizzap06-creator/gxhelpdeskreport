@@ -309,10 +309,11 @@
   }
 
   /* ---------- builders ---------- */
+  const PRIVATE = /^(pribadi|private|personal|personal task)$/i;
   function fromTasks(tasks, o) {
     const months = [];
     for (let ym = o.from; ym <= o.to;) {
-      const mt = tasks.filter(t => t.month === ym && !t.team && t.category !== 'Pribadi');
+      const mt = tasks.filter(t => t.month === ym && !t.team && !PRIVATE.test(String(t.category || '').trim()));   // personal tasks never go into the report
       const sections = ORDER.map(k => ({ key: k, name: SEC[k], tasks: mt.filter(t => t.section === k).sort((a, b) => (a.sort || 0) - (b.sort || 0)).map(t => ({ title: t.title, cat: t.category, status: t.status, priority: t.priority, links: (t.links || []).filter(l => safeUrl(l.url)).map(l => ({ label: l.label, url: l.url })) })) })).filter(s => s.tasks.length);
       months.push({ ym, name: ymName(ym), sections });
       let [y, m] = ym.split('-').map(Number); m++; if (m > 12) { m = 1; y++; } ym = `${y}-${String(m).padStart(2, '0')}`;

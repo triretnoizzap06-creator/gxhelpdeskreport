@@ -29,7 +29,7 @@ import { syncStep, searchPages, notionConfigured, ROOT, SOURCE, clean as nclean 
 const STATUS = ['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'];
 const PRIO = ['High', 'Medium', 'Low'];
 const SECTIONS = ['DAILY', 'WEEKLY', 'MONTHLY', 'FERRE', 'ONEOFF'];
-const RECURRING = ['DAILY', 'WEEKLY', 'MONTHLY', 'FERRE'];
+const RECURRING = ['DAILY', 'MONTHLY', 'FERRE'];   // Weekly is not routine — its load changes month to month, so it is never copied
 const TEAMS = ['HD', 'AM'];
 const PUBLIC_DOCS = ['knowledge-base', 'team-tools'];
 /* Snapshot Management Report (mr-h2-2026, mr-h1-2026, …) dibaca lewat link viewer tanpa login */

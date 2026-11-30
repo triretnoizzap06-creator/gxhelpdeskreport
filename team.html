@@ -207,6 +207,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 #ofx .owhip .wl{transform-origin:9px 70px;animation:owl 1.05s ease-in-out infinite}#ofx .owhip .wh{stroke-dasharray:90;animation:owh 1.05s ease-in-out infinite}#ofx .owhip .ck{transform-origin:78px 48px;animation:ock 1.05s ease-out infinite}
 @keyframes owl{0%,100%{transform:rotate(30deg)}45%{transform:rotate(-20deg)}55%{transform:rotate(8deg)}}@keyframes owh{0%,30%{stroke-dashoffset:90}50%,100%{stroke-dashoffset:0}}@keyframes ock{0%,48%{opacity:0;transform:scale(.3)}56%{opacity:1;transform:scale(1.15)}85%{opacity:1}100%{opacity:0;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#ofx .odp,#ofx .owhip *{animation:none!important}}
+.vrep{margin:0 0 18px}.vr-card{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}.vr-ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(160deg,#FFE27A,#F5B400);flex:none}.vr-tx{flex:1}.vr-tx h2{margin:0 0 3px;font-size:17px}.vr-tx p{margin:0;font-size:13px;color:var(--muted)}@media (max-width:640px){.vr-card{flex-wrap:wrap}.vr-card .ios-btn{width:100%}}
 </style>
 </head>
 <body>
@@ -217,6 +218,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
   <div id="nudge"></div>
   <section class="office"><div class="tools-h"><h2>Virtual Office</h2><span class="sp"></span><span class="ofl"><i style="background:#2F9E44"></i>All clear <i style="background:#E8590C"></i>Tasks open <i style="background:#E03131"></i>Overdue <i style="background:#D97706"></i>Putri Izza</span><button class="btn" id="offPause" type="button">⏸ Pause</button></div>
     <div class="ofbar"><span id="ofPres" class="ofbar" style="margin:0"></span><span class="sp" style="flex:1"></span><span class="ofz"><span class="vseg"><button class="btn" type="button" data-view="3d">🧊 3D</button><button class="btn" type="button" data-view="2d">🗺 2D</button></span><button class="btn o3only" type="button" id="ofVibe" title="Auto-rotate">🌀 Vibe mode</button><button class="btn" id="ofZout" type="button" aria-label="Zoom out">−</button><b id="ofZoomL">100%</b><button class="btn" id="ofZin" type="button" aria-label="Zoom in">+</button><button class="btn" id="ofZfit" type="button">Fit</button><button class="btn" id="ofZme" type="button">📍 Me</button></span></div><div class="ofscroll"><div class="ofc" id="ofc"></div><div class="ofpad" aria-label="Kontrol peta"><button type="button" data-pan="0,-1" aria-label="Geser ke atas">▲</button><button type="button" data-pan="-1,0" aria-label="Geser ke kiri">◀</button><button type="button" data-pan="1,0" aria-label="Geser ke kanan">▶</button><button type="button" data-pan="0,1" aria-label="Geser ke bawah">▼</button><button type="button" class="z" id="ofZin2" aria-label="Zoom in">＋</button><button type="button" class="z" id="ofZout2" aria-label="Zoom out">－</button><button type="button" class="o3only r" data-rot="1" aria-label="Rotate left">⟲</button><button type="button" class="o3only r" data-rot="-1" aria-label="Rotate right">⟳</button></div></div><p class="ofh">Helpdesk, AM &amp; Putri Izza in one office 🏢 · drag to spin it 360°, Ctrl + scroll or pinch to zoom · click a desk or person to peek their desk · click the floor (or use arrow keys / WASD) to walk around 🕹️ · set ☕ break or 📅 meeting and your avatar heads there.</p></section>
+  <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create report</button></div></section>
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
   <section class="desks"><div class="tools-h"><h2>Desks</h2><span class="sp"></span><span style="font-size:12px;color:var(--muted)">Each person's own desk — photo, message templates, tasks &amp; notes.</span><button class="btn pri" id="myDesk" type="button">🪑 My desk</button></div><div class="dgrid" id="desks"></div></section>
@@ -445,6 +447,7 @@ function toolModal(gi, ii, mode) {
     if (team !== TEAM) toast('Added to ' + TEAMLABEL[team] + ' ✓');
   });
 }
+$('#vrOpen').onclick = () => window.VisitReport && VisitReport.open({ by: ME && ME !== 'SPV' ? nick(ME) : (AUTH && AUTH.spv ? SPVNAME : '') });
 $('#tEdit').onclick = () => { TL.edit = !TL.edit; renderTools(); };
 $('#tLogin').onclick = () => {
   const el = document.createElement('div'); el.className = 'md';
@@ -1316,8 +1319,13 @@ function frame(t) {
       if (Math.random() > (w.p.st.open >= 3 ? .65 : 0)) { const L = OF.L; let d; if (Math.random() < .3) { const m = L.people.filter(q => q.name !== w.p.name); if (m.length) { const q = m[Math.floor(Math.random() * m.length)]; d = { x: q.home[0] + 1.2, y: q.home[1] + .1, cell: [q.homeCell[0] + 2, q.homeCell[1]], e: ['💬', '🤝', '📎', '😄'][Math.floor(Math.random() * 4)] }; } }
         if (!d) d = L.POI[Math.floor(Math.random() * L.POI.length)]; goTo(w, d, false); } } }
   const c = OF.cat; if (c && (c.g || c.obj) && live) { if (c.q.length) step(c, dt, c.tn ? 1.7 : .9);
-    else if (c.tn && !c.whip) { const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt); if (w) { c.whip = 4.2; OF.fx = { n: c.tn, tm: c.tt, until: t + 7000 }; bubble(w, '😣'); const sx = w.x - c.x; c.face = sx - (w.y - c.y) < 0 ? -1 : 1; } else { c.tn = null; c.wait = 1; } }
-    else if (c.whip) { c.whip -= dt; if (c.whip <= 0) { c.whip = 0; const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt); if (w && w.state === 'seat') bubble(w, ''); c.tn = null; c.wait = 2.5 + Math.random() * 3; } }
+    else if (c.tn && !c.whip) { const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt); if (w) { c.whip = 4.2; c.dwell = 0; OF.fx = { n: c.tn, tm: c.tt, until: t + 7000 }; bubble(w, '😣'); const sx = w.x - c.x; c.face = sx - (w.y - c.y) < 0 ? -1 : 1; } else { c.tn = null; c.wait = 1; } }
+    else if (c.whip) {   // keeps cracking the whip (CTAK CTAK) until the person updates their overdue task; with several overdue people it takes turns
+      c.whip -= dt; const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt), still = w && !w.away && odList(w.p).length;
+      if (!still) { c.whip = 0; if (w && w.state === 'seat') bubble(w, ''); c.tn = null; c.wait = 1; OF.fx = null; }
+      else { if (OF.fx) OF.fx.until = t + 1500; else OF.fx = { n: c.tn, tm: c.tt, until: t + 1500 };
+        if (c.whip <= 0) { const others = OF.W.some(v => v !== w && !v.away && v.state === 'seat' && odList(v.p).length); c.dwell = (c.dwell || 0) + 1;
+          if (others && c.dwell >= 3) { c.whip = 0; c.dwell = 0; if (w.state === 'seat') bubble(w, ''); c.tn = null; c.wait = .4; } else { c.whip = 4.2; bubble(w, c.dwell % 2 ? '😫' : '😣'); } } } }
     else if ((c.wait -= dt) <= 0 && catHunt(c)) { /* on the way to someone with overdue tasks */ }
     else if (c.wait <= 0) { const L = OF.L; let tgt; for (let k = 0; k < 20 && !tgt; k++) { const x = Math.floor(Math.random() * L.GW), y = Math.floor(Math.random() * L.GH); if (!L.blocked.has(x + ',' + y)) tgt = [x, y]; }
       const pth = tgt && bfs(L, [Math.floor(c.x), Math.floor(c.y)], tgt); c.q = pth ? pth.slice(0, 12) : []; c.wait = 3 + Math.random() * 7; } if (c.g) { c.g.classList.toggle('walking', c.q.length > 0); c.g.classList.toggle('whipping', !!c.whip); } place(c); }
@@ -1350,7 +1358,7 @@ function ofFx(t) {
     const p = ofScr(w.x, w.y, w.sit ? 98 : 104, 2.3); if (!p) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; });
   E.forEach((el, k) => { if (!seen.has(k)) { el.remove(); E.delete(k); } });
   let wp = ox.querySelector('.owhip'); const c = OF.cat;
-  if (c && c.whip) { if (!wp) { wp = document.createElement('div'); wp.className = 'owhip'; wp.innerHTML = `<svg viewBox="0 0 120 80"><g class="wl"><rect x="6" y="52" width="6" height="22" rx="2.5" fill="#6B3E12" transform="rotate(-25 9 63)"/><path class="wh" d="M12 52 q24 -46 52 -30 q14 10 4 26" stroke="#5B3412" stroke-width="2.6" fill="none" stroke-linecap="round"/></g><g class="ck"><path d="M70 48 l5 -12 l2 10 l11 -6 l-7 11 l12 4 l-12 3 l6 10 l-11 -6 l-3 11 l-3 -11 l-10 5 l6 -10 z" fill="#FFD60A" stroke="#FF9F0A" stroke-width="1.4"/></g></svg><b class="ctak">CTAK!</b>`; ox.appendChild(wp); }
+  if (c && c.whip) { if (!wp) { wp = document.createElement('div'); wp.className = 'owhip'; wp.innerHTML = `<svg viewBox="0 0 120 80"><g class="wl"><rect x="6" y="52" width="6" height="22" rx="2.5" fill="#6B3E12" transform="rotate(-25 9 63)"/><path class="wh" d="M12 52 q24 -46 52 -30 q14 10 4 26" stroke="#5B3412" stroke-width="2.6" fill="none" stroke-linecap="round"/></g><g class="ck"><path d="M70 48 l5 -12 l2 10 l11 -6 l-7 11 l12 4 l-12 3 l6 10 l-11 -6 l-3 11 l-3 -11 l-10 5 l6 -10 z" fill="#FFD60A" stroke="#FF9F0A" stroke-width="1.4"/></g></svg><b class="ctak">CTAK! CTAK!</b>`; ox.appendChild(wp); }
     const p = ofScr(c.x, c.y, 22, .55); if (p) { wp.style.display = ''; wp.firstChild.style.transform = c.face === -1 ? 'scaleX(-1)' : ''; wp.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-12%,-82%) scale(${(OF.is3d ? 1 : Math.max(.8, Math.min(1.8, (OF.view && OF.view.s || 1) * .8)))},${OF.is3d ? 1 : Math.max(.8, Math.min(1.8, (OF.view && OF.view.s || 1) * .8))})`; } else wp.style.display = 'none'; }
   else if (wp) wp.remove(); }
 function start() { if (!OF.raf) OF.raf = requestAnimationFrame(frame); }
@@ -1409,6 +1417,7 @@ $('#offPause').textContent = OF.paused ? '▶ Walk' : '⏸ Pause';
 loadOther();
 loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]') && !document.querySelector('.md')) { load(); loadBoard(); loadDesk(); loadOther(); } }, 60000);
 </script>
-<script>window.RTE_SEL='textarea:not([data-f="title"]):not([data-f="text"])';</script><script src="rte.js"></script>
+<script src="visit-report.js"></script>
+<script>window.RTE_SEL='textarea:not([data-f="title"]):not([data-f="text"]):not([data-plain])';</script><script src="rte.js"></script>
 </body>
 </html>

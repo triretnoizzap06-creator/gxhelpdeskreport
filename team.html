@@ -1308,6 +1308,9 @@ function step(w, dt, speed) { if (!w.q.length) return false; const [tx, ty] = w.
 function frame(t) {
   OF.raf = 0; if (!OF.L || !(OF.is3d ? O3.root : $('#ofl'))) return; const dt = Math.min(.05, (t - (OF.last || t)) / 1000); OF.last = t;
   const live = !OF.paused && !RM.matches && !document.hidden;
+  /* the overdue cat always works — even when the office is paused or reduced-motion is on */
+  if (!OF.odT || t - OF.odT > 1000) { OF.odT = t; OF.odAny = OF.W.some(w => !w.away && odList(w.p).length); }
+  const catLive = !document.hidden && (live || OF.odAny || (OF.cat && OF.cat.tn));
   for (const w of OF.W) {
     if (w.q.length) { if (live || w.mode !== 'work') { step(w, live ? dt : 1, 2.3); place(w); } continue; }
     if (w.state === 'walk') { w.state = 'there'; if (w.dest && w.dest.sit) w.sit = true; bubble(w, w.dest ? w.dest.e : ''); w.wait = w.stay ? Infinity : 4 + Math.random() * 6; place(w); }
@@ -1318,7 +1321,7 @@ function frame(t) {
     if (seated.length && moving < Math.max(2, Math.ceil(OF.W.length / 4))) { const w = seated[Math.floor(Math.random() * seated.length)];
       if (Math.random() > (w.p.st.open >= 3 ? .65 : 0)) { const L = OF.L; let d; if (Math.random() < .3) { const m = L.people.filter(q => q.name !== w.p.name); if (m.length) { const q = m[Math.floor(Math.random() * m.length)]; d = { x: q.home[0] + 1.2, y: q.home[1] + .1, cell: [q.homeCell[0] + 2, q.homeCell[1]], e: ['💬', '🤝', '📎', '😄'][Math.floor(Math.random() * 4)] }; } }
         if (!d) d = L.POI[Math.floor(Math.random() * L.POI.length)]; goTo(w, d, false); } } }
-  const c = OF.cat; if (c && (c.g || c.obj) && live) { if (c.q.length) step(c, dt, c.tn ? 1.7 : .9);
+  const c = OF.cat; if (c && (c.g || c.obj) && catLive) { if (c.q.length) step(c, dt, c.tn ? 2.6 : .9);
     else if (c.tn && !c.whip) { const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt); if (w) { c.whip = 4.2; c.dwell = 0; OF.fx = { n: c.tn, tm: c.tt, until: t + 7000 }; bubble(w, '😣'); const sx = w.x - c.x; c.face = sx - (w.y - c.y) < 0 ? -1 : 1; } else { c.tn = null; c.wait = 1; } }
     else if (c.whip) {   // keeps cracking the whip (CTAK CTAK) until the person updates their overdue task; with several overdue people it takes turns
       c.whip -= dt; const w = OF.W.find(v => v.p.name === c.tn && v.p.tm === c.tt), still = w && !w.away && odList(w.p).length;
@@ -1334,7 +1337,8 @@ function frame(t) {
   start(); }
 /* ---------- Grey office cat: walks to whoever has overdue tasks, cracks the whip, and shows the reminder details above their head ---------- */
 function odList(p) { if (!p || p.name === 'SPV') return []; if (p.tm === TEAM) return overdueOf(p.name); const t0 = witaToday(); return (p.tasks || []).filter(t => t.assignee === p.name && t.due && t.due < t0 && t.status !== 'DONE').sort((a, b) => a.due.localeCompare(b.due)); }
-function catHunt(c) { const L = OF.L, T = OF.W.filter(w => !w.away && w.state === 'seat' && odList(w.p).length); if (!T.length) return false;
+const live0 = () => !OF.paused && !RM.matches;
+function catHunt(c) { const L = OF.L, T = OF.W.filter(w => !w.away && (w.state === 'seat' || !live0()) && odList(w.p).length); if (!T.length) return false;
   c.ti = ((c.ti || 0) + 1) % T.length; const w = T[c.ti], [hx, hy] = w.p.homeCell, from = [Math.floor(c.x), Math.floor(c.y)];
   for (const [ax, ay] of [[hx + 1, hy - 1], [hx + 2, hy - 1], [hx, hy - 1], [hx + 2, hy], [hx - 1, hy], [hx, hy]]) { if (L.blocked.has(ax + ',' + ay)) continue; const pth = bfs(L, from, [ax, ay]); if (pth) { c.q = [...pth, [ax + .3, ay + .5]]; c.tn = w.p.name; c.tt = w.p.tm; c.wait = 0; return true; } }
   c.wait = 2; return false; }

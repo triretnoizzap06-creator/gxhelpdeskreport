@@ -1249,10 +1249,17 @@ function afrFixPanel(){
     ${to.length?`<details><summary>${fInt(to.length)} take over terdeteksi otomatis</summary><div class="afxw"><table class="afx"><thead><tr><th>Ticket</th><th>Created</th><th>First take</th><th class="n">AFR</th><th>Take over oleh</th></tr></thead><tbody>${to.slice(0,200).map(r=>`<tr><td>${esc(r.ticket)}</td><td>${f(r.created)}</td><td>${f(r.afrAt)}</td><td class="n">${r.afr!=null?f1(r.afr)+'m':'tidak dihitung'}</td><td>${esc(r.monitored)}</td></tr>`).join('')}</tbody></table></div><span class="sub">Nama yang take pertama tidak ada di export. Pola (1): AFR masuk AFR tim saja. Pola (2): AFR tidak dihitung. Tambahkan di koreksi manual bila ingin masuk AFR orang yang take pertama.</span></details>`:''}
   </div></details>`}
 const afrLockedCol=(ds,I)=>I.afrBy>=0||(I.afrAt>=0&&/afr|first take|first taken/.test(norm(ds.headers[I.afrAt]||'')));
+/* Team fallback when Handle Sub Division is empty: (1) that agent's usual sub division in the export, (2) the team roster (Dashboard Helpdesk / AM), else "Other". */
+let ROSTER_TEAM=new Map();
+async function loadRosterTeams(){try{const m=new Map();for(const tm of ['hd','am']){const j=await fetch('/api/todo?doc=team-board-'+tm,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);const d=(j&&j.data)||{};
+  [...(d.roster||[]),...(d.archived||[])].forEach(x=>{const n=typeof x==='string'?x:Array.isArray(x)?x[0]:x&&x.name;if(n&&!m.has(norm(n)))m.set(norm(n),tm==='hd'?'Helpdesk':'Account Manager')})}
+  ROSTER_TEAM=m;if(C&&m.size)refresh()}catch(e){}}
+function subFallback(ds,I){const mp=new Map();if(I.team<0||I.handler<0)return mp;const cnt=new Map();for(const r of ds.rows){const h=agentName(r[I.handler]),s=String(r[I.team]??'').trim();if(!h||!s)continue;const k=h+'\u0001'+s;cnt.set(k,(cnt.get(k)||0)+1)}
+  const best=new Map();for(const [k,v] of cnt){const [h,sub]=k.split('\u0001');if(!best.has(h)||best.get(h)[1]<v)best.set(h,[sub,v])}for(const [h,[sub]] of best)mp.set(h,sub);return mp}
 function prepMain(ds,kind,fromCs){
   if(!ds)return [];
   const I=idx(ds,MAIN_FIELDS),g=(r,k)=>I[k]<0?'':String(r[I[k]]??'').trim(),EX=exclList(),isEx=n=>!!n&&EX.includes(norm(n)),AT=afrIdx(ds,I);
-  const out=[],seen=new Set(),TZ=tzShift(ds,I),FX=afrFixMap(),LOCK=afrLockedCol(ds,I);
+  const out=[],seen=new Set(),TZ=tzShift(ds,I),FX=afrFixMap(),LOCK=afrLockedCol(ds,I),SUBOF=subFallback(ds,I),teamFor=h=>SUBOF.get(h)||ROSTER_TEAM.get(norm(h))||'Other';
   const NAMES=FX.size&&I.monitored>=0?[...new Set(ds.rows.map(r=>agentName(r[I.monitored])).filter(Boolean))]:[];
   for(const r of ds.rows){
     let date=I.date<0?null:parseDate(r[I.date]);if(date!=null&&TZ)date+=TZ;
@@ -1271,8 +1278,8 @@ function prepMain(ds,kind,fromCs){
     const recl=!!nr&&invOk;                                              /* BC2 / After Connected yang investigasi nyatakan selesai */
     const res=hasInv?invOk:sSolved;                                      /* aturan Investigation untuk resolved per kelompok */
     const handler=agentName(handlerRaw),monitored=agentName(monRaw),sub=g(r,'team'),msub=g(r,'monTeam');
-    const team=I.team>=0?(handler&&sub?sub:'Unassigned'):teamOf(handler,'',kind);   /* Handling Team = Sub Division Handle By */
-    const monTeam=I.monTeam>=0?(msub||'Unassigned'):(I.team>=0&&monitored&&monitored===handler?team:teamOf(monitored,'',kind));
+    const team=afrOnly?'AI':I.team>=0?(handler?(sub||teamFor(handler)):'Unassigned'):teamOf(handler,'',kind);   /* Handling Team = Sub Division Handle By; kosong → sub division biasa agent tsb / roster tim; handler DotAI → AI */
+    const monTeam=I.monTeam>=0?(msub||(monitored?teamFor(monitored):'Unassigned')):(I.team>=0&&monitored&&monitored===handler?team:teamOf(monitored,'',kind));
     let afr=null,afrAgent='',afrTO=false,afrFix=false,afrAt=null;const afrBy=agentName(g(r,'afrBy'));
     const c0=I.date>=0?tsOf(r[I.date]):null,fx=tk?FX.get(tk.toUpperCase()):null;
     if(fx){afrFix=true;afrAgent=fixAgent(fx.by,NAMES)||monitored;const t=fixTime(fx.time,c0);   /* koreksi SPV: first take manual */
@@ -1433,6 +1440,8 @@ function buildContext(){
   const csA=inPeriod(csAll),vipA=inPeriod(vipAll),cs=csA.filter(r=>!r.afrOnly),vip=vipA.filter(r=>!r.afrOnly);
   _PRMIN=_PRMAX=null;for(const r of csA.concat(vipA)){if(_PRMIN==null||r.day<_PRMIN)_PRMIN=r.day;if(_PRMAX==null||r.day>_PRMAX)_PRMAX=r.day}
   const ctx={cs:cs.length?metrics(cs,'cs',csA):null,vip:vip.length?metrics(vip,'vip',vipA):null,   /* AFR memakai semua tiket periode (termasuk Handle By DotAI); hanya first take AI yang dikecualikan */rc:{hd:rcAnalyze('hd'),vip:rcAnalyze('vip')}};
+  const aiStats=L=>{const a={label:'AI',value:0,solved:0,adj:0,nr:0,hold:0,bc2:0,ac:0,h:new Map(),ai:true};for(const r of L){a.value++;if(r.solved)a.solved++;if(r.res)a.adj++;if(r.nr){a.nr++;a[r.nr]=(a[r.nr]||0)+1}if(r.handler)a.h.set(r.handler,(a.h.get(r.handler)||0)+1)}a.hold=a.value-a.adj;return a};
+  if(ctx.cs)ctx.cs.ai=aiStats(csA.filter(r=>r.afrOnly));if(ctx.vip)ctx.vip.ai=aiStats(vipA.filter(r=>r.afrOnly));
   const all=cs.concat(vip),gk=all.some(r=>r.group)?'group':'company';const corpRows=all.filter(r=>r[gk]);ctx.corp={rows:corpRows,key:gk,top:groupCount(corpRows,gk)};
   const src=ctx.cs||ctx.vip;let a=src?src.min:null,b=src?src.max:null;
   if(a==null){const r=ctx.rc.hd||ctx.rc.vip;if(r&&r.min!=null){a=dayStart(r.min);b=dayStart(r.max)}}
@@ -1547,7 +1556,7 @@ function sCsResolution(){const id='cs-resolution',m=C.cs,title='Resolution & No 
   const nr=on(id,'noresp')&&`<div class="card nrbars" data-a style="--f:1;display:flex;flex-direction:column;justify-content:center"><div class="ctitle">No response · before → after H+1</div>${hbars([{label:'No Resp BC2 · before',value:m.bc2,color:'#FF9F0A',sv:''},{label:'No Resp BC2 · after H+1',value:m.bc2A,color:'#FFC46B'},{label:'No Resp After Conn. · before',value:m.ac,color:'#D70015'},{label:'No Resp After Conn. · after H+1',value:m.acA,color:'#F28B8B'}],{fmt:x=>`${fInt(x.value)} <span class="mut" style="font-weight:500">${fPct(pct(x.value,T),2)}</span>`,style:'--hg:.7cqw;--bh:.45cqw'})}</div>`;
   const h=hl(id,[`Investigasi H+1 memvalidasi <b>${fInt(m.recl)} dari ${fInt(m.nrTotal)}</b> kasus No Response sebagai solved.`,
     `Resolution naik dari ${fPct(m.rateOff,2)} menjadi <b>${fPct(m.rateAdj,2)}</b> (+${f1(m.rateAdj-m.rateOff)}%).`,
-    `Tersisa <b>${fInt(m.nrAfter)} kasus</b> genuine no response (${fInt(m.bc2A)} BC2, ${fInt(m.acA)} After Connected) untuk follow-up.`]);
+    `Tersisa <b>${fInt(m.nrAfter)} kasus</b> genuine no response (${fInt(m.bc2A)} BC2, ${fInt(m.acA)} After Connected) untuk follow-up.${m.ai&&m.ai.nr?` Di luar itu ${fInt(m.ai.nr)} No Response ditangani AI (DotAI), tidak dihitung.`:''}`]);
   return head(id,'cs',title,`H+1 investigation impact`)+body((row(imp,nr)+h)||allOff())}
 function sCompositionOld(){const id='cs-composition',m=C.cs,title='Issue Type, Sub Area & Incident';
   if(!m)return head(id,'cs',title)+body(needCS());
@@ -1684,15 +1693,17 @@ function topN(items,n){if(items.length<=n)return items;const a=items.slice(0,n-1
 function teamTable(m,vip){const t=m.teams;return `<table class="tbl big"><thead><tr><th>Team</th><th class="n">Cases</th><th class="n">Share</th><th class="n">Resolved</th><th class="n">${vip?'Hold':'No resp'}</th><th class="n">Rate</th></tr></thead><tbody>${t.map(x=>{const hs=[...x.h].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,v])=>`${esc(n)} <span class="mut">${v}</span>`).join(' · ');return `<tr><td class="b"><i class="sw2" style="background:${tcol(x.label)}"></i>${esc(x.label)}</td><td class="n b">${fInt(x.value)}</td><td class="n">${fPct(pct(x.value,m.total))}</td><td class="n">${fInt(x.adj)}</td><td class="n">${fInt(vip?x.hold:x.nr)}</td><td class="n b ${rate(x)>=90?'c-g':rate(x)<80?'c-o':''}">${fPct(rate(x))}</td></tr>`}).join('')}<tr class="tot"><td class="b">Total</td><td class="n b">${fInt(m.total)}</td><td class="n">100%</td><td class="n">${fInt(m.resN)}</td><td class="n">${fInt(vip?m.hold:m.nrTotal)}</td><td class="n b">${fPct(pct(m.resN,m.total))}</td></tr></tbody></table>`}
 function sTeamDist(kind){const vip=kind==='vip',m=C[kind],id=kind+'-team-dist',title=vip?'VIP Handling Team Distribution':'Handling Team Distribution';
   if(!m)return head(id,SECK(kind),title)+body(vip?needVIP():needCS());
-  const t=m.teams,un=t.find(x=>x.label==='Unassigned');
-  const rated=t.filter(x=>x.label!=='Unassigned'&&x.value>=Math.max(5,m.total*.01)).sort((a,b)=>rate(b)-rate(a));
+  const ai=on(id,'ai')&&m.ai&&m.ai.value?m.ai:null,M=ai?{...m,total:m.total+ai.value,teams:[...m.teams,ai].sort((a,b)=>(a.label==='Unassigned')-(b.label==='Unassigned')||b.value-a.value)}:m;   /* AI (DotAI) ditampilkan di distribusi; total report utama tetap tanpa AI */
+  const t=M.teams,un=t.find(x=>x.label==='Unassigned'),oth=t.find(x=>x.label==='Other');
+  const rated=t.filter(x=>x.label!=='Unassigned'&&x.value>=Math.max(5,M.total*.01)).sort((a,b)=>rate(b)-rate(a));
   const d=t.map(x=>({label:x.label,value:x.value,color:tcol(x.label)}));
-  const pie=on(id,'share')&&`<div class="card" data-a style="--f:.75;display:flex;flex-direction:column"><div class="ctitle">Share of cases</div><div class="dn sm col">${donut(d,fInt(m.total),'cases')}${legend(d,m.total)}</div></div>`;
-  const tb=on(id,'detail')&&`<div class="card scroll" data-a style="--f:1.7"><div class="ctitle">Team detail</div>${teamTable(m,vip)}</div>`;
-  const h=hl(id,[`<b>${esc(t[0].label)}</b> menangani porsi terbesar: ${fInt(t[0].value)} kasus (${fPct(pct(t[0].value,m.total))}).`,
-    rated.length>1?`Resolution tertinggi <b>${esc(rated[0].label)} ${fPct(rate(rated[0]))}</b>; terendah ${esc(rated[rated.length-1].label)} ${fPct(rate(rated[rated.length-1]))}.`:(rated[0]?`Resolution ${esc(rated[0].label)}: <b>${fPct(rate(rated[0]))}</b>.`:''),
-    un&&un.value?`${fInt(un.value)} kasus belum ada handler (Unassigned).`:`Semua ${fInt(m.total)} kasus sudah ada handler-nya.`]);
-  return head(id,SECK(kind),title,`${fInt(m.total)} cases · ${t.length} teams`)+body((row(pie,tb)+h)||allOff())}
+  const pie=on(id,'share')&&`<div class="card" data-a style="--f:.75;display:flex;flex-direction:column"><div class="ctitle">Share of cases${ai?' · incl. AI':''}</div><div class="dn sm col">${donut(d,fInt(M.total),'cases')}${legend(d,M.total)}</div></div>`;
+  const tb=on(id,'detail')&&`<div class="card scroll" data-a style="--f:1.7"><div class="ctitle">Team detail</div>${teamTable(M,vip)}</div>`;
+  const h=hl(id,[ai?`<b>AI (DotAI)</b> menangani ${fInt(ai.value)} kasus (${fPct(pct(ai.value,M.total))}) — ${fInt(ai.adj)} resolved${ai.nr?`, ${fInt(ai.nr)} No Response`:''}. Tidak dihitung di total report (${fInt(m.total)} kasus).`:'',
+    `<b>${esc(t[0].label)}</b> menangani porsi terbesar: ${fInt(t[0].value)} kasus (${fPct(pct(t[0].value,M.total))}).`,
+    un&&un.value?`${fInt(un.value)} kasus belum ada handler (Unassigned).${oth&&oth.value?` ${fInt(oth.value)} kasus punya handler tanpa Sub Division (Other).`:''}`:`Semua ${fInt(m.total)} kasus sudah ada handler-nya.`,
+    rated.length>1?`Resolution tertinggi <b>${esc(rated[0].label)} ${fPct(rate(rated[0]))}</b>; terendah ${esc(rated[rated.length-1].label)} ${fPct(rate(rated[rated.length-1]))}.`:(rated[0]?`Resolution ${esc(rated[0].label)}: <b>${fPct(rate(rated[0]))}</b>.`:'')]);
+  return head(id,SECK(kind),title,ai?`${fInt(M.total)} cases incl. ${fInt(ai.value)} by AI · ${t.length} teams`:`${fInt(m.total)} cases · ${t.length} teams`)+body((row(pie,tb)+h)||allOff())}
 function sComposition(){const id='cs-composition',m=C.cs,title='Case Composition & Top Complaints';
   if(!m)return head(id,'cs',title)+body(needCS());
   const it=m.issue.slice(0,3).map(x=>({...x,color:x.label==='Internet'?'#F5C518':x.label==='Administration'?'#1F3A5F':'#3E6E9E'}));const ar=m.sub[0];
@@ -1746,7 +1757,7 @@ function sNoResp(){const id='cs-nr',m=C.cs,title='No Response Analysis & Resolut
   const gap=m.rateAdj-90;
   const h=hl(id,[`Investigasi H+1 memvalidasi <b>${fInt(m.recl)} dari ${fInt(m.nrTotal)}</b> No Response sebagai Solved / Solved by Our Side.`,
     `Resolution naik ${fPct(m.rateOff,2)} → <b>${fPct(m.rateAdj,2)}</b> (+${f1(m.rateAdj-m.rateOff)}%), ${gap>=0?`${f1(gap)} poin di atas`:`${f1(-gap)} poin di bawah`} target 90%.`,
-    `Tersisa <b>${fInt(m.nrAfter)} kasus</b> genuine no response (${fInt(m.bc2A)} BC2, ${fInt(m.acA)} After Connected) untuk follow-up.`]);
+    `Tersisa <b>${fInt(m.nrAfter)} kasus</b> genuine no response (${fInt(m.bc2A)} BC2, ${fInt(m.acA)} After Connected) untuk follow-up.${m.ai&&m.ai.nr?` Di luar itu ${fInt(m.ai.nr)} No Response ditangani AI (DotAI), tidak dihitung.`:''}`]);
   return head(id,'cs',title,`Helpdesk CSO Team · ${fInt(T)} Total Cases`)+body(((before||'')+(after||'')+bottom+h)||allOff())}
 /* ---- Repeat complaint: ticket + work order ---- */
 function woUrl(wo){if(!wo)return '';const own=S.edits['wo.'+keyOf(wo)];if(own)return own;const tpl=String(S.rc.woLink||'').trim();return tpl?tpl.replace(/\{wo\}/g,encodeURIComponent(wo)):''}
@@ -2094,7 +2105,7 @@ const SLIDES=[
  {id:'cover',g:'gen',t:'Cover',r:sCover,dark:1},
  {id:'cs-nr',g:'cs',t:'No Response Analysis & Resolution Rate Impact',r:sNoResp,need:'cs',blocks:[['before','Before investigation'],['after','After H+1 investigation'],['impact','Before vs after H+1'],['noresp','No response before → after'],['hl','Key highlights']]},
  {id:'cs-overview',g:'cs',t:'Customer Support Snapshot',r:sCsOverview,need:'cs',off:1,blocks:[['kpi','KPI tiles'],['daily','Daily volume'],['weeks','Week table'],['hl','Key highlights']]},
- {id:'cs-team-dist',g:'cs',t:'Handling Team Distribution',r:()=>sTeamDist('cs'),need:'cs',blocks:[['share','Share donut'],['detail','Team detail table'],['hl','Key highlights']]},
+ {id:'cs-team-dist',g:'cs',t:'Handling Team Distribution',r:()=>sTeamDist('cs'),need:'cs',blocks:[['ai','Show cases handled by AI (DotAI)'],['share','Share donut'],['detail','Team detail table'],['hl','Key highlights']]},
  {id:'cs-composition',g:'cs',t:'Case Composition & Top Complaints',r:sComposition,need:'cs',blocks:[['issue','Issue type'],['area','Sub area'],['incident','Service incident'],['topcat','Top complaint categories'],['hl','Key highlights']]},
  {id:'cs-best',g:'cs',t:'Best Performance',r:()=>sBestCombo('cs'),need:'cs',blocks:[['handling','Best handling'],['monitoring','Best monitoring'],['hl','Key highlights']]},
  {id:'cs-afr',g:'cs',t:'Customer Support First Response by Agent',r:()=>sAfrAgents('cs'),need:'cs',blocks:[['summary','AFR summary'],['hl','Key highlights']]},
@@ -2104,7 +2115,7 @@ const SLIDES=[
  {id:'rc-hd-list',g:'cs',t:'Other Repeat Complaints',r:()=>sRepeatList('hd'),need:'rc',blocks:[['hl','Key highlights']]},
  {id:'vip-overview',g:'vip',t:'VIP Overview',r:sVipOverview,need:'vip',blocks:[['kpi','KPI tiles'],['daily','Daily volume'],['mix','Issue mix'],['hl','Key highlights']]},
  {id:'vip-hold',g:'vip',t:'VIP Hold Cases — Detail',r:sVipHold,need:'vip',blocks:[['hl','Key highlights']]},
- {id:'vip-team-dist',g:'vip',t:'VIP Handling Team Distribution',r:()=>sTeamDist('vip'),need:'vip',blocks:[['share','Share donut'],['detail','Team detail table'],['hl','Key highlights']]},
+ {id:'vip-team-dist',g:'vip',t:'VIP Handling Team Distribution',r:()=>sTeamDist('vip'),need:'vip',blocks:[['ai','Show cases handled by AI (DotAI)'],['share','Share donut'],['detail','Team detail table'],['hl','Key highlights']]},
  {id:'vip-issues',g:'vip',t:'VIP Top Issues & Top 5 Corporate Groups',r:sVipIssuesGroups,need:'vip',blocks:[['issues','Top issues'],['groups','Top 5 corporate groups'],['hl','Key highlights']]},
  {id:'vip-best',g:'vip',t:'VIP Best Performance',r:()=>sBestCombo('vip'),need:'vip',blocks:[['handling','Top handlers'],['monitoring','Best monitoring'],['hl','Key highlights']]},
  {id:'vip-afr',g:'vip',t:'VIP First Response by Agent',r:()=>sAfrAgents('vip'),need:'vip',blocks:[['summary','AFR summary'],['hl','Key highlights']]},
@@ -2220,6 +2231,7 @@ function renderStage(dir=0){const st=$('#stage'),s=curSlide();if(!s){st.innerHTM
 function renderNotice(){const chip=(k,l)=>`<span class="chip"><i class="${DS[k]?'ok':''}"></i>${l}: ${DS[k]?esc(DS[k].name):'belum ada'}</span>`;
   $('#notice').innerHTML=`${chip('cs','Customer Support')}${DS.vip?chip('vip','VIP'):`<span class="chip"><i class="${C.vip?'ok':''}"></i>VIP: ${C.vip?'dari kolom VIP flag':'belum ada'}</span>`}${chip('rc','Repeat Complaint')}<span>Periode: <b>${esc(C.long)}</b></span>`}
 function refresh(dir=0){buildContext();renderSide();renderNotice();renderStage(dir);renderDock();save()}
+setTimeout(loadRosterTeams,0);
 function go(id,dir){const L=presenting?visible():ordered(),a=L.findIndex(x=>x.id===S.cur),b=L.findIndex(x=>x.id===id);const d=dir??(b>=a?1:-1);S.cur=id;save();renderSide();renderStage(d);renderDock();if(presenting)presRender(d)}
 function step(d){const L=presenting?visible():ordered(),s=curSlide();if(!s)return;let i=L.indexOf(s);if(i<0){i=d>0?-1:L.length}i+=d;if(i>=0&&i<L.length)go(L[i].id,d)}
 $('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);

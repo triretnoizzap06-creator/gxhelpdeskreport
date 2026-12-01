@@ -166,7 +166,7 @@
       if (!dry) { f('700', 17); ctx.fillStyle = S.mut; ctx.fillText('STATUS', P, y); f('700', 22); const sx = P + ctx.measureText('STATUS').width + 14 + 4; rr(ctx, sx, y - 30, sw, 44, 22); ctx.fillStyle = stCol[0]; ctx.fill(); ctx.fillStyle = stCol[1]; ctx.beginPath(); ctx.arc(sx + 24, y - 8, 7, 0, 7); ctx.fill(); ctx.fillText(stTxt, sx + 40, y); }
       y += 34;
       /* customer card */
-      const M = o.mask === false ? F : masked(F); const rows = [[T.loc, M.loc, T.circ, M.circ], [T.name, M.name], [T.addr, M.addr]]; if (F.wo || F.tech) rows.push([T.wo, F.wo, T.tech, F.tech]);
+      const M = o.mask === false ? F : masked(F); const rows = [[T.loc, M.loc, T.circ, M.circ], [T.name, M.name], [T.addr, M.addr]]; if (F.wo) rows.push([T.wo, F.wo]);   // technician name is not shown
       const cardTop = y;
       const card = on => { let cy = cardTop + 40; const tx = (t, x, yy, col) => { if (on) { ctx.fillStyle = col; ctx.fillText(t, x, yy); } };
         f('800', 15); tx(T.cust.toUpperCase(), P + 32, cy, S.mut); cy += 26;
@@ -225,7 +225,6 @@ CIRCUIT ID:
 ACCOUNT NAME: 
 ADDRESS: 
 Tanggal Kunjungan: 
-Teknisi: 
 No. Work Order: 
 Status: Selesai
 Kendala: 
@@ -238,7 +237,7 @@ Rincian Biaya (hapus bila tidak ada):
 - 
 Catatan: 
 Kesimpulan: `;
-  const toTemplate = F => [`LOCATION ID: ${F.loc || ''}`, `CIRCUIT ID: ${F.circ || ''}`, `ACCOUNT NAME: ${F.name || ''}`, `ADDRESS: ${F.addr || ''}`, `Tanggal Kunjungan: ${F.date || ''}`, `Teknisi: ${F.tech || ''}`, `No. Work Order: ${F.wo || ''}`, `Status: ${F.status || 'Selesai'}`, `Kendala: ${F.issue || ''}`,
+  const toTemplate = F => [`LOCATION ID: ${F.loc || ''}`, `CIRCUIT ID: ${F.circ || ''}`, `ACCOUNT NAME: ${F.name || ''}`, `ADDRESS: ${F.addr || ''}`, `Tanggal Kunjungan: ${F.date || ''}`, `No. Work Order: ${F.wo || ''}`, `Status: ${F.status || 'Selesai'}`, `Kendala: ${F.issue || ''}`,
     'Penanganan & Hasil:', ...((F.steps || []).length ? F.steps.map(x => '* ' + x) : ['* ']), 'Kebutuhan Perangkat:', ...((F.dev || []).length ? F.dev.map(x => '- ' + x) : ['- ']),
     ...((F.cost || []).length ? ['Rincian Biaya:', ...F.cost.map(c => `- ${c.item} | ${c.qty} | ${c.price}`)] : ['Rincian Biaya (hapus bila tidak ada):', '- ']), `Catatan: ${String(F.note || '').replace(/\n+/g, '; ')}`, `Kesimpulan: ${F.concl || ''}`].join('\n');
   const TIPS = `<b>Tips — any of these formats works:</b><ul>
@@ -257,7 +256,7 @@ Kesimpulan: `;
         <div class="vr-st"></div><details class="vr-tips"><summary>Format suggestions</summary>${TIPS}</details>
         <label class="vr-l">2 · Check &amp; edit</label>
         <div class="vr-fields">
-          ${[['loc', 'Location ID'], ['circ', 'Circuit ID'], ['name', 'Account name'], ['addr', 'Address'], ['status', 'Status'], ['date', 'Visit date', 'date'], ['tech', 'Technician (optional)'], ['wo', 'Work order no. (optional)']].map(([k, n, t]) => `<div class="vf${k === 'name' || k === 'addr' ? ' full' : ''}"><span>${n}</span><input data-k="${k}" type="${t || 'text'}"></div>`).join('')}
+          ${[['loc', 'Location ID'], ['circ', 'Circuit ID'], ['name', 'Account name'], ['addr', 'Address'], ['status', 'Status'], ['date', 'Visit date', 'date'], ['wo', 'Work order no. (optional)']].map(([k, n, t]) => `<div class="vf${k === 'name' || k === 'addr' ? ' full' : ''}"><span>${n}</span><input data-k="${k}" type="${t || 'text'}"></div>`).join('')}
           <div class="vf full"><span>Issue (Kendala)</span><textarea data-plain data-k="issue" rows="2"></textarea></div>
           <div class="vf full"><span>Action &amp; result — one step per line</span><textarea data-plain data-k="steps" rows="5"></textarea></div>
           <div class="vf full"><span>Equipment needed — one per line</span><textarea data-plain data-k="dev" rows="2"></textarea></div>

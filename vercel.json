@@ -81,6 +81,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "season.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "rte.js",
       "use": "@vercel/static"
     },

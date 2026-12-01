@@ -63,6 +63,16 @@ export default async function handler(req, res) {
   const q = new URL(req.url, 'http://x').searchParams;
   try {
     if (!configured()) return json(res, { error: 'storage-not-configured', detail: 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi di Vercel.' }, 501);
+    /* Public birthday greeting for the dashboards: only the NAMES of active employees whose birthday is today (WITA). No dates, no ages, nothing else. */
+    if (req.method === 'GET' && q.has('bday')) {
+      const t = todayWita(), md = t.slice(5), y = +t.slice(0, 4), leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+      const { data, error } = await db().from('hd_employees').select('full_name,nickname,birthday,active,contract_history');
+      if (error) throw dbError(error);
+      const gone = e => (Array.isArray(e.contract_history) ? e.contract_history : []).some(x => x && x.type === 'exit' && (!x.date || x.date <= t));
+      const items = (data || []).filter(e => e.active !== false && !gone(e) && e.birthday && (String(e.birthday).slice(5) === md || (!leap && md === '02-28' && String(e.birthday).slice(5) === '02-29')))
+        .map(e => ({ full_name: e.full_name, nickname: e.nickname || null }));
+      return json(res, { date: t, items });
+    }
     const authed = keyOk(req.headers['x-publish-key']);
     if (req.method === 'GET') {
       if (!authed) return json(res, { error: 'locked', open: false }, 401);

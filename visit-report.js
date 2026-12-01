@@ -59,7 +59,7 @@
   const maskName = v => String(v || '').trim().split(/\s+/).map(w => /^(ibu|bapak|bpk|pak|bu|mr\.?|mrs\.?|ms\.?|pt\.?|cv\.?)$/i.test(w) ? w : maskWord(w)).join(' ');
   const KEEP = /^(jl\.?|jln\.?|jalan|gg\.?|gang|no\.?|nomor|blok|lt\.?|lantai|perum(ahan)?|komp(leks)?\.?|rt\.?|rw\.?|kec\.?|kel\.?|desa|kab(upaten)?\.?|kota)$/i;
   const maskAddr = v => { const parts = String(v || '').split(','); return parts.map((seg, i) => i === 0 ? seg.replace(/\S+/g, w => KEEP.test(w) ? w : /\d/.test(w) ? w.replace(/\d/g, '*') : maskWord(w)) : seg).join(','); };
-  const masked = F => ({ ...F, loc: maskId(F.loc), circ: maskId(F.circ), name: maskName(F.name), addr: maskAddr(F.addr) });
+  const masked = F => ({ ...F, loc: maskId(F.loc), name: maskName(F.name), addr: maskAddr(F.addr) });   // Circuit ID is shown in full
   /* fuzzy label match for drafts that don't follow the template exactly */
   const FUZZY = [['wo', /\bwo\b|work ?order/], ['ticket', /ticket|tiket|tkt/], ['loc', /location|lokasi id|\buid\b|id pelanggan|customer id/], ['circ', /circuit|\bcid\b/],
     ['name', /nama|name|account|pelanggan|customer/], ['addr', /alamat|address|lokasi/], ['status', /status/], ['issue', /kendala|keluhan|issue|masalah|complain|problem|laporan/],
@@ -88,6 +88,26 @@
     if (/(kesimpulan|sehingga|saat ini|sudah normal|kembali normal|berfungsi normal|sudah stabil|resolved|solved)/i.test(line)) { F.concl = (F.concl ? F.concl + ' ' : '') + line; return true; }
     return hit;
   }
+  /* professional capitalisation: sentences, names, addresses and common network terms */
+  const TERMS = [[/\bwi-?fi\b/gi, 'WiFi'], [/\bont\b/gi, 'ONT'], [/\bolt\b/gi, 'OLT'], [/\blan\b/gi, 'LAN'], [/\bwan\b/gi, 'WAN'], [/\bodp\b/gi, 'ODP'], [/\bfo\b/gi, 'FO'], [/\bssid\b/gi, 'SSID'], [/\bip\b/gi, 'IP'],
+    [/\bmbps\b/gi, 'Mbps'], [/\bdbm\b/gi, 'dBm'], [/\bhg(\d+\w*)/gi, (m, a) => 'HG' + a.toUpperCase()], [/\bwo\b/gi, 'WO'], [/\brp\.?(?=\s*\d)/gi, 'Rp'], [/\bstb\b/gi, 'STB'], [/\btv\b/gi, 'TV'], [/\bcctv\b/gi, 'CCTV'], [/\bpln\b/gi, 'PLN']];
+  const terms = t => TERMS.reduce((x, [re, r]) => x.replace(re, r), t);
+  const sentence = (t, end = true) => { t = terms(String(t || '').replace(/\s+/g, ' ').trim()); if (!t) return t; t = t.replace(/(^|[.!?]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()); return end && !/[.!?:)]$/.test(t) ? t + '.' : t; };
+  const ROMAN = /^(i{1,3}|iv|v|vi{1,3}|ix|x{1,3})$/i, ABBR = { gg: 'Gg.', jl: 'Jl.', jln: 'Jln.', no: 'No.', kec: 'Kec.', kab: 'Kab.', kel: 'Kel.', br: 'Br.', perum: 'Perum', rt: 'RT', rw: 'RW', pt: 'PT', cv: 'CV', blok: 'Blok', lt: 'Lt.' };
+  const titleWord = w => { const m = w.match(/^([^A-Za-z]*)([A-Za-z][A-Za-z'-]*)(\.?)(.*)$/); if (!m) return w; const core = m[2], low = core.toLowerCase();
+    if (ABBR[low] && (m[3] || ['gg', 'jl', 'jln', 'kec', 'kab', 'kel', 'br', 'rt', 'rw', 'pt', 'cv', 'lt'].includes(low))) return m[1] + ABBR[low] + m[4];
+    if (ROMAN.test(core) && core.length <= 4 && core === core.toUpperCase()) return w; if (ROMAN.test(core) && core.length <= 3 && /^(ii|iii|iv|vi|vii|viii|ix)$/i.test(core)) return m[1] + core.toUpperCase() + m[3] + m[4];
+    if (/^[A-Z0-9]{2,}$/.test(core) && core.length <= 4) return w;   // keep acronyms as written
+    return m[1] + core.charAt(0).toUpperCase() + core.slice(1).toLowerCase() + m[3] + m[4]; };
+  const title = t => String(t || '').replace(/\s+/g, ' ').trim().split(' ').map(titleWord).join(' ');
+  function polish(F) {
+    const person = t => String(t || '').replace(/\s+/g, ' ').trim().split(' ').map(w => /^(pt|cv|tbk)\.?$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    F.name = person(F.name); F.tech = person(F.tech); F.addr = title(F.addr).replace(/\bNo\.?\s*(\d)/g, 'No. $1');
+    F.status = F.status ? sentence(F.status, false) : F.status;
+    F.issue = sentence(F.issue); F.concl = sentence(F.concl); F.note = String(F.note || '').split('\n').map(x => sentence(x)).filter(Boolean).join('\n');
+    F.steps = (F.steps || []).map(x => sentence(x)); F.dev = (F.dev || []).map(x => sentence(x, false).replace(/\.$/, ''));
+    F.cost = (F.cost || []).map(c => ({ ...c, item: sentence(c.item, false).replace(/\.$/, '') }));
+    return F; }
   const splitCost = v => String(v).split(/[;]\s*|,\s+(?=[A-Za-z])/).map(x => x.trim()).filter(Boolean);
   function parse(txt) {
     const F = { intro: '', loc: '', circ: '', name: '', addr: '', status: '', issue: '', steps: [], dev: [], cost: [], note: '', concl: '', tech: '', ticket: '', wo: '', date: '' };
@@ -114,7 +134,7 @@
     });
     /* only the Work Order number is shown — GX-CSC / TCK ticket numbers are dropped; any other "ticket" value is treated as the WO */
     if (F.ticket && !F.wo && !/^(GX-|TCK)/i.test(F.ticket)) F.wo = F.ticket; F.ticket = '';
-    return F;
+    return polish(F);
   }
   const stKind = s => /selesai|done|complete|solved|normal/i.test(s) ? 'done' : /tindak lanjut|follow|pending|butuh|perlu/i.test(s) ? 'fu' : s ? 'prog' : 'done';
   const today = () => new Date().toISOString().slice(0, 10);

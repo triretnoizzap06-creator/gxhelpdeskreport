@@ -242,6 +242,6 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 
 ## Update 1 Dec 2026
 - **Kucing overdue jalan walau office di-Pause**: sebelumnya kucing ikut berhenti kalau Virtual Office di-*Pause* (tersimpan per browser) atau perangkat memakai *Reduce motion* — jadi di beberapa layar kucingnya diam. Sekarang selama ada yang overdue, kucing tetap jalan ke meja orangnya dan mecut sampai di-update (orang lain tetap diam kalau di-Pause).
-- **Helpdesk Report — Handling Team Distribution**: kasus yang di-handle **AI (DotAI)** sekarang tampil sebagai tim "AI" di donut & tabel (bisa dimatikan lewat blok *Show cases handled by AI*); total report utama tetap tanpa AI, dan highlight menyebut jumlahnya.
+- **Helpdesk Report — total case termasuk AI**: total case Customer Support (VIP No) dan VIP (VIP Yes) = semua case di data, termasuk yang Handle By AI (DotAI) → tampil sebagai tim **AI** di Handling Team Distribution, resolution, No Response, dll. Aturan **AFR tidak diubah** (tetap seperti sebelumnya: semua tiket periode, first take AI tidak dihitung). Monitor By / Reporter DotAI tetap tidak dihitung.
 - **Balancing Unassigned**: "Unassigned" sekarang hanya kasus yang memang belum ada Handle By. Kasus yang ada handler tapi Sub Division kosong diisi dari sub division agent itu di data, lalu dari roster Dashboard Helpdesk/AM (mis. Ali Hasbi Ashsidiqi → Helpdesk); sisanya "Other". Jumlah per tim tetap = total kasus.
-- **No Response**: breakdown BC2 + After Connected = total No Response (cocok dengan jumlah per tim); highlight menyebut No Response yang ditangani AI di luar perhitungan.
+- **No Response**: breakdown BC2 + After Connected = total No Response (cocok dengan jumlah per tim, termasuk tim AI).

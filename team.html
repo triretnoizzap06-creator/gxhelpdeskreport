@@ -272,7 +272,7 @@ body.tnp-on{overflow:hidden}
 </style>
 </head>
 <body class="booting">
-<div class="bootpill" role="status"><i></i>Loading the latest data…</div>
+<div class="bootpill" role="status">Syncing…</div>
 <header class="top"><a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="bellw"><button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="bdg" hidden></b></button><div class="bellp" id="bellP" hidden></div></div><a class="btn" id="switch" href="/dashboard-am"></a><a class="btn" href="/">Home</a></header>
 <main>
   <div class="hero"><div class="ic" id="heroIc">🎧</div><div><h1 id="title"></h1><p id="sub"></p></div>
@@ -533,7 +533,7 @@ loadTools();
 let TASKS = [], FILTER = 'mine', PREVIEW = false, LOADED = { t: false, b: false, d: false };
 /* no stale/default data on open: sections stay hidden until the latest tasks, board & desks have arrived */
 function bootDone(force) { if (!document.body.classList.contains('booting')) return; if (force || (LOADED.t && LOADED.b && LOADED.d)) document.body.classList.remove('booting'); }
-setTimeout(() => bootDone(true), 9000);
+setTimeout(() => bootDone(true), 3500);
 /* ===== SPV: edit task tim langsung dari dashboard (judul, PIC, due date, prioritas) ===== */
 function taskEdit(t) {
   const R = CFG.roster.map(r => r[0]), el = document.createElement('div'); el.className = 'md'; el.style.zIndex = 60;
@@ -677,6 +677,7 @@ async function load() {
   { const REC = ['DAILY', 'MONTHLY', 'FERRE'], key = t => t.section + '|' + String(t.title).trim().toLowerCase(), last = {};
     TASKS.forEach(t => { if (REC.includes(t.section) && t.month && (!last[key(t)] || t.month > last[key(t)])) last[key(t)] = t.month; });
     TASKS = TASKS.filter(t => !REC.includes(t.section) || !t.month || t.month === last[key(t)]); }
+  if (r && r.status === 200) saveCache();
   LOADED.t = true; bootDone(); render(); maybeWhip(); renderNudge();
 }
 const mine = t => !t.assignee || t.assignee === ME;
@@ -772,7 +773,7 @@ function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?bo
 }
 async function loadBoard() {
   const r = await jget('/api/todo?board=' + TEAM);
-  if (r && r.status === 200 && r.j && r.j.board) { BD.online = true; BD.data = r.j.board; BD.canRoster = !!r.j.canRoster; SCHEDULE = r.j.schedule || []; setTimeout(renderSchedule); LOADED.b = true; bootDone(); setTimeout(maybeWhip); }
+  if (r && r.status === 200 && r.j && r.j.board) { BD.online = true; BD.data = r.j.board; BD.canRoster = !!r.j.canRoster; SCHEDULE = r.j.schedule || []; setTimeout(renderSchedule); LOADED.b = true; bootDone(); setTimeout(maybeWhip); saveCache(); }
   else if (!r || (r.status >= 500 && !(r.j && r.j.error)) || r.status === 404) { BD.online = false; BD.canRoster = true; try { BD.data = JSON.parse(localStorage.getItem(PKEY) || 'null') || { roster: null, tasks: [], notes: [] }; } catch (e) {} }
   applyRoster(); render(); if (!LOADED.b) { LOADED.b = true; bootDone(); }
 }
@@ -955,7 +956,7 @@ const avatar = (n, big) => { const d = deskOf(n), src = d.photo || 'photo-' + sl
   return `<span class="av ${big ? 'big' : ''}">${esc(initials(n))}<img src="${esc(src)}" alt="" onerror="this.remove()"></span>`; };
 async function loadDesk() {
   const r = await jget('/api/todo?desk=' + TEAM);
-  if (r && r.status === 200 && r.j && r.j.desk) { DK.online = true; DK.data = r.j.desk; DK.canEdit = !!r.j.canEdit; }
+  if (r && r.status === 200 && r.j && r.j.desk) { DK.online = true; DK.data = r.j.desk; DK.canEdit = !!r.j.canEdit; saveCache(); }
   else if (!r || (r.status >= 500 && !(r.j && r.j.error)) || r.status === 404) { DK.online = false; DK.canEdit = true; try { DK.data = JSON.parse(localStorage.getItem(DKEY) || 'null') || { desks: {} }; } catch (e) {} }
   LOADED.d = true; renderDesks(); if (DK.open) drawDesk(); bootDone();
 }
@@ -1678,6 +1679,14 @@ $('#offPause').onclick = () => { OF.paused = !OF.paused; try { localStorage.setI
 $('#offPause').textContent = OF.paused ? '▶ Walk' : '⏸ Pause';
 { const m = /#desk=([^&]+)/.exec(location.hash); if (m) setTimeout(() => { const n = decodeURIComponent(m[1]); if (n === 'SPV' || CFG.roster.some(r => r[0] === n)) openDesk(n); }, 900); }
 loadOther();
+/* Instant open: show the last data this browser saw (cache only), then the live data replaces it a moment later */
+const CKEY = 'gx-cache-v1-' + TEAM;
+function saveCache() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null') || {}; localStorage.setItem(CKEY, JSON.stringify({ at: Date.now(), t: LOADED.t && !PREVIEW ? TASKS : o.t, b: BD.online && LOADED.b ? BD.data : o.b, d: DK.online && LOADED.d ? DK.data : o.d })); } catch (e) {} }
+(() => { let c = null; try { c = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) {}
+  if (!c || !c.at || Date.now() - c.at > 14 * 864e5 || !c.b || !c.t) return;
+  try { TASKS = c.t; BD.data = c.b; BD.online = true; if (c.d) { DK.data = c.d; DK.online = true; }
+    LOADED.t = LOADED.b = LOADED.d = true; applyRoster(); render(); renderDesks(); bootDone(true); } catch (e) {}
+  LOADED.t = false; LOADED.b = false; })();   // the real loads below still mark these when they land
 loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]') && !document.querySelector('.md')) { load(); loadBoard(); loadDesk(); loadOther(); } }, 60000);
 </script>
 <script src="visit-report.js"></script>

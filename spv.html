@@ -136,7 +136,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
     <div class="bar">
       <select id="month" aria-label="Month"></select>
       <button class="btn pri" id="addBtn">+ Task</button>
-      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). One-time tasks are not copied.">Copy routine tasks from last month</button>
+      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). Weekly & one-time tasks are not copied.">Copy routine tasks from last month</button>
       <button class="btn y hidden" id="importBtn">Import Monthly Tracker</button>
       <button class="btn hidden" id="inv25Btn" title="Create the team monthly task: update INV VIP in Reminder Bill 25 per assignee">+ Task INV VIP (25th)</button>
       <span class="grow"></span>
@@ -177,8 +177,8 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <script>
 /* ======================= konstanta ======================= */
 const API = '/api/todo';
-const SECTIONS = [['DAILY', 'Daily Task'], ['ONEOFF', 'One-time Task'], ['MONTHLY', 'Monthly Task'], ['FERRE', "Pak Ferre's Tasks"]];
-const secK = x => x.section === 'WEEKLY' ? 'ONEOFF' : x.section;   // no Weekly section any more — older weekly tasks show as one-time
+const SECTIONS = [['DAILY', 'Daily Task'], ['WEEKLY', 'Weekly Task'], ['MONTHLY', 'Monthly Task'], ['FERRE', "Pak Ferre's Tasks"], ['ONEOFF', 'One-time Task']];
+const secK = x => x.section;
 const STATUSES = ['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'];
 const PRIOS = ['High', 'Medium', 'Low'];
 const ROSTER = { HD: [['Kadek Arisita Dhyana Putri', 'Sita'], ['Gede Dimas Pery Narendra', 'Dimas'], ['Bayu Sukma Ramadhan', 'Bayu'], ['A.A Ngurah Kiyana Adhisa Oka Pertama', 'Oka'], ['Nilma Syahrani', 'Rani']],
@@ -552,7 +552,7 @@ $('#month').onchange = e => { ST.month = e.target.value; try { sessionStorage.se
 ['#fAs', '#fSt'].forEach(s => $(s).onchange = renderTodo); $('#fQ').oninput = renderTodo;
 $('#copyBtn').onclick = async () => {
   const from = ST.months.filter(m => m < ST.month).sort().pop() || ymPrev(ST.month);
-  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nOne-time tasks are not copied.`)) return;
+  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nWeekly & one-time tasks are not copied — add them per month as needed.`)) return;
   if (ST.mode === 'preview') { toast('Preview mode — cannot copy'); return; }
   const r = await api('', { method: 'POST', body: JSON.stringify({ copy: { from, to: ST.month } }) });
   if (r.status === 200) { toast(`${r.j.copied} routine tasks copied ✓`); loadMonth(); } else banner('e', errText(r));

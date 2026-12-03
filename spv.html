@@ -786,19 +786,20 @@ function renderInbox() {
   const items = [];
   ['HD', 'AM'].forEach(tm => { const B = INB[tm]; if (!B) return;
     (B.tasks || []).filter(t => t.assignee === 'SPV').forEach(t => items.push({ k: 't', tm, x: t, open: t.status !== 'DONE', at: t.at }));
-    (B.notes || []).filter(n => n.to === 'SPV').forEach(n => items.push({ k: 'n', tm, x: n, open: !n.seen, at: n.at })); });
+    (B.notes || []).filter(n => n.to === 'SPV').forEach(n => items.push({ k: 'n', tm, x: n, open: !n.seen, at: n.at }));
+    (B.eos || []).forEach(n => items.push({ k: 'e', tm, x: n, open: !n.seen, at: n.at })); });
   const openN = items.filter(i => i.open).length, b = $('#iBadge'); if (b) { b.textContent = openN; b.classList.toggle('hidden', !openN); }
   if (!items.length) { box.innerHTML = ''; return; }
   const L = items.filter(i => INB.showDone || i.open).sort((a, b) => (b.open - a.open) || String(b.at).localeCompare(String(a.at)));
-  box.innerHTML = `<div class="inb"><div class="sec-h"><h2>📥 From the team — reviews &amp; notes</h2><span class="cnt">${openN} to check</span><span class="sp"></span><label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iDone" ${INB.showDone ? 'checked' : ''}> Show completed</label><button class="btn sm" id="iRef" type="button">↻</button></div>
+  box.innerHTML = `<div class="inb"><div class="sec-h"><h2>📥 From the team — reviews, notes &amp; end-of-shift</h2><span class="cnt">${openN} to check</span><span class="sp"></span><label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iDone" ${INB.showDone ? 'checked' : ''}> Show completed</label><button class="btn sm" id="iRef" type="button">↻</button></div>
     <div class="inb-l">${L.map(({ k, tm, x, open }) => k === 't'
       ? `<div class="ic ${open ? '' : 'done'}" data-ik="t" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open && x.status === 'NOT STARTED' ? '<span class="pill new">NEW</span>' : ''}<span class="pill">📋 Task review · ${esc(x.status)}</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}${x.due ? ' · due ' + esc(x.due) : ''}</div>
           <div class="it">${esc(x.title)}</div>${x.note ? `<div class="in">${rich(x.note)}</div>` : ''}
           <textarea placeholder="Reply / review result for ${esc(nk(tm, x.by))}…" maxlength="2000">${esc(x.spvReply || '')}</textarea>
           <div class="ia"><button class="btn sm" data-ist="IN PROGRESS" type="button">In review</button><button class="btn sm pri" data-ist="DONE" type="button">✓ Done</button><button class="btn sm" data-isave type="button">Send reply</button>${x.spvAt ? `<span style="font-size:11px;color:var(--muted)">dibalas ${fmt(x.spvAt)}</span>` : ''}</div></div>`
-      : `<div class="ic ${open ? '' : 'done'}" data-ik="n" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open ? '<span class="pill new">NEW</span>' : '<span class="pill">✓ seen</span>'}<span class="pill">🗒 Note</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}</div>
+      : `<div class="ic ${open ? '' : 'done'}" data-ik="${k}" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open ? '<span class="pill new">NEW</span>' : '<span class="pill">✓ seen</span>'}<span class="pill">${k === 'e' ? '🌙 End-of-shift' + (x.shift ? ' · ' + esc(x.shift) : '') + (x.date ? ' · ' + esc(x.date) : '') + ((x.to || []).length ? ' · → ' + esc(x.to.map(n => nk(tm, n)).join(', ')) : '') : '🗒 Note'}</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}</div>
           <div class="it">${rich(x.text)}</div>
-          <textarea placeholder="Balas (opsional)…" maxlength="2000">${esc(x.spvReply || '')}</textarea>
+          <textarea placeholder="Reply (optional)…" maxlength="2000">${esc(x.spvReply || '')}</textarea>
           <div class="ia"><button class="btn sm pri" data-iseen type="button">✓ ${open ? 'Mark as seen' : 'Save reply'}</button></div></div>`).join('') || '<div style="color:var(--muted);font-size:13px">All seen ✓</div>'}</div></div>`;
 }
 async function iop(tm, body) {
@@ -811,7 +812,7 @@ $('#inbox').addEventListener('click', e => {
   const c = e.target.closest('[data-ik]'); if (!c) return; const tm = c.dataset.tm, id = c.dataset.id, tx = c.querySelector('textarea').value;
   const st = e.target.closest('[data-ist]'); if (st) return iop(tm, { op: 'task.upd', id, status: st.dataset.ist, reply: tx });
   if (e.target.closest('[data-isave]')) return iop(tm, { op: 'task.upd', id, reply: tx });
-  if (e.target.closest('[data-iseen]')) return iop(tm, { op: 'note.seen', id, reply: tx });
+  if (e.target.closest('[data-iseen]')) return iop(tm, { op: c.dataset.ik === 'e' ? 'eos.seen' : 'note.seen', id, reply: tx });
 });
 $('#inbox').addEventListener('change', e => { if (e.target.id === 'iDone') { INB.showDone = e.target.checked; renderInbox(); } });
 loadInbox(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]')) loadInbox(); }, 90000);

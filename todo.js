@@ -147,7 +147,7 @@ export default async function handler(req, res) {
       const team = String(q.get('board')).toUpperCase(); if (!TEAMS.includes(team)) return json(res, { error: 'bad-team' }, 400);
       const key = 'team-board-' + team.toLowerCase();
       const read = async () => { const row = must(await db().from('gx_docs').select('data,revision').eq('key', key).maybeSingle()); const d = (row && row.data) || {};
-        return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
+        return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], eos: Array.isArray(d.eos) ? d.eos : [], presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
       if (req.method === 'GET') { await runSchedule(); const r = await read(), sc = await readSchedule(); return json(res, { board: r.data, revision: r.revision, canRoster: authed(req) || teamAuthed(req), schedule: sc.list.filter(x => x.team === team || x.to === team) }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), op = str(b.op, 20), now = new Date().toISOString();
@@ -176,7 +176,7 @@ export default async function handler(req, res) {
         return json(res, { board: cur.data, revision: cur.revision, schedule: (await readSchedule()).list.filter(x => x.team === team || x.to === team) });
       }
       if (nm(b.by) === 'SPV' && !spv) return json(res, { error: 'spv-login-required', detail: 'Hanya SPV yang bisa menulis sebagai SPV.' }, 401);
-      if (op === 'note.seen' && !spv) return json(res, { error: 'spv-login-required' }, 401);
+      if ((op === 'note.seen' || op === 'eos.seen') && !spv) return json(res, { error: 'spv-login-required' }, 401);
       if (/^roster\./.test(op) && !authed(req) && !teamAuthed(req)) return json(res, { error: 'team-login-required', detail: 'Masukkan password tim untuk mengubah anggota.' }, 401);
       for (let t = 0; t < 6; t++) {
         const cur = await read(), D = cur.data;
@@ -197,12 +197,19 @@ export default async function handler(req, res) {
         else if (op === 'note.seen') { const x = D.notes.find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply != null) { x.spvReply = str(b.reply, 2000); x.spvAt = now; } } }
         else if (op === 'note.pin') { const x = D.notes.find(y => y.id === b.id); if (x) x.pinned = !x.pinned; }
         else if (op === 'note.del') D.notes = D.notes.filter(y => y.id !== b.id);
+        /* End-of-shift report: always goes to the SPV, plus any teammates picked for the next shift */
+        else if (op === 'eos.add') { const text = str(b.text, 4000).trim(), by = nm(b.by), R = rosterOf(D, team).map(x => x.name);
+          if (!text) err = 'Catatan end-of-shift kosong.'; else if (!by || by === 'SPV') err = 'Pilih nama kamu dulu.';
+          else { D.eos = Array.isArray(D.eos) ? D.eos : []; D.eos.unshift({ id: randomUUID(), by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
+            text, to: (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R.includes(n)).slice(0, 12), seen: false }); } }
+        else if (op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply != null) { x.spvReply = str(b.reply, 2000); x.spvAt = now; } } }
+        else if (op === 'eos.del') { const x = (D.eos || []).find(y => y.id === b.id); if (x && (spv || x.by === nm(b.by))) D.eos = D.eos.filter(y => y.id !== b.id); }
         else if (op === 'presence') { const who = forWho || nm(b.by), st = String(b.status || ''); if (!who) err = 'Nama wajib.'; else if (!/^(work|break|meet|izin|sick|cuti)$/.test(st)) err = 'Status tidak valid.';
           else { D.presence[who] = { s: st, at: now, by: forWho ? 'SPV' : who }; for (const k of Object.keys(D.presence)) if (Date.now() - Date.parse(D.presence[k].at) > 864e5) delete D.presence[k]; } }   // status Virtual Office
         else return json(res, { error: 'bad-op' }, 400);
         if (err) return json(res, { error: 'invalid', detail: err }, 400);
         /* batasi ukuran: task DONE > 90 hari & notes > 300 dibuang */
-        const cut = Date.now() - 90 * 864e5; D.tasks = D.tasks.filter(x => x.status !== 'DONE' || !x.doneAt || Date.parse(x.doneAt) > cut).slice(0, 500); D.notes = D.notes.slice(0, 300);
+        const cut = Date.now() - 90 * 864e5; D.tasks = D.tasks.filter(x => x.status !== 'DONE' || !x.doneAt || Date.parse(x.doneAt) > cut).slice(0, 500); D.notes = D.notes.slice(0, 300); if (Array.isArray(D.eos)) D.eos = D.eos.slice(0, 400);
         const r = must(await db().rpc('gx_doc_save', { p_key: key, p_data: D, p_revision: cur.revision }));
         if (!r || !r.conflict) return json(res, { board: D, revision: r.revision, canRoster: authed(req) || teamAuthed(req) });
       }

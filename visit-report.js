@@ -27,6 +27,9 @@
     ['ticket', /^(no\.?\s*(ticket|tiket)|nomor (ticket|tiket)|ticket( no\.?| id| number)?|tiket)$/i], ['date', /^(tanggal( kunjungan| visit)?|tgl( kunjungan)?|date|visit date)$/i],
   ];
   const LIST = { steps: 1, dev: 1, cost: 1 };
+  const SHORT = { loc: 1, circ: 1, name: 1, addr: 1, status: 1, wo: 1, ticket: 1, date: 1, tech: 1 };   // one-line fields: the next line never gets glued onto them
+  /* a label written WITHOUT a colon at the start of a line ("cid 2601…", "status selesai", "kesimpulan wifi stabil") */
+  const HEAD = /^(loc(?:ation)?\s*id|lokasi\s*id|id pelanggan|customer id|circuit\s*id|cid|no\.?\s*wo|wo|work\s*order|account\s*name|nama(?: pelanggan| customer)?|atas nama|alamat|address|status|kendala|keluhan|masalah|issue|problem|penanganan(?:\s*(?:&|dan)\s*hasil)?|tindakan(?: teknisi)?|kebutuhan perangkat|perangkat|equipment|rincian biaya|biaya|catatan|keterangan|kesimpulan|conclusion|tanggal(?: kunjungan)?|tgl)\b\.?\s*[-–=#]?\s*(.*)$/i;
   /* money: "Rp 1.250.000", "IDR 450,000", "450k", "150rb", "1,5jt", "450000" */
   function money(s) {
     const m = String(s).match(/(rp\.?|idr)?\s*(\d[\d.,]*)\s*(jt|juta|rb|ribu|k)?\b/i); if (!m) return null;
@@ -43,6 +46,7 @@
     const cur = toks.filter(t => t[1] || t[3] || /^\d{1,3}([.,]\d{3})+$/.test(t[2]) || +t[2] >= 1000);
     const eq = l.match(/=\s*(.+)$/), price0 = cur.length ? money(cur[eq && cur.length > 1 ? cur.length - 2 : cur.length - 1][0]) : null;
     let item = l.split(/\s*(?:[:@=]|\brp\.?\b|\bidr\b|\(|\s-\s)\s*/i)[0].replace(qm ? qm[0] : /$^/, '').replace(/\s+x\s*$/i, '').trim();
+    item = item.replace(/\s*(?:x|@)?\s*(?:rp\.?\s*|idr\s*)?\d[\d.,]*\s*(?:jt|juta|rb|ribu|k)\b\.?/gi, '').replace(/\s*(?:x|@)?\s*(?:rp\.?|idr)\s*\d[\d.,]*/gi, '').replace(/\s+(?:x|@|per|seharga|harga)\s*$/i, '').trim();   // price text stays out of the item name
     if (!item) item = l.replace(/[\d.,]+|rp\.?|idr/gi, '').trim() || 'Item';
     if (price0 == null) return { item, qty, price: 0 };
     const disc = /diskon|discount|potongan/i.test(l), lineTotal = eq ? money(eq[1]) : null;
@@ -84,6 +88,7 @@
     if (!F.circ) { const m = line.match(RX.circ); if (m && line.split(/\s+/).length <= 4) { F.circ = m[1]; hit = true; } }
     if (hit && line.split(/\s+/).length <= 6) return true;
     if (/(mengeluh|keluhan|kendala|complain|lambat|lemot|putus|terputus|mati|tidak bisa|gak bisa|ga bisa|los\b|merah|no internet|disconnect)/i.test(line) && !F.issue && !/^teknisi/i.test(line)) { F.issue = line; return true; }
+    if (/(sudah normal|kembali normal|normal kembali|sudah stabil|berfungsi (normal|kembali)|sudah bisa|resolved|solved)/i.test(line) && !/^(teknisi|technician)\b/i.test(line)) { F.concl = (F.concl ? F.concl + ' ' : '') + line; return true; }
     if (/^(teknisi|technician|tim teknis|kami)\b|\b(sudah|telah|dilakukan|melakukan|mengganti|menarik|memasang|mengecek|cek|reset|restart|replace|setting|konfigurasi)\b/i.test(line) && !/kesimpulan|sehingga/i.test(line)) { F.steps.push(line.replace(/^(?:[*\-•–·]|\d+[.)])\s*/, '')); return true; }
     if (/(kesimpulan|sehingga|saat ini|sudah normal|kembali normal|berfungsi normal|sudah stabil|resolved|solved)/i.test(line)) { F.concl = (F.concl ? F.concl + ' ' : '') + line; return true; }
     return hit;
@@ -122,11 +127,18 @@
       const kvUnknown = kv && !key && kv[2].trim();
       if (key && !(bullet && cur && LIST[cur])) { cur = key; const v = kv[2].trim(); if (LIST[key]) add(key, v); else F[key] = v; return; }
       if (/^(detail (pelanggan|customer)|customer details?|data pelanggan)\s*:?$/i.test(line)) { cur = null; return; }
+      const hd = !kv && !bullet && line.match(HEAD);
+      if (hd) { const lab2 = hd[1].replace(/\s+/g, ' '), k2 = (KEYS.find(([, re]) => re.test(lab2)) || [])[0] || fuzzyKey(lab2) || (/atas nama/i.test(lab2) ? 'name' : null), v2 = /^wo[-\d]/i.test(line) ? line.split(/\s+/)[0].toUpperCase() : hd[2].trim();
+        if (k2 && (v2 || !SHORT[k2])) { cur = k2; if (LIST[k2]) add(k2, v2); else F[k2] = F[k2] && !SHORT[k2] ? F[k2] + ' ' + v2 : v2; return; } }
       if (cur === 'steps' && kvUnknown && !bullet) { F.note += (F.note ? '\n' : '') + line; return; }
+      if (cur === 'steps' && !bullet && /(sudah normal|kembali normal|normal kembali|sudah stabil|berfungsi (normal|kembali)|resolved|solved)/i.test(line)) { F.concl = (F.concl ? F.concl + ' ' : '') + line; cur = 'concl'; return; }
       if (cur && LIST[cur]) { add(cur, (bullet ? bullet[1] : line).trim()); return; }
       if (bullet) { const v = bullet[1].trim(); if (v) F.steps.push(v); cur = 'steps'; return; }
-      if (!cur && infer(F, line)) return;
-      if (cur && typeof F[cur] === 'string') { F[cur] += (F[cur] ? ' ' : '') + line; return; }
+      if ((!cur || SHORT[cur]) && infer(F, line)) { if (SHORT[cur]) cur = null; return; }
+      if (cur === 'issue' || cur === 'concl') {   // a new step / result line after the issue text starts its own part
+        if (cur === 'issue' && /(sudah normal|kembali normal|normal kembali|sudah stabil|berfungsi (normal|kembali)|sudah bisa|resolved|solved)/i.test(line)) { F.concl = (F.concl ? F.concl + ' ' : '') + line; cur = 'concl'; return; }
+        if (/^(teknisi|technician|tim teknis|kami)\b|^(cek|mengecek|ganti|mengganti|tarik|menarik|pasang|memasang|reset|restart|setting|konfigurasi|replace)\b/i.test(line)) { F.steps.push(line.replace(/^(teknisi|technician)\s+/i, '')); cur = 'steps'; return; } }
+      if (cur && typeof F[cur] === 'string' && !SHORT[cur]) { F[cur] += (F[cur] ? ' ' : '') + line; return; }
       if (kvUnknown) { F.note += (F.note ? '\n' : '') + line; return; }
       if (infer(F, line)) return;
       if (!F.loc && !F.name && !F.issue) return;   // other chatty openings before the data are dropped
@@ -144,6 +156,8 @@
   const IMG = {};
   const loadImg = src => IMG[src] || (IMG[src] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }));
   function wrap(ctx, text, w) { const out = []; String(text || '').split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(word => { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }); out.push(line); }); return out; }
+  /* wrap for justified paragraphs: every line knows whether it is the last line of its paragraph */
+  const wrapJ = (ctx, text, w) => String(text || '').split('\n').flatMap(par => wrap(ctx, par, w).map((t, i, a) => ({ t, last: i === a.length - 1 })));
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   async function draw(cv, F, o) {
     const S = STYLES[o.style] || STYLES.clean, T = L[o.lang] || L.id, W = 1080, P = 64, CW = W - P * 2, SC = 2;
@@ -152,6 +166,11 @@
     const plan = dry => {   // returns total height; draws when !dry
       let y = 0; const f = (w, s) => ctx.font = `${w} ${s}px ${FONT}`;
       const txt = (t, x, yy, col) => { if (!dry) { ctx.fillStyle = col; ctx.fillText(t, x, yy); } };
+      const jtxt = (l, x, yy, col, w) => { if (dry) return; ctx.fillStyle = col; const ws = l.t.split(' ').filter(Boolean);   // rata kanan-kiri (justify); the last line of a paragraph stays left
+        if (l.last || ws.length < 2) return ctx.fillText(l.t, x, yy);
+        const tw = ws.reduce((a, s) => a + ctx.measureText(s).width, 0), gap = (w - tw) / (ws.length - 1);
+        if (gap > ctx.measureText(' ').width * 4) return ctx.fillText(l.t, x, yy);   // too few words to stretch nicely
+        let xx = x; ws.forEach((s, i) => { if (i === ws.length - 1) { ctx.textAlign = 'right'; ctx.fillText(s, x + w, yy); ctx.textAlign = 'left'; } else { ctx.fillText(s, xx, yy); xx += ctx.measureText(s).width + gap; } }); };
       /* header */
       const HH = 220;
       if (!dry) { ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, 99999); ctx.fillStyle = S.head; ctx.fillRect(0, 0, W, HH); if (S.bar) { ctx.fillStyle = S.accent; ctx.fillRect(0, HH - 6, W, 6); } }
@@ -178,11 +197,11 @@
       y = cardTop + cardH + 46;
       /* sections */
       const head = (t, icon) => { if (!dry) { ctx.fillStyle = S.accent === '#111111' ? '#F5C518' : S.accent; rr(ctx, P, y - 26, 8, 32, 4); ctx.fill(); } f('800', 28); txt(t, P + 24, y, S.ink); y += 34; };
-      if (F.issue) { head(T.issue); f('500', 24); wrap(ctx, F.issue, CW).forEach(l => { txt(l, P, y + 8, S.ink); y += 36; }); y += 34; }
+      if (F.issue) { head(T.issue); f('500', 24); wrapJ(ctx, F.issue, CW).forEach(l => { jtxt(l, P, y + 8, S.ink, CW); y += 36; }); y += 34; }
       if ((F.steps || []).length) { head(T.steps); y += 10; const n = F.steps.length;
-        F.steps.forEach((s, i) => { f('500', 23); const ls = wrap(ctx, s, CW - 70); const h = ls.length * 34;
+        F.steps.forEach((s, i) => { f('500', 23); const ls = wrapJ(ctx, s, CW - 70); const h = ls.length * 34;
           if (!dry) { if (i < n - 1) { ctx.fillStyle = S.line; ctx.fillRect(P + 17, y + 14, 3, h + 6); } ctx.fillStyle = i === n - 1 ? '#1E8E3E' : (S.accent === '#111111' ? '#F5C518' : S.accent); ctx.beginPath(); ctx.arc(P + 18, y + 2, 17, 0, 7); ctx.fill(); f('800', 17); ctx.fillStyle = i === n - 1 ? '#fff' : '#111'; ctx.textAlign = 'center'; ctx.fillText(String(i + 1), P + 18, y + 8); ctx.textAlign = 'left'; f('500', 23); }
-          ls.forEach((l, j) => txt(l, P + 54, y + 10 + j * 34, S.ink)); y += h + 20; });
+          ls.forEach((l, j) => jtxt(l, P + 54, y + 10 + j * 34, S.ink, CW - 70)); y += h + 20; });
         y += 22; }
       if ((F.dev || []).length) { head(T.dev); y += 6; let x = P; f('700', 22);
         F.dev.forEach(d => { const w = Math.min(CW, ctx.measureText(d).width + 72); if (x + w > P + CW) { x = P; y += 64; }
@@ -200,12 +219,12 @@
           if (!dry) { ctx.fillStyle = S.line; ctx.fillRect(P + 20, ry + h - 2, CW - 40, 1.5); } ry += h; });
         f('800', 24); txt(T.total, cx[0], ry + 44, S.ink); ctx.textAlign = 'right'; f('800', 28); txt(rupiah(tot), cx[3], ry + 46, S.accent === '#F5B400' ? '#B07D00' : S.accent === '#111111' ? '#111' : S.ink); ctx.textAlign = 'left';
         y += hh + 44; }
-      if (F.note) { f('500', 22); const nl = wrap(ctx, F.note, CW - 64), nh = nl.length * 32 + 70;
+      if (F.note) { f('500', 22); const nl = wrapJ(ctx, F.note, CW - 64), nh = nl.length * 32 + 70;
         if (!dry) { rr(ctx, P, y - 8, CW, nh, 20); ctx.fillStyle = S.card; ctx.fill(); }
-        f('800', 16); txt(T.note.toUpperCase(), P + 32, y + 26, S.mut); f('500', 22); nl.forEach((l, i) => txt(l, P + 32, y + 60 + i * 32, S.ink)); y += nh + 36; }
-      if (F.concl) { f('600', 24); const cl = wrap(ctx, F.concl, CW - 120), ch = cl.length * 36 + 82;
+        f('800', 16); txt(T.note.toUpperCase(), P + 32, y + 26, S.mut); f('500', 22); nl.forEach((l, i) => jtxt(l, P + 32, y + 60 + i * 32, S.ink, CW - 64)); y += nh + 36; }
+      if (F.concl) { f('600', 24); const cl = wrapJ(ctx, F.concl, CW - 120), ch = cl.length * 36 + 82;
         if (!dry) { rr(ctx, P, y - 8, CW, ch, 24); ctx.fillStyle = '#E9F7EF'; ctx.fill(); ctx.fillStyle = '#1E8E3E'; ctx.beginPath(); ctx.arc(P + 50, y + 34, 22, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P + 40, y + 35); ctx.lineTo(P + 48, y + 43); ctx.lineTo(P + 61, y + 27); ctx.stroke(); }
-        f('800', 17); txt(T.concl.toUpperCase(), P + 96, y + 24, '#1E8E3E'); f('600', 24); cl.forEach((l, i) => txt(l, P + 96, y + 60 + i * 36, '#14532D')); y += ch + 40; }
+        f('800', 17); txt(T.concl.toUpperCase(), P + 96, y + 24, '#1E8E3E'); f('600', 24); cl.forEach((l, i) => jtxt(l, P + 96, y + 60 + i * 36, '#14532D', CW - 120)); y += ch + 40; }
       /* footer */
       if (!dry) { ctx.fillStyle = S.line; ctx.fillRect(P, y, CW, 2); }
       y += 46; f('700', 21); txt(o.by ? `${T.by} ${o.by}` : T.team, P, y, S.ink);

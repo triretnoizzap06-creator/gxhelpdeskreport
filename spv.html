@@ -136,7 +136,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
     <div class="bar">
       <select id="month" aria-label="Month"></select>
       <button class="btn pri" id="addBtn">+ Task</button>
-      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). Weekly tasks are not copied — they change every month.">Copy routine tasks from last month</button>
+      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). One-time tasks are not copied.">Copy routine tasks from last month</button>
       <button class="btn y hidden" id="importBtn">Import Monthly Tracker</button>
       <button class="btn hidden" id="inv25Btn" title="Create the team monthly task: update INV VIP in Reminder Bill 25 per assignee">+ Task INV VIP (25th)</button>
       <span class="grow"></span>
@@ -177,7 +177,8 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <script>
 /* ======================= konstanta ======================= */
 const API = '/api/todo';
-const SECTIONS = [['DAILY', 'Daily Task'], ['WEEKLY', 'Weekly Task'], ['MONTHLY', 'Monthly Task'], ['FERRE', "Pak Ferre's Tasks"], ['ONEOFF', 'Task One-off']];
+const SECTIONS = [['DAILY', 'Daily Task'], ['ONEOFF', 'One-time Task'], ['MONTHLY', 'Monthly Task'], ['FERRE', "Pak Ferre's Tasks"]];
+const secK = x => x.section === 'WEEKLY' ? 'ONEOFF' : x.section;   // no Weekly section any more — older weekly tasks show as one-time
 const STATUSES = ['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'];
 const PRIOS = ['High', 'Medium', 'Low'];
 const ROSTER = { HD: [['Kadek Arisita Dhyana Putri', 'Sita'], ['Gede Dimas Pery Narendra', 'Dimas'], ['Bayu Sukma Ramadhan', 'Bayu'], ['A.A Ngurah Kiyana Adhisa Oka Pertama', 'Oka'], ['Nilma Syahrani', 'Rani']],
@@ -413,7 +414,7 @@ async function api(path, opt = {}) {
 /* ======================= TO-DO ======================= */
 const prevSave = () => { try { localStorage.setItem('gx-preview-tasks2', JSON.stringify(ST.local)); } catch (e) {} };
 const ST = { month: ymNow(), months: [], tasks: [], mode: 'online' };
-try { const m = localStorage.getItem('gx-spv-month'); if (/^\d{4}-\d{2}$/.test(m || '')) ST.month = m; } catch (e) {}
+try { const m = sessionStorage.getItem('gx-spv-month'); if (/^\d{4}-\d{2}$/.test(m || '')) ST.month = m; } catch (e) {}
 function errText(r) {
   if (r.j.error === 'login-required') return 'Sesi login habis. <a href="/spv">Log in again</a>.';
   if (r.j.error === 'schema-missing') return 'The to-do table has not been created in Supabase yet. Run <b>spv-schema.sql</b> in Supabase → SQL Editor → Run.';
@@ -455,7 +456,7 @@ function filtered() {
 function rowsHtml(rows, showSec) {
   const today = new Date().toISOString().slice(0, 10), SECN = Object.fromEntries(SECTIONS);
   return `<table class="tt"><thead><tr><th>${showSec ? 'Bagian' : 'Kategori'}</th><th>Task</th><th>Priority</th><th>Status</th><th>Assign</th><th class="hm">Due</th><th class="hm">Remarks</th></tr></thead><tbody>
-    ${rows.map(x => `<tr data-id="${esc(x.id)}"><td>${showSec ? `<span class="cat">${esc(SECN[x.section] || x.section)}</span>` : `<span class="cat ${esc(x.category)}">${esc(x.category || '—')}</span>`}</td>
+    ${rows.map(x => `<tr data-id="${esc(x.id)}"><td>${showSec ? `<span class="cat">${esc(SECN[secK(x)] || x.section)}</span>` : `<span class="cat ${esc(x.category)}">${esc(x.category || '—')}</span>`}</td>
       <td><div class="ti">${esc(x.title)}</div>${linkChips(x.links)}${x.team_note ? `<div class="tn"><b>${esc(nickOf(x.team_by) || 'Team')}:</b> ${rich(x.team_note)}</div>` : ''}</td>
       <td><span class="pri ${esc(x.priority)}">${esc(x.priority)}</span></td>
       <td><select class="st ${stCls(x.status)}" data-st="${esc(x.id)}">${STATUSES.map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
@@ -474,7 +475,7 @@ function renderTodo() {
   const list = filtered(), v = $('#fAs').value;
   let html = '';
   if (!v || v === 'me') html += `<div class="blk-h"><h2>Personal To-Do List</h2></div>` + SECTIONS.map(([k, name]) => {
-    const rows = list.filter(x => !x.team && x.section === k).sort(bySort), tot = mine.filter(x => x.section === k), dn = tot.filter(x => x.status === 'DONE').length;
+    const rows = list.filter(x => !x.team && secK(x) === k).sort(bySort), tot = mine.filter(x => secK(x) === k), dn = tot.filter(x => x.status === 'DONE').length;
     return `<div class="sec"><div class="sec-h"><h2>${name}</h2>${k === 'WEEKLY' ? '<span class="rtag var" title="Not routine — the load can be different every month; not copied to the next month">Varies per month</span>' : ['DAILY', 'MONTHLY', 'FERRE'].includes(k) ? '<span class="rtag" title="Routine — copied to next month with “Copy routine tasks”">Routine</span>' : ''}<span class="cnt">${dn}/${tot.length} done</span><span class="sp"></span><button class="btn sm" data-add="${k}">+ Task</button></div>
       ${rows.length ? rowsHtml(rows) : `<div class="empty">${tot.length ? 'No tasks match the filter.' : 'No tasks yet.'}</div>`}</div>`;
   }).join('');
@@ -508,7 +509,7 @@ function taskModal(t) {
   const asOpts = `<option value="">— Myself (not assigned) —</option>` + ['HD', 'AM'].map(tm => `<optgroup label="${TEAMNAME[tm]}"><option value="${tm}:*">${TEAMNAME[tm]} (all members)</option>${ROSTER[tm].map(([f, k]) => `<option value="${tm}:${esc(f)}">${esc(k)} — ${esc(f)}</option>`).join('')}</optgroup>`).join('');
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${isNew ? 'Add task' : 'Edit task'} · ${ymLabel(t.month)}</h3>
     <div class="fg">
-      <div class="f"><label>Section</label><select data-f="section">${SECTIONS.map(([k, n]) => `<option value="${k}" ${k === t.section ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="f"><label>Section</label><select data-f="section">${SECTIONS.map(([k, n]) => `<option value="${k}" ${k === secK(t) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="f"><label>Category</label><input data-f="category" list="catList" value="${esc(t.category)}" placeholder="General / VIP / Pribadi (Pribadi = not in the report)"><datalist id="catList"><option>General</option><option>VIP</option><option>Pribadi</option><option>Helpdesk</option><option>AM</option></datalist></div>
       <div class="f full"><label>Task</label><textarea data-f="title" rows="2">${esc(t.title)}</textarea></div>
       <div class="f full"><label>Links (title + full URL, opens in a new tab)</label><div id="lrows"></div><button class="btn sm" type="button" id="addL">+ Link</button></div>
@@ -547,11 +548,11 @@ $('#secs').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-id]'); if (tr) { const t = ST.tasks.find(x => String(x.id) === tr.dataset.id); if (t) taskModal(clone(t)); }
 });
 $('#addBtn').onclick = () => taskModal({ month: ST.month, section: 'ONEOFF', category: 'General', title: '', links: [], priority: 'Medium', status: 'NOT STARTED', remarks: '', team: null, assignee: '', due: null, sort: ST.tasks.length });
-$('#month').onchange = e => { ST.month = e.target.value; try { localStorage.setItem('gx-spv-month', ST.month); } catch (er) {} loadMonth(); };
+$('#month').onchange = e => { ST.month = e.target.value; try { sessionStorage.setItem('gx-spv-month', ST.month); } catch (er) {} loadMonth(); };
 ['#fAs', '#fSt'].forEach(s => $(s).onchange = renderTodo); $('#fQ').oninput = renderTodo;
 $('#copyBtn').onclick = async () => {
   const from = ST.months.filter(m => m < ST.month).sort().pop() || ymPrev(ST.month);
-  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nWeekly tasks are not copied — add them per month as needed.`)) return;
+  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nOne-time tasks are not copied.`)) return;
   if (ST.mode === 'preview') { toast('Preview mode — cannot copy'); return; }
   const r = await api('', { method: 'POST', body: JSON.stringify({ copy: { from, to: ST.month } }) });
   if (r.status === 200) { toast(`${r.j.copied} routine tasks copied ✓`); loadMonth(); } else banner('e', errText(r));
@@ -791,13 +792,13 @@ function renderInbox() {
   const openN = items.filter(i => i.open).length, b = $('#iBadge'); if (b) { b.textContent = openN; b.classList.toggle('hidden', !openN); }
   if (!items.length) { box.innerHTML = ''; return; }
   const L = items.filter(i => INB.showDone || i.open).sort((a, b) => (b.open - a.open) || String(b.at).localeCompare(String(a.at)));
-  box.innerHTML = `<div class="inb"><div class="sec-h"><h2>📥 From the team — reviews, notes &amp; end-of-shift</h2><span class="cnt">${openN} to check</span><span class="sp"></span><label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iDone" ${INB.showDone ? 'checked' : ''}> Show completed</label><button class="btn sm" id="iRef" type="button">↻</button></div>
+  box.innerHTML = `<div class="inb"><div class="sec-h"><h2>📥 From the team — reviews, notes &amp; daily updates</h2><span class="cnt">${openN} to check</span><span class="sp"></span><label style="font-size:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="iDone" ${INB.showDone ? 'checked' : ''}> Show completed</label><button class="btn sm" id="iRef" type="button">↻</button></div>
     <div class="inb-l">${L.map(({ k, tm, x, open }) => k === 't'
       ? `<div class="ic ${open ? '' : 'done'}" data-ik="t" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open && x.status === 'NOT STARTED' ? '<span class="pill new">NEW</span>' : ''}<span class="pill">📋 Task review · ${esc(x.status)}</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}${x.due ? ' · due ' + esc(x.due) : ''}</div>
           <div class="it">${esc(x.title)}</div>${x.note ? `<div class="in">${rich(x.note)}</div>` : ''}
           <textarea placeholder="Reply / review result for ${esc(nk(tm, x.by))}…" maxlength="2000">${esc(x.spvReply || '')}</textarea>
           <div class="ia"><button class="btn sm" data-ist="IN PROGRESS" type="button">In review</button><button class="btn sm pri" data-ist="DONE" type="button">✓ Done</button><button class="btn sm" data-isave type="button">Send reply</button>${x.spvAt ? `<span style="font-size:11px;color:var(--muted)">dibalas ${fmt(x.spvAt)}</span>` : ''}</div></div>`
-      : `<div class="ic ${open ? '' : 'done'}" data-ik="${k}" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open ? '<span class="pill new">NEW</span>' : '<span class="pill">✓ seen</span>'}<span class="pill">${k === 'e' ? '🌙 End-of-shift' + (x.shift ? ' · ' + esc(x.shift) : '') + (x.date ? ' · ' + esc(x.date) : '') + ((x.to || []).length ? ' · → ' + esc(x.to.map(n => nk(tm, n)).join(', ')) : '') : '🗒 Note'}</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}</div>
+      : `<div class="ic ${open ? '' : 'done'}" data-ik="${k}" data-tm="${tm}" data-id="${esc(x.id)}"><div class="ih"><span class="pill ${tm}">${tm === 'AM' ? 'AM' : 'Helpdesk'}</span>${open ? '<span class="pill new">NEW</span>' : '<span class="pill">✓ seen</span>'}<span class="pill">${k === 'e' ? '📝 Daily update' + (x.date ? ' · ' + esc(x.date) : '') + ((x.to || []).length ? ' · @' + esc(x.to.map(n => nk(tm, n)).join(', @')) : '') + ((x.comments || []).length ? ' · 💬 ' + x.comments.length : '') : '🗒 Note'}</span><b>${esc(nk(tm, x.by))}</b> · ${fmt(x.at)}</div>
           <div class="it">${rich(x.text)}</div>
           <textarea placeholder="Reply (optional)…" maxlength="2000">${esc(x.spvReply || '')}</textarea>
           <div class="ia"><button class="btn sm pri" data-iseen type="button">✓ ${open ? 'Mark as seen' : 'Save reply'}</button></div></div>`).join('') || '<div style="color:var(--muted);font-size:13px">All seen ✓</div>'}</div></div>`;

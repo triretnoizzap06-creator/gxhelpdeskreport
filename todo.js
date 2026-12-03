@@ -199,10 +199,14 @@ export default async function handler(req, res) {
         else if (op === 'note.del') D.notes = D.notes.filter(y => y.id !== b.id);
         /* End-of-shift report: always goes to the SPV, plus any teammates picked for the next shift */
         else if (op === 'eos.add') { const text = str(b.text, 4000).trim(), by = nm(b.by), R = rosterOf(D, team).map(x => x.name);
-          if (!text) err = 'Catatan end-of-shift kosong.'; else if (!by || by === 'SPV') err = 'Pilih nama kamu dulu.';
+          if (!text) err = 'Update harian kosong.'; else if (!by || by === 'SPV') err = 'Pilih nama kamu dulu.';
           else { D.eos = Array.isArray(D.eos) ? D.eos : []; D.eos.unshift({ id: randomUUID(), by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
-            text, to: (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R.includes(n)).slice(0, 12), seen: false }); } }
-        else if (op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply != null) { x.spvReply = str(b.reply, 2000); x.spvAt = now; } } }
+            text, to: (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R.includes(n)).slice(0, 12), all: !!b.all, seen: false }); } }
+        else if (op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; const tx = str(b.reply, 2000).trim(); if (tx) (x.comments = Array.isArray(x.comments) ? x.comments : []).push({ id: randomUUID(), by: 'SPV', at: now, text: tx }); } }
+        /* comments on a daily update — anyone in the team (or the SPV) */
+        else if (op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id), text = str(b.text, 2000).trim(), by = nm(b.by);
+          if (!x) err = 'Update tidak ditemukan.'; else if (!text) err = 'Komentar kosong.'; else if (!by) err = 'Pilih nama kamu dulu.';
+          else { x.comments = (Array.isArray(x.comments) ? x.comments : []).concat({ id: randomUUID(), by, at: now, text }).slice(-60); if (by === 'SPV') x.seen = true; } }
         else if (op === 'eos.del') { const x = (D.eos || []).find(y => y.id === b.id); if (x && (spv || x.by === nm(b.by))) D.eos = D.eos.filter(y => y.id !== b.id); }
         else if (op === 'presence') { const who = forWho || nm(b.by), st = String(b.status || ''); if (!who) err = 'Nama wajib.'; else if (!/^(work|break|meet|izin|sick|cuti)$/.test(st)) err = 'Status tidak valid.';
           else { D.presence[who] = { s: st, at: now, by: forWho ? 'SPV' : who }; for (const k of Object.keys(D.presence)) if (Date.now() - Date.parse(D.presence[k].at) > 864e5) delete D.presence[k]; } }   // status Virtual Office

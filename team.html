@@ -280,7 +280,6 @@ body.tnp-on{overflow:hidden}
   <div id="nudge"></div>
   <section class="office"><div class="tools-h"><h2>Virtual Office</h2><span class="sp"></span><span class="ofl"><i style="background:#2F9E44"></i>All clear <i style="background:#E8590C"></i>Tasks open <i style="background:#E03131"></i>Overdue <i style="background:#D97706"></i>Putri Izza</span><button class="btn" id="offPause" type="button">⏸ Pause</button></div>
     <div class="ofbar"><span id="ofPres" class="ofbar" style="margin:0"></span><span class="sp" style="flex:1"></span><span class="ofz"><span class="vseg"><button class="btn" type="button" data-view="3d">🧊 3D</button><button class="btn" type="button" data-view="2d">🗺 2D</button></span><button class="btn o3only" type="button" id="ofVibe" title="Auto-rotate">🌀 Vibe mode</button><button class="btn" id="ofZout" type="button" aria-label="Zoom out">−</button><b id="ofZoomL">100%</b><button class="btn" id="ofZin" type="button" aria-label="Zoom in">+</button><button class="btn" id="ofZfit" type="button">Fit</button><button class="btn" id="ofZme" type="button">📍 Me</button></span></div><div class="ofscroll"><div class="ofc" id="ofc"></div><div class="ofpad" aria-label="Kontrol peta"><button type="button" data-pan="0,-1" aria-label="Geser ke atas">▲</button><button type="button" data-pan="-1,0" aria-label="Geser ke kiri">◀</button><button type="button" data-pan="1,0" aria-label="Geser ke kanan">▶</button><button type="button" data-pan="0,1" aria-label="Geser ke bawah">▼</button><button type="button" class="z" id="ofZin2" aria-label="Zoom in">＋</button><button type="button" class="z" id="ofZout2" aria-label="Zoom out">－</button><button type="button" class="o3only r" data-rot="1" aria-label="Rotate left">⟲</button><button type="button" class="o3only r" data-rot="-1" aria-label="Rotate right">⟳</button></div></div><p class="ofh">Helpdesk, AM &amp; Putri Izza in one office 🏢 · drag to spin it 360°, Ctrl + scroll or pinch to zoom · click a desk or person to peek their desk · click the floor (or use arrow keys / WASD) to walk around 🕹️ · set ☕ break or 📅 meeting and your avatar heads there.</p></section>
-  <section class="vrep"><div class="vr-card eos-card"><div class="vr-ic">🌙</div><div class="vr-tx"><h2>End-of-Shift Report</h2><p>Before your shift ends: write what you did, what is still pending and what the next shift should know. It always goes to Putri Izza — add teammates for the handover.</p></div><div class="eos-btns"><button class="btn" id="eosHist" type="button">History</button><button class="ios-btn" id="eosOpen" type="button">Send report</button></div></div></section>
   <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
   <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create report</button></div></section>
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
@@ -603,12 +602,13 @@ function notifItems() {
     TASKS.filter(t => t.status === 'NOT STARTED' && t.assignee === who && (!t.due || t.due >= t0)).forEach(t => out.push({ id: 'nw:' + t.id, ic: '🆕', cls: 'b', tx: `<b>New task</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtD(t.due) : 'No due date', go: '#list' }));
     BT.filter(t => t.spvReply && (t.by === who || t.assignee === who)).forEach(t => out.push({ id: 'rp:' + t.id + ':' + String(t.spvReply).length, ic: '⭐', cls: 'y', tx: `<b>Putri Izza replied</b> · ${esc(t.title)}`, sub: String(t.spvReply).slice(0, 80), bt: t.id }));
     BN.filter(n => n.spvReply && n.by === who).forEach(n => out.push({ id: 'rn:' + n.id + ':' + String(n.spvReply).length, ic: '⭐', cls: 'y', tx: '<b>Putri Izza replied to your note</b>', sub: String(n.spvReply).slice(0, 80), nt: n.id }));
-    EO.filter(r => (r.to || []).includes(who) && recent(r.at)).forEach(r => out.push({ id: 'eo:' + r.id, ic: '🌙', cls: 'b', tx: `<b>Shift handover from ${esc(nick(r.by))}</b>${r.shift ? ' · ' + esc(r.shift) : ''}`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
-    EO.filter(r => r.by === who && r.spvReply).forEach(r => out.push({ id: 'er:' + r.id + ':' + String(r.spvReply).length, ic: '⭐', cls: 'y', tx: '<b>Putri Izza replied to your end-of-shift report</b>', sub: String(r.spvReply).slice(0, 80), eo: r.id }));
+    EO.filter(r => r.by !== who && ((r.to || []).includes(who) || r.all) && recent(r.at)).forEach(r => out.push({ id: 'eo:' + r.id, ic: (r.to || []).includes(who) ? '📣' : '📝', cls: 'b', tx: (r.to || []).includes(who) ? `<b>${esc(nick(r.by))} mentioned you</b> · daily update` : `<b>Daily update from ${esc(nick(r.by))}</b> · to the team`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
+    EO.filter(r => recent(r.at) && (r.by === who || (r.to || []).includes(who))).forEach(r => (r.comments || []).filter(c => c.by !== who).forEach(c => out.push({ id: 'ec:' + c.id, ic: '💬', cls: c.by === 'SPV' ? 'y' : 'b', tx: `<b>${c.by === 'SPV' ? 'Putri Izza' : esc(nick(c.by))} commented</b> · ${r.by === who ? 'your' : esc(nick(r.by)) + '’s'} daily update`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
     BN.filter(n => (n.to === who || !n.to) && n.by !== who && recent(n.at)).forEach(n => out.push({ id: 'nt:' + n.id, ic: '🗒', cls: 'b', tx: `<b>Note from ${esc(nick(n.by || ''))}</b>${n.to ? '' : ' · to the team'}`, sub: String(n.text || '').slice(0, 80), nt: n.id }));
   } else if (AUTH.spv) {
     BT.filter(t => t.assignee === 'SPV' && t.status !== 'DONE').forEach(t => out.push({ id: 'rv:' + t.id + ':' + (t.updated_at || ''), ic: '📥', cls: 'b', tx: `<b>For your review</b> · ${esc(t.title)}`, sub: 'from ' + nick(t.by || ''), bt: t.id }));
-    EO.filter(r => !r.seen).forEach(r => out.push({ id: 'es:' + r.id, ic: '🌙', cls: 'b', tx: `<b>End-of-shift · ${esc(nick(r.by))}</b>${r.shift ? ' · ' + esc(r.shift) : ''}`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
+    EO.filter(r => !r.seen).forEach(r => out.push({ id: 'es:' + r.id, ic: '📝', cls: 'b', tx: `<b>Daily update · ${esc(nick(r.by))}</b>${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
+    EO.filter(r => recent(r.at)).forEach(r => (r.comments || []).filter(c => c.by !== 'SPV').forEach(c => out.push({ id: 'ec:' + c.id, ic: '💬', cls: 'b', tx: `<b>${esc(nick(c.by))} commented</b> · ${esc(nick(r.by))}’s daily update`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
     BN.filter(n => (n.to === 'SPV' && !n.spvReply) || (!n.to && recent(n.at))).forEach(n => out.push({ id: 'ns:' + n.id, ic: '🗒', cls: 'b', tx: `<b>Note from ${esc(nick(n.by || ''))}</b>${n.to ? '' : ' · to the team'}`, sub: String(n.text || '').slice(0, 80), nt: n.id }));
   }
   return out;
@@ -673,6 +673,10 @@ async function load() {
     $('#banner').innerHTML = '<div class="banner w"><b>Preview mode</b> — server not connected. Showing tasks assigned in the SPV preview (saved in this browser only).</div>'; }
   else if (r.status !== 200) $('#banner').innerHTML = `<div class="banner e">Failed to load tasks: ${esc(j.detail || j.error || r.status)}</div>`;
   else { $('#banner').innerHTML = ''; TASKS = j.tasks || []; }
+  /* a routine task (Daily / Monthly / Pak Ferre) copied to a newer month replaces last month's copy — show only the newest one */
+  { const REC = ['DAILY', 'MONTHLY', 'FERRE'], key = t => t.section + '|' + String(t.title).trim().toLowerCase(), last = {};
+    TASKS.forEach(t => { if (REC.includes(t.section) && t.month && (!last[key(t)] || t.month > last[key(t)])) last[key(t)] = t.month; });
+    TASKS = TASKS.filter(t => !REC.includes(t.section) || !t.month || t.month === last[key(t)]); }
   LOADED.t = true; bootDone(); render(); maybeWhip(); renderNudge();
 }
 const mine = t => !t.assignee || t.assignee === ME;
@@ -682,7 +686,7 @@ function render() {
     <div class="kpi r"><span>Overdue</span><b>${late.length}</b></div><div class="kpi g"><span>Done (60 days)</span><b>${TASKS.length - open.length}</b></div>`;
   const F = [['mine', ME ? 'Mine' : 'Mine (select name)'], ['all', 'All team tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
   $('#filter').innerHTML = F.map(([k, l]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === FILTER}">${esc(l)}</button>`).join('');
-  const list = TASKS.filter(t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME ? mine(t) : true) : t.assignee === FILTER.slice(2) || !t.assignee);
+  const list = TASKS.filter(t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? mine(t) : true) : t.assignee === FILTER.slice(2) || !t.assignee);
   const SEC = [['DAILY', 'Daily Task', 'Routine', 1], ['ONEOFF', 'One-time Task', '', 1], ['MONTHLY', 'Monthly Task', 'Routine', 1], ['FERRE', "Pak Ferre's Tasks", '', 0], ['', 'Other tasks', '', 0]];
   const secOf = t => { const k = String(t.section || '').toUpperCase(); if (k === 'WEEKLY') return 'ONEOFF';   // no Weekly section on the team dashboard — shown as one-time
     return SEC.some(x => x[0] === k && k) ? k : ''; };
@@ -699,7 +703,7 @@ const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); retu
 function xTable(L) {
   return `<div class="xwrap"><table class="xt"><thead><tr><th class="hm">Category</th><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
     ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td class="hm"><span class="xcat ${esc(t.category)}">${esc(t.category || '—')}</span></td>
-      <td><div class="ti">${esc(t.title)}</div>${/end-of-shift/i.test(t.title) ? '<button type="button" class="btn sm" data-eos style="margin-top:6px">🌙 Send end-of-shift report</button>' : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
+      <td><div class="ti">${esc(t.title)}</div>${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
       <td class="hm"><span class="xpri ${esc(t.priority)}">${esc(t.priority || '')}</span></td><td>${stSel(t, 'data-xs')}</td>
       <td><span class="xas">${t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.remarks)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -731,6 +735,7 @@ async function patch(t, upd) {
 $('#filter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { FILTER = b.dataset.f; render(); } };
 $('#list').onclick = e => {
   if (e.target.closest('[data-eos]')) return eosModal();
+  if (e.target.closest('[data-eosl]')) return eosHistory();
   if (e.target.closest('select,a,button')) return;
   const c = e.target.closest('[data-id]'); if (!c) return; const t = TASKS.find(x => String(x.id) === c.dataset.id); if (t) taskView(t);
 };
@@ -758,9 +763,10 @@ function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?bo
   else if (b.op === 'note.add') D.notes.unshift({ id, by: b.by, to: b.to || '', text: b.text, at: now, pinned: false });
   else if (b.op === 'note.pin') { const x = D.notes.find(y => y.id === b.id); if (x) x.pinned = !x.pinned; }
   else if (b.op === 'note.del') D.notes = D.notes.filter(y => y.id !== b.id);
-  else if (b.op === 'eos.add') (D.eos = D.eos || []).unshift({ id, by: b.by, at: now, date: b.date, shift: b.shift, text: b.text, to: b.to || [], seen: false });
+  else if (b.op === 'eos.add') (D.eos = D.eos || []).unshift({ id, by: b.by, at: now, date: b.date, shift: b.shift, text: b.text, to: b.to || [], all: !!b.all, seen: false });
   else if (b.op === 'eos.del') D.eos = (D.eos || []).filter(y => y.id !== b.id);
-  else if (b.op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply != null) { x.spvReply = b.reply; x.spvAt = now; } } }
+  else if (b.op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply) (x.comments = x.comments || []).push({ id, by: 'SPV', at: now, text: b.reply }); } }
+  else if (b.op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id); if (x) (x.comments = x.comments || []).push({ id, by: b.by, at: now, text: b.text }); }
   try { localStorage.setItem(PKEY, JSON.stringify(D)); } catch (e) {}
   return null;
 }
@@ -773,7 +779,7 @@ async function loadBoard() {
 async function bop(b, quiet) {
   const needMe = /^(task|note)\.(add|upd)$/.test(b.op);
   if (needMe && !ME) { needLogin(); return false; }
-  b.by = ME;
+  b.by = b.as || ME; delete b.as;
   if (!BD.online) { const err = localOp(b); if (err) { toast(err); return false; } applyRoster(); render(); if (!quiet) toast('Preview — saved in this browser only'); return true; }
   const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...b, defaultRoster: DEF_ROSTER }) });
   if (r && r.status === 200 && r.j.board) { BD.data = r.j.board; BD.canRoster = !!r.j.canRoster; applyRoster(); render(); if (!quiet) toast('Saved ✓'); return true; }
@@ -783,7 +789,7 @@ const fmtD = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 
 const fmtT = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function renderBoard() {
   const T = BD.data.tasks || [];
-  const pass = t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME ? (t.assignee === ME || t.by === ME || !t.assignee) : true) : (t.assignee === FILTER.slice(2) || (!t.assignee));
+  const pass = t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? (t.assignee === ME || t.by === ME || !t.assignee) : true) : (t.assignee === FILTER.slice(2) || (!t.assignee));
   const L = T.filter(pass).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999')), dn = L.filter(t => t.status === 'DONE').length;
   $('#btCnt').textContent = `${dn}/${L.length} done`;
   $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Note</th></tr></thead><tbody>
@@ -818,50 +824,65 @@ function noteView(n) {
   el.onclick = async e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
     if (e.target.closest('[data-ndel]') && confirm('Delete this note?') && await bop({ op: 'note.del', id: n.id })) el.remove(); };
 }
-/* ================= End-of-shift report ================= */
-const SHIFTS = ['Morning', 'Middle', 'Afternoon', 'Night', 'Full day'];
-const EOS_TPL = 'Done today:\n- \n\nPending / follow-up:\n- \n\nInfo for the next shift:\n- ';
+/* ================= Daily update (simple daily note → SPV, @mention a teammate for handover, comments) ================= */
+const mentionsIn = tx => CFG.roster.filter(([f, k]) => f !== ME && new RegExp('@' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(tx)).map(([f]) => f);
 function eosModal() {
-  if (!ME || ME === 'SPV') { if (ME === 'SPV') return toast('End-of-shift reports are sent by team members'); needLogin(); return; }
-  const el = document.createElement('div'); el.className = 'md'; const pick = new Set();
-  el.innerHTML = `<form class="mdb" style="max-width:620px"><h3>🌙 End-of-Shift Report</h3>
-    <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="f"><label>Date</label><input type="date" data-f="date" value="${witaToday()}"></div>
-    <div class="f"><label>Shift</label><select data-f="shift">${SHIFTS.map(x => `<option>${x}</option>`).join('')}</select></div></div>
-    <div class="f"><label>Notes</label><textarea data-f="text" rows="9" maxlength="4000" required>${esc(EOS_TPL)}</textarea></div>
-    <div class="f"><label>Send to</label><div class="eos-chips"><span class="eos-chip lock">⭐ Putri Izza (SPV) · always</span></div></div>
-    <div class="f"><label>Handover to the next shift <span style="font-weight:400;color:var(--muted)">(optional — they get it in their 🔔)</span></label><div class="eos-chips">${CFG.roster.filter(([f]) => f !== ME).map(([f, k]) => `<button type="button" class="eos-chip" data-to="${esc(f)}" aria-pressed="false">${esc(k)}</button>`).join('')}</div></div>
-    <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Send report</button></div></form>`;
-  document.body.appendChild(el);
-  const h = new Date(Date.now() + 8 * 36e5).getUTCHours(); el.querySelector('[data-f="shift"]').value = h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Night';
+  if (!ME || ME === 'SPV') { if (ME === 'SPV') return toast('Daily updates are written by team members'); needLogin(); return; }
+  const el = document.createElement('div'); el.className = 'md';
+  el.innerHTML = `<form class="mdb" style="max-width:580px"><h3>✍ Today's update</h3>
+    <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px">Short is fine — what you did, any struggle, anything to hand over.</p>
+    <div class="f"><label>✅ What I did today</label><div class="eos-chips" style="margin-bottom:6px"><button type="button" class="eos-chip" data-q="All good today ✓">All good today ✓</button></div><textarea data-f="did" data-plain rows="3" maxlength="1500" placeholder="e.g. Follow up 5 VIP tickets, recap billing Padma done"></textarea></div>
+    <div class="f"><label>⚠ Struggle / blocker <span style="font-weight:400;color:var(--muted)">(optional)</span></label><textarea data-f="hard" data-plain rows="2" maxlength="800" placeholder="e.g. Customer hard to reach, waiting for NOC"></textarea></div>
+    <div class="f"><label>🤝 Hand over / titip ke teman <span style="font-weight:400;color:var(--muted)">(optional — use @name)</span></label><textarea data-f="hand" data-plain rows="2" maxlength="800" placeholder="e.g. @Sevia please follow up the Padma invoice tomorrow morning"></textarea></div>
+    <div class="f"><label>Send to</label><div class="eos-chips">
+      <span class="eos-chip lock">☑ ⭐ Putri Izza</span>
+      <button type="button" class="eos-chip" data-all aria-pressed="false">☐ 👥 Whole team</button>
+      ${CFG.roster.filter(([f]) => f !== ME).map(([f, k]) => `<button type="button" class="eos-chip" data-to="${esc(f)}" data-nk="${esc(k)}" aria-pressed="false">☐ @${esc(k)}</button>`).join('')}</div></div>
+    <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Send update</button></div></form>`;
+  document.body.appendChild(el); const q = k => el.querySelector(`[data-f="${k}"]`); q('did').focus();
+  const pick = new Set(); let all = false;
+  const paint = () => { el.querySelectorAll('[data-to]').forEach(c => { const on = pick.has(c.dataset.to); c.setAttribute('aria-pressed', on); c.textContent = (on ? '☑' : '☐') + ' @' + c.dataset.nk; });
+    const a = el.querySelector('[data-all]'); a.setAttribute('aria-pressed', all); a.textContent = (all ? '☑' : '☐') + ' 👥 Whole team'; };
+  const sync = () => { mentionsIn(q('did').value + ' ' + q('hard').value + ' ' + q('hand').value).forEach(f => pick.add(f)); paint(); };
+  el.addEventListener('input', sync);
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
-    const c = e.target.closest('[data-to]'); if (c) { const on = c.getAttribute('aria-pressed') !== 'true'; c.setAttribute('aria-pressed', on); on ? pick.add(c.dataset.to) : pick.delete(c.dataset.to); } };
-  el.querySelector('form').onsubmit = async e => { e.preventDefault(); const tx = el.querySelector('[data-f="text"]').value.trim();
-    if (!tx || tx === EOS_TPL.trim()) return toast('Write your end-of-shift notes first');
-    if (await bop({ op: 'eos.add', text: tx, date: el.querySelector('[data-f="date"]').value, shift: el.querySelector('[data-f="shift"]').value, to: [...pick] }, true)) {
-      el.remove(); toast('Report sent ✓ — Putri Izza' + (pick.size ? ' + ' + [...pick].map(nick).join(', ') : '')); } };
+    const qq = e.target.closest('[data-q]'); if (qq) { q('did').value = qq.dataset.q + (q('did').value.trim() ? '\n' + q('did').value.trim() : ''); return; }
+    if (e.target.closest('[data-all]')) { all = !all; return paint(); }
+    const c = e.target.closest('[data-to]'); if (c) { pick.has(c.dataset.to) ? pick.delete(c.dataset.to) : pick.add(c.dataset.to); paint(); } };
+  el.querySelector('form').onsubmit = async e => { e.preventDefault(); const did = q('did').value.trim(), hard = q('hard').value.trim(), hand = q('hand').value.trim();
+    if (!did && !hard && !hand) return toast('Write a short update first');
+    const tx = [did && '✅ ' + did, hard && '⚠ Struggle: ' + hard, hand && '🤝 Hand over: ' + hand].filter(Boolean).join('\n\n'), to = [...pick];
+    if (await bop({ op: 'eos.add', text: tx, date: witaToday(), shift: '', to, all }, true)) { el.remove(); toast('Update sent ✓ — Putri Izza' + (all ? ' + whole team' : '') + (to.length ? ' + @' + to.map(nick).join(', @') : '')); } };
 }
-function eosView(r) {
-  const el = document.createElement('div'); el.className = 'md'; const mine = r.by === ME;
-  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:580px"><h3>🌙 End-of-shift · ${esc(nick(r.by))}</h3>
-    <div class="vmeta"><span class="tag acc">${esc(fmtD(r.date))}</span>${r.shift ? `<span class="tag">${esc(r.shift)}</span>` : ''}<span class="tag">Sent ${fmtT(r.at)}</span><span class="tag spv">⭐ Putri Izza</span>${(r.to || []).map(n => `<span class="tag">${esc(nick(n))}</span>`).join('')}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div>
-    <div class="vbox">${rich(r.text)}</div>${r.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(r.spvReply)}</div>` : ''}
-    ${AUTH.spv && !PREVIEW ? `<div class="f" style="margin-top:10px"><label>Reply (optional)</label><textarea rows="2" maxlength="2000" placeholder="Reply to ${esc(nick(r.by))}…">${esc(r.spvReply || '')}</textarea></div>` : ''}
-    <div class="mfoot">${mine || AUTH.spv ? '<button type="button" class="btn danger" data-edel>Delete</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-x>Close</button>${AUTH.spv && !PREVIEW ? `<button type="button" class="btn pri" data-eseen>${r.seen ? 'Save reply' : '✓ Mark as seen'}</button>` : ''}</div></div>`;
-  document.body.appendChild(el);
+const atHi = tx => rich(tx).replace(/(^|\s)@([A-Za-z][\w.-]*)/g, '$1<b style="color:#0A66C2">@$2</b>');
+function eosView(r0) {
+  const el = document.createElement('div'); el.className = 'md';
+  const draw = () => { const r = ((BD.data || {}).eos || []).find(x => x.id === r0.id) || r0, mine = r.by === ME, C = r.comments || [];
+    el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:560px"><h3>📝 Daily update · ${esc(nick(r.by))}</h3>
+      <div class="vmeta"><span class="tag acc">${esc(fmtD(r.date))}</span><span class="tag">${fmtT(r.at)}</span>${r.all ? '<span class="tag">👥 Whole team</span>' : ''}${(r.to || []).map(n => `<span class="tag">@${esc(nick(n))}</span>`).join('')}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div>
+      <div class="vbox">${atHi(r.text)}</div>${r.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(r.spvReply)}</div>` : ''}
+      <div class="f" style="margin-top:12px"><label>💬 Comments (${C.length})</label>
+        ${C.map(c => `<div style="padding:8px 10px;border-radius:10px;background:${c.by === 'SPV' ? '#FFFBEB' : '#F7F7F9'};margin-bottom:6px;font-size:13px"><b>${c.by === 'SPV' ? '⭐ Putri Izza' : esc(nick(c.by))}</b> <span style="color:var(--muted);font-size:11.5px">${fmtT(c.at)}</span><div style="white-space:pre-line;margin-top:2px">${atHi(c.text)}</div></div>`).join('') || '<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">No comments yet.</div>'}
+        ${ME || AUTH.spv ? `<div style="display:flex;gap:8px;align-items:flex-end"><textarea data-plain rows="2" maxlength="2000" placeholder="Write a comment…" style="flex:1"></textarea><button type="button" class="btn pri" data-ecmt>Send</button></div>` : ''}</div>
+      <div class="mfoot">${mine || AUTH.spv ? '<button type="button" class="btn danger" data-edel>Delete</button>' : ''}<span class="sp"></span>${AUTH.spv && !r.seen && !PREVIEW ? '<button type="button" class="btn" data-eseen>✓ Mark as seen</button>' : ''}<button type="button" class="btn" data-x>Close</button></div></div>`; };
+  document.body.appendChild(el); draw();
   el.onclick = async e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
-    if (e.target.closest('[data-eseen]')) { const ta = el.querySelector('textarea'); if (await bop({ op: 'eos.seen', id: r.id, reply: ta ? ta.value : null })) el.remove(); return; }
-    if (e.target.closest('[data-edel]') && confirm('Delete this report?') && await bop({ op: 'eos.del', id: r.id })) el.remove(); };
+    if (e.target.closest('[data-ecmt]')) { const tx = el.querySelector('textarea').value.trim(); if (!tx) return; if (!ME && !AUTH.spv) return needLogin();
+      if (await bop({ op: 'eos.cmt', id: r0.id, text: tx, ...(AUTH.spv && (!ME || ME === 'SPV') ? { as: 'SPV' } : {}) }, true)) draw(); return; }
+    if (e.target.closest('[data-eseen]')) { if (await bop({ op: 'eos.seen', id: r0.id }, true)) draw(); return; }
+    if (e.target.closest('[data-edel]') && confirm('Delete this update?') && await bop({ op: 'eos.del', id: r0.id })) el.remove(); };
 }
 function eosHistory() {
-  const el = document.createElement('div'); el.className = 'md'; let f = AUTH.spv ? 'all' : 'mine';
-  const draw = () => { const L = ((BD.data || {}).eos || []).filter(r => f === 'all' || (f === 'mine' ? r.by === ME : (r.to || []).includes(ME)));
-    el.querySelector('[data-l]').innerHTML = L.length ? L.slice(0, 60).map(r => `<div class="eos-it" data-eid="${esc(r.id)}"><div class="h"><b>${esc(nick(r.by))}</b>· ${esc(fmtD(r.date))}${r.shift ? ' · ' + esc(r.shift) : ''}${(r.to || []).length ? ' · → ' + r.to.map(nick).map(esc).join(', ') : ''}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}${r.spvReply ? ' · ⭐ replied' : ''}</div><div class="t">${esc(String(r.text).replace(/\*\*/g, ''))}</div></div>`).join('') : '<div class="xempty">No reports yet.</div>';
+  const el = document.createElement('div'); el.className = 'md'; let f = 'today';
+  const draw = () => { const t0 = witaToday(), L = ((BD.data || {}).eos || []).filter(r => f === 'today' ? r.date === t0 : f === 'me' ? (r.to || []).includes(ME) || r.by === ME : true).filter(r => AUTH.spv || r.by === ME || r.all || (r.to || []).includes(ME));
+    el.querySelector('[data-l]').innerHTML = L.length ? L.slice(0, 80).map(r => `<div class="eos-it" data-eid="${esc(r.id)}"><div class="h"><b>${esc(nick(r.by))}</b>· ${esc(fmtD(r.date))} · ${fmtT(r.at).split(', ').pop()}${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${(r.comments || []).length ? ' · 💬 ' + r.comments.length : ''}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div><div class="t">${esc(String(r.text).replace(/\*\*/g, ''))}</div></div>`).join('') : '<div class="xempty">No updates yet.</div>';
     el.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f)); };
-  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:640px"><h3>🌙 End-of-shift reports</h3>
-    <div class="eos-chips" style="margin-bottom:12px">${ME && ME !== 'SPV' ? '<button type="button" class="eos-chip" data-f="mine">Sent by me</button><button type="button" class="eos-chip" data-f="me">Handed over to me</button>' : ''}<button type="button" class="eos-chip" data-f="all">Whole team</button></div>
+  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:600px"><h3>💬 Daily updates</h3>
+    <div class="eos-chips" style="margin-bottom:12px"><button type="button" class="eos-chip" data-f="today">Today</button>${ME && ME !== 'SPV' ? '<button type="button" class="eos-chip" data-f="me">Mine &amp; mentions</button>' : ''}<button type="button" class="eos-chip" data-f="all">All</button>${ME && ME !== 'SPV' ? '<span class="sp" style="flex:1"></span><button type="button" class="btn sm pri" data-new>✍ Today\'s update</button>' : ''}</div>
     <div data-l style="max-height:60vh;overflow:auto"></div><div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Close</button></div></div>`;
   document.body.appendChild(el); draw();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
+    if (e.target.closest('[data-new]')) { el.remove(); return eosModal(); }
     const b = e.target.closest('[data-f]'); if (b) { f = b.dataset.f; return draw(); }
     const it = e.target.closest('[data-eid]'); if (it) { const r = ((BD.data || {}).eos || []).find(x => x.id === it.dataset.eid); if (r) { el.remove(); eosView(r); } } };
 }
@@ -916,7 +937,6 @@ function rosterModal() {
 $('#teamBtn').onclick = rosterModal;
 $('#btAdd').onclick = () => taskModal(null);
 $('#nAdd').onclick = noteModal;
-$('#eosOpen').onclick = eosModal; $('#eosHist').onclick = eosHistory;
 if (TEAM === 'AM') { $('#rfoSec').hidden = false; $('#rfoOpen').onclick = () => !window.RFOReport ? toast('RFO tool did not load (rfo-report.js) — refresh the page') : RFOReport.open(); }
 $('#btList').onclick = e => { if (e.target.closest('select,a,button')) return;
   const c = e.target.closest('[data-bt]'); if (!c) return; const t = (BD.data.tasks || []).find(x => x.id === c.dataset.bt); if (t) boardView(t); };

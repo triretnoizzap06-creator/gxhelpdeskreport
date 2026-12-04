@@ -270,6 +270,7 @@ body.tnp-on{overflow:hidden}
 .eos-it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:#fff}.eos-it:hover{background:#FAFAFB}.eos-it .h{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}.eos-it .h b{color:var(--ink)}.eos-it .t{font-size:13px;margin-top:4px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .eos-new{background:#FDECEC;color:#B91C1C;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:700}
 
+.dtw{display:grid;grid-template-columns:1fr 120px;gap:6px}
 .clk{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;margin-right:10px;font-variant-numeric:tabular-nums}
 @media (max-width:640px){.clk{display:none}}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 12px}.cal .dh{font-size:11px;font-weight:700;color:var(--muted);text-align:center}
@@ -323,6 +324,9 @@ const CFG = CFGS[TEAM];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rich = s => esc(s).replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<b>$1</b>');
+/* WhatsApp templates: *bold* (one star); old **bold** is turned into one star */
+const waText = s => String(s == null ? '' : s).replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, '*$1*');
+const waRich = s => esc(waText(s)).replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1<b>$2</b>');
 
 /* Ctrl/⌘+B in any notes/remarks field wraps the selection in **bold** (shown as bold text when displayed) */
 document.addEventListener('keydown', e => {
@@ -330,9 +334,11 @@ document.addEventListener('keydown', e => {
   const el = e.target; if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.hasAttribute('data-bold')))) return;
   if (el.readOnly || el.disabled) return; e.preventDefault();
   const a = el.selectionStart, b = el.selectionEnd, v = el.value, sel = v.slice(a, b);
-  if (sel.length >= 4 && sel.startsWith('**') && sel.endsWith('**')) { el.setRangeText(sel.slice(2, -2), a, b, 'select'); }
-  else if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { el.setRangeText(sel, a - 2, b + 2, 'select'); }
-  else { el.setRangeText('**' + sel + '**', a, b, 'end'); el.setSelectionRange(a + 2, a + 2 + sel.length); }
+  const M = el.hasAttribute('data-wa') ? '*' : '**', L = M.length;   // data-wa = WhatsApp template: *bold* with one star
+  if (sel.length >= 2 * L && sel.startsWith(M) && sel.endsWith(M)) { el.setRangeText(sel.slice(L, -L), a, b, 'select'); }
+  else if (v.slice(a - L, a) === M && v.slice(b, b + L) === M) { el.setRangeText(sel, a - L, b + L, 'select'); }
+  else { const lead = sel.match(/^\s*/)[0], core = sel.trim(), tail = sel.slice(lead.length + core.length);   // keep spaces outside the stars (WhatsApp needs *word*)
+    el.setRangeText(lead + M + core + M + tail, a, b, 'end'); el.setSelectionRange(a + lead.length + L, a + lead.length + L + core.length); }
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
@@ -547,13 +553,13 @@ function taskEdit(t) {
   el.innerHTML = `<form class="mdb" style="max-width:480px"><h3>✎ Edit task</h3>
     <div class="f"><label>Title</label><input data-f="title" value="${esc(t.title)}" maxlength="500" required></div>
     <div class="f"><label>PIC</label><select data-f="assignee"><option value="">Whole team</option>${[...new Set([...R, t.assignee].filter(Boolean))].map(n => `<option value="${esc(n)}" ${n === t.assignee ? 'selected' : ''}>${esc(nick(n) || n)}${R.includes(n) ? '' : ' (not in this team)'}</option>`).join('')}</select></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="f"><label>Due date</label><input type="date" data-f="due" value="${esc(t.due || '')}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="f"><label>Due date &amp; time</label><div class="dtw"><input type="date" data-f="due" value="${esc(t.due || '')}"><input type="time" data-f="due_time" value="${esc(t.due_time || '')}" aria-label="Due time"></div></div>
       <div class="f"><label>Priority</label><select data-f="priority">${['High', 'Medium', 'Low'].map(p => `<option ${p === t.priority ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
     <div class="f"><label>Notes / instructions</label><textarea data-f="remarks" rows="3" maxlength="4000">${esc(t.remarks || '')}</textarea></div>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
   document.body.appendChild(el); el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = k => el.querySelector(`[data-f="${k}"]`).value;
-    const body = { task: { ...t, title: v('title').trim(), assignee: v('assignee'), due: v('due') || null, priority: v('priority'), remarks: v('remarks') } };
+    const body = { task: { ...t, title: v('title').trim(), assignee: v('assignee'), due: v('due') || null, due_time: v('due') ? v('due_time') : '', priority: v('priority'), remarks: v('remarks') } };
     const r = await jget('/api/todo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.status === 200 && r.j.task) { Object.assign(t, r.j.task); el.remove(); render(); toast('Task updated ✓'); } else toast((r && r.j && (r.j.detail || r.j.error)) || 'Could not save'); };
 }
@@ -589,7 +595,7 @@ function whipModal(n, L, bySpv) {
   el.innerHTML = `<div class="mdb whipb"><div class="wstage">${whipCat()}<span class="wme">${esc((nick(n) || '?').slice(0, 2).toUpperCase())}</span></div>
     <h3>${bySpv ? `Gentle reminder sent to ${esc(nick(n))}` : `Hi ${esc(nick(n))}, gentle reminder`}</h3>
     <p class="wsub">${bySpv ? 'This reminder also pops up automatically when they open their dashboard.' : `${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — please wrap ${L.length > 1 ? 'them' : 'it'} up when you can.`}</p>
-    <ul class="wlist">${L.slice(0, 8).map(t => `<li><span class="wt">${esc(t.title.split('\n')[0])}</span><span class="wd">due ${esc(fmtD(t.due))} · ${days(t.due)} day${days(t.due) > 1 ? 's' : ''} late</span></li>`).join('')}${L.length > 8 ? `<li class="wd">+${L.length - 8} more</li>` : ''}</ul>
+    <ul class="wlist">${L.slice(0, 8).map(t => `<li><span class="wt">${esc(t.title.split('\n')[0])}</span><span class="wd">due ${esc(fmtDT(t))} · ${days(t.due)} day${days(t.due) > 1 ? 's' : ''} late</span></li>`).join('')}${L.length > 8 ? `<li class="wd">+${L.length - 8} more</li>` : ''}</ul>
     <div class="mfoot"><span class="sp"></span>${bySpv ? '<button class="btn pri" data-wok>OK</button>' : '<button class="btn" data-wlater>Remind me in 1 hour</button><button class="btn pri" data-wgo>On it!</button>'}</div></div>`;
   document.body.appendChild(el); whipSound(); el.querySelector('.wstage').addEventListener('click', whipSound);
   el.onclick = e => { if (e.target.closest('[data-wlater]')) { try { localStorage.setItem('gx-whip-snooze', String(Date.now() + 3600e3)); } catch (er) {} el.remove(); }
@@ -604,9 +610,9 @@ const recent = at => at && Date.now() - new Date(at).getTime() < 30 * 864e5;   /
 function notifItems() {
   const out = [], t0 = witaToday(), tm = new Date(Date.now() + 864e5 + 8 * 36e5).toISOString().slice(0, 10), who = ME && ME !== 'SPV' ? ME : null, BT = (BD && BD.data && BD.data.tasks) || [], BN = (BD && BD.data && BD.data.notes) || [], EO = (BD && BD.data && BD.data.eos) || [];
   if (who) {
-    BT.filter(t => t.assignee === who && t.by && t.by !== who && t.status !== 'DONE').forEach(t => out.push({ id: 'as:' + t.id, ic: '📌', cls: 'b', tx: `<b>Task from ${esc(nick(t.by))}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtD(t.due) : 'No due date', bt: t.id }));
-    TASKS.filter(t => t.status !== 'DONE' && t.assignee === who && t.due && (t.due === t0 || t.due === tm)).forEach(t => out.push({ id: 'ds:' + t.id + ':' + t.due, ic: '📅', cls: 'o', tx: `<b>Due ${t.due === t0 ? 'today' : 'tomorrow'}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: fmtD(t.due), go: '#list' }));
-    TASKS.filter(t => t.status === 'NOT STARTED' && t.assignee === who && (!t.due || t.due >= t0)).forEach(t => out.push({ id: 'nw:' + t.id, ic: '🆕', cls: 'b', tx: `<b>New task</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtD(t.due) : 'No due date', go: '#list' }));
+    BT.filter(t => t.assignee === who && t.by && t.by !== who && t.status !== 'DONE').forEach(t => out.push({ id: 'as:' + t.id, ic: '📌', cls: 'b', tx: `<b>Task from ${esc(nick(t.by))}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtDT(t) : 'No due date', bt: t.id }));
+    TASKS.filter(t => t.status !== 'DONE' && t.assignee === who && t.due && (t.due === t0 || t.due === tm)).forEach(t => out.push({ id: 'ds:' + t.id + ':' + t.due, ic: '📅', cls: 'o', tx: `<b>Due ${t.due === t0 ? 'today' : 'tomorrow'}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: fmtDT(t), go: '#list' }));
+    TASKS.filter(t => t.status === 'NOT STARTED' && t.assignee === who && (!t.due || t.due >= t0)).forEach(t => out.push({ id: 'nw:' + t.id, ic: '🆕', cls: 'b', tx: `<b>New task</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtDT(t) : 'No due date', go: '#list' }));
     BT.filter(t => t.spvReply && (t.by === who || t.assignee === who)).forEach(t => out.push({ id: 'rp:' + t.id + ':' + String(t.spvReply).length, ic: '⭐', cls: 'y', tx: `<b>Putri Izza replied</b> · ${esc(t.title)}`, sub: String(t.spvReply).slice(0, 80), bt: t.id }));
     BN.filter(n => n.spvReply && n.by === who).forEach(n => out.push({ id: 'rn:' + n.id + ':' + String(n.spvReply).length, ic: '⭐', cls: 'y', tx: '<b>Putri Izza replied to your note</b>', sub: String(n.spvReply).slice(0, 80), nt: n.id }));
     EO.filter(r => r.by !== who && ((r.to || []).includes(who) || r.all) && recent(r.at)).forEach(r => out.push({ id: 'eo:' + r.id, ic: (r.to || []).includes(who) ? '📣' : '📝', cls: 'b', tx: (r.to || []).includes(who) ? `<b>${esc(nick(r.by))} mentioned you</b> · daily update` : `<b>Daily update from ${esc(nick(r.by))}</b> · to the team`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
@@ -640,7 +646,7 @@ function renderNudge() {
   renderBell();   // bell = new tasks / notes; this banner = overdue reminder (with the cat)
   const el = $('#nudge'); if (!el || !LOADED.t || !LOADED.b) return;
   let html = '';
-  if (ME && ME !== 'SPV') { const L = overdueOf(ME); if (L.length) html = `<b>Reminder:</b> ${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — ${L.slice(0, 3).map(t => `<span class="nt">${esc(t.title.split('\n')[0])} <i>· due ${esc(fmtD(t.due))}</i></span>`).join('')}${L.length > 3 ? `<span class="nt">+${L.length - 3} more</span>` : ''}`; }
+  if (ME && ME !== 'SPV') { const L = overdueOf(ME); if (L.length) html = `<b>Reminder:</b> ${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — ${L.slice(0, 3).map(t => `<span class="nt">${esc(t.title.split('\n')[0])} <i>· due ${esc(fmtDT(t))}</i></span>`).join('')}${L.length > 3 ? `<span class="nt">+${L.length - 3} more</span>` : ''}`; }
   else if (AUTH.spv) { const P = CFG.roster.map(r => [r[0], overdueOf(r[0]).length]).filter(x => x[1]); if (P.length) html = `<b>Overdue in this team:</b> ${P.map(([n, k]) => `<span class="nt">${esc(nick(n))} <i>· ${k} task${k > 1 ? 's' : ''}</i></span>`).join('')}`; }
   if (!html) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="nudge"><div class="nmsg">${html}<button class="btn sm" type="button" data-nview>View tasks</button></div><div class="ntrack"><div class="walker">${greyCat(true)}</div></div></div>`;
@@ -706,7 +712,7 @@ function render() {
 }
 const STS = [['NOT STARTED', 'Not started'], ['PLAN', 'Hold'], ['IN PROGRESS', 'In progress'], ['DONE', 'Done']];   // 'Hold' is stored as PLAN
 const stSel = (t, attr) => `<select class="xst ${String(t.status).replace(/\s/g, '')}" ${attr}="${esc(t.id)}" aria-label="Status">${STS.map(([s, l]) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-const dueH = t => t.due ? `<span class="xdue ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">${fmtD(t.due)}</span>` : '<span class="xdue" style="color:var(--muted)">—</span>';
+const dueH = t => t.due ? `<span class="xdue ${pastDue(t) ? 'late' : ''}">${fmtDT(t)}</span>` : '<span class="xdue" style="color:var(--muted)">—</span>';
 const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); return L.length ? `<div class="lks">${L.map(l => `<a class="lk" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" title="${esc(l.url)}">${LINKSVG}${esc(l.label || new URL(l.url).hostname)}</a>`).join('')}</div>` : ''; };
 function xTable(L) {
   return `<div class="xwrap"><table class="xt"><thead><tr><th class="hm">Category</th><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
@@ -718,7 +724,7 @@ function xTable(L) {
 function taskView(t) {   // detail + update (status & note for SPV)
   const el = document.createElement('div'); el.className = 'md';
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${esc(String(t.title).split('\n')[0])}</h3>
-    <div class="vmeta"><span class="tag">${esc(ymL(t.month))}</span><span class="tag acc">${t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span>${t.priority ? `<span class="tag ${esc(t.priority)}">${esc(t.priority)}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtD(t.due)}</span>` : ''}${t.category ? `<span class="tag">${esc(t.category)}</span>` : ''}</div>
+    <div class="vmeta"><span class="tag">${esc(ymL(t.month))}</span><span class="tag acc">${t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span>${t.priority ? `<span class="tag ${esc(t.priority)}">${esc(t.priority)}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}${t.category ? `<span class="tag">${esc(t.category)}</span>` : ''}</div>
     ${String(t.title).includes('\n') ? `<div class="vbox">${esc(t.title)}</div>` : ''}${t.remarks ? `<div class="f"><label>Remarks / instructions</label><div class="vbox">${rich(t.remarks)}</div></div>` : ''}${linkH(t)}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
     <div class="f"><label>Note / update for SPV</label><textarea rows="3" maxlength="2000" placeholder="Note / update for SPV…">${esc(t.team_note)}</textarea></div>
@@ -765,8 +771,8 @@ function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?bo
   if (b.op === 'roster.add') { if (D.roster.some(x => x.name.toLowerCase() === b.name.toLowerCase())) return 'Name already exists.'; D.roster.push({ name: b.name, nick: b.nick || b.name.split(' ')[0] }); }
   else if (b.op === 'roster.del') D.roster = D.roster.filter(x => x.name !== b.name);
   else if (b.op === 'roster.edit') { const x = D.roster.find(y => y.name === b.name); if (x) x.nick = b.nick || x.nick; }
-  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, due: b.due || '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by });
-  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { ['status', 'note', 'assignee', 'due', 'title'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); x.updated_at = now; x.upd_by = b.by; } }
+  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, due: b.due || '', due_time: b.due ? b.due_time || '' : '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by });
+  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { ['status', 'note', 'assignee', 'due', 'due_time', 'title'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); x.updated_at = now; x.upd_by = b.by; } }
   else if (b.op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);
   else if (b.op === 'note.add') D.notes.unshift({ id, by: b.by, to: b.to || '', text: b.text, at: now, pinned: false });
   else if (b.op === 'note.pin') { const x = D.notes.find(y => y.id === b.id); if (x) x.pinned = !x.pinned; }
@@ -794,6 +800,9 @@ async function bop(b, quiet) {
   toast((r && r.j && (r.j.detail || r.j.error)) || 'Save failed'); return false;
 }
 const fmtD = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+const fmtDT = t => t && t.due ? fmtD(t.due) + (t.due_time ? ' · ' + t.due_time : '') : '';
+/* late = past the due date, or due today and the due time has passed (WITA) */
+const pastDue = t => { if (!t || !t.due || t.status === 'DONE') return false; const t0 = witaToday(); if (t.due < t0) return true; if (t.due > t0 || !t.due_time) return false; return new Date(Date.now() + 8 * 36e5).toISOString().slice(11, 16) > t.due_time; };
 const fmtT = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function renderBoard() {
   const T = BD.data.tasks || [];
@@ -809,7 +818,7 @@ function renderBoard() {
 function boardView(t) {
   const el = document.createElement('div'); el.className = 'md';
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${esc(t.title)}</h3>
-    <div class="vmeta">${t.assignee === 'SPV' ? '<span class="tag spv">⭐ For Putri Izza · review</span>' : `<span class="tag acc">${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole team'}</span>`}${t.by ? `<span class="tag">by ${esc(nick(t.by))}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtD(t.due)}</span>` : ''}</div>
+    <div class="vmeta">${t.assignee === 'SPV' ? '<span class="tag spv">⭐ For Putri Izza · review</span>' : `<span class="tag acc">${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole team'}</span>`}${t.by ? `<span class="tag">by ${esc(nick(t.by))}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}</div>
     ${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
     <div class="f"><label>Note / update</label><textarea rows="3" maxlength="2000" placeholder="Note / update…">${esc(t.note)}</textarea></div>
@@ -923,14 +932,14 @@ function taskModal(t) {
   el.innerHTML = `<form class="mdb"><h3>${t ? 'Edit task' : 'New team task'}</h3>
     <div class="f"><label>Task</label><textarea data-f="title" rows="2" maxlength="300" required>${esc(t ? t.title : '')}</textarea></div>
     <div class="f"><label>Assign to</label><select data-f="assignee"><option value="">Whole team</option><option value="SPV" ${t && t.assignee === 'SPV' ? 'selected' : ''}>⭐ SPV — send for review</option>${CFG.roster.map(([f, k]) => `<option value="${esc(f)}" ${(t ? t.assignee : ME) === f ? 'selected' : ''}>${esc(k)}${f === ME ? ' (me)' : ''}</option>`).join('')}</select></div>
-    <div class="f"><label>Due date (optional)</label><input type="date" data-f="due" value="${esc(t ? t.due : '')}"></div>
+    <div class="f"><label>Due date &amp; time (optional)</label><div class="dtw"><input type="date" data-f="due" value="${esc(t ? t.due : '')}"><input type="time" data-f="due_time" value="${esc(t ? t.due_time || '' : '')}" aria-label="Due time"></div></div>
     ${t ? '' : '<div class="f"><label>Note (optional)</label><textarea data-f="note" rows="3" maxlength="2000"></textarea></div>'}
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">${t ? 'Save' : 'Create task'}</button></div></form>`;
   document.body.appendChild(el); el.querySelector('textarea').focus();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = k => (el.querySelector(`[data-f="${k}"]`) || {}).value;
     const title = (v('title') || '').trim(); if (!title) return;
-    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due') } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), note: v('note') || '' });
+    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '' } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', note: v('note') || '' });
     if (ok) { el.remove(); if (!t && v('assignee') && v('assignee') !== ME) toast(v('assignee') === 'SPV' ? 'Sent to Putri Izza for review ✓' : 'Task assigned to ' + nick(v('assignee')) + ' ✓'); } };
 }
 function rosterModal() {
@@ -998,7 +1007,7 @@ async function dop(b, quiet) {
 const TB = { who: '', q: '' };   // '' = closed: templates open only after clicking a person (or searching)
 function tplCards(L, q, showOwner) {
   return L.length ? L.map(({ t, f }) => `<article class="qn" data-qn="${esc(t.id)}" data-own="${esc(f)}"><header><div class="qh"><b>${esc(t.title)}</b><small>${t.cat ? `<span class="qc">${esc(t.cat)}</span>` : ''}${showOwner ? esc(f === 'SPV' ? 'Putri' : nick(f)) : ''}${t.uses ? ` · copied ${t.uses}×` : ''}</small></div>${canDesk(f) ? `<span class="qa"><button type="button" data-qed title="Edit" aria-label="Edit">✎</button><button type="button" data-qdel title="Delete" aria-label="Delete">🗑</button></span>` : ''}</header>
-      <div class="qt">${esc(t.text)}</div><footer><button type="button" class="qcopy" data-qcopy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button></footer></article>`).join('')
+      <div class="qt">${waRich(t.text)}</div><footer><button type="button" class="qcopy" data-qcopy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button></footer></article>`).join('')
     : `<div class="empty" style="grid-column:1/-1">${q ? 'No template matches.' : 'No templates yet — click <b>+ New note</b> to add your quick replies.'}</div>`;
 }
 function renderTboard() {
@@ -1111,7 +1120,7 @@ function renderDesks() {
     return `<div class="dk ${f === ME ? 'me' : ''}" data-desk="${esc(f)}" style="--dc:${esc(dColor(f))}" role="button" tabindex="0">${d.emoji ? `<span class="em">${esc(d.emoji)}</span>` : ''}${deskScene(f)}<b>${esc(k)}${f === ME ? ' (me)' : ''}</b><div class="tl">${esc(d.tagline || '')}</div>
       <div class="st"><span>💬 ${(d.tpls || []).length} template</span>${open ? `<span>📋 ${open} open</span>` : ''}${overdueOf(f).length ? `<span class="odue">⏰ ${overdueOf(f).length} overdue</span>` : ''}</div></div>`; }).join('') || '<div class="empty">No members yet — add them via 👥 Team.</div>';
 }
-const fillVars = (tx, owner) => tx.replace(/\{(nama|name)\}/gi, DK.cust || '{name}').replace(/\{agent\}/gi, nick(owner)).replace(/\{(tanggal|date)\}/gi, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
+const fillVars = (tx, owner) => waText(tx).replace(/\{(nama|name)\}/gi, DK.cust || '{name}').replace(/\{agent\}/gi, nick(owner)).replace(/\{(tanggal|date)\}/gi, new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }));
 function openDesk(name) { DK.open = name; DK.tab = 'tpl'; DK.q = ''; DK.cat = '';
   const el = document.createElement('div'); el.className = 'md'; el.id = 'deskMd'; document.body.appendChild(el);
   el.addEventListener('click', deskClick); el.addEventListener('input', e => { if (e.target.id === 'tpQ') { DK.q = e.target.value; drawTpls(); } if (e.target.id === 'tpCust') { DK.cust = e.target.value; } });
@@ -1139,7 +1148,7 @@ function drawDesk() {
       ${cats.length ? `<div class="bar" style="margin-bottom:10px"><button class="chip" data-tcat="" aria-pressed="${!DK.cat}" type="button">All</button>${cats.map(c => `<button class="chip" data-tcat="${esc(c)}" aria-pressed="${DK.cat === c}" type="button">${esc(c)}</button>`).join('')}</div>` : ''}
       <p class="hint">Click <b>Copy</b> and paste into the chat. Variables: <code>{name}</code> customer name, <code>{agent}</code> ${esc(nick(n))}, <code>{tanggal}</code> today. Don't save customer phone numbers / emails in templates.</p><div class="tps" id="tps"></div>`;
     drawTpls(); }
-  else if (DK.tab === 'task') { const row = (t, src) => `<div class="card ${t.status === 'DONE' ? 'done' : ''}"><div class="ch"><div class="ti">${esc(t.title)}</div></div><div class="meta"><span class="tag">${src}</span>${t._tm && t._tm !== TEAM ? `<span class="tag">📁 ${t._tm === 'AM' ? 'from AM' : 'from Helpdesk'}</span>` : ''}<span class="tag">${esc(t.status)}</span>${t.assignee === 'SPV' ? '<span class="tag spv">⭐ Sent to SPV</span>' : ''}${t.due ? `<span class="tag">Due ${fmtD(t.due)}</span>` : ''}</div>${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</div>`;
+  else if (DK.tab === 'task') { const row = (t, src) => `<div class="card ${t.status === 'DONE' ? 'done' : ''}"><div class="ch"><div class="ti">${esc(t.title)}</div></div><div class="meta"><span class="tag">${src}</span>${t._tm && t._tm !== TEAM ? `<span class="tag">📁 ${t._tm === 'AM' ? 'from AM' : 'from Helpdesk'}</span>` : ''}<span class="tag">${esc(t.status)}</span>${t.assignee === 'SPV' ? '<span class="tag spv">⭐ Sent to SPV</span>' : ''}${t.due ? `<span class="tag">Due ${fmtDT(t)}</span>` : ''}</div>${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</div>`;
     const all = [...S.map(t => row(t, 'From SPV')), ...T.map(t => row(t, t.assignee === 'SPV' ? 'Review request' : 'Team task'))];
     B.innerHTML = all.length ? all.join('') : '<div class="empty" style="padding:18px">No tasks for this person.</div>'; }
   else B.innerHTML = N.length ? N.map(x => `<div class="nt ${x.to === 'SPV' ? 'tospv' : ''}"><div class="nh"><b>${esc(x.by ? nick(x.by) : '—')}</b>${x.to ? ` → <b>${esc(nick(x.to))}</b>` : ''} · ${fmtT(x.at)}</div><div class="tx">${rich(x.text)}</div>${x.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(x.spvReply)}</div>` : ''}</div>`).join('') : '<div class="empty" style="padding:18px">No notes yet.</div>';
@@ -1147,7 +1156,7 @@ function drawDesk() {
 function drawTpls() {
   const box = $('#tps'); if (!box) return; const n = DK.open, d = deskOf(n), q = DK.q.toLowerCase();
   const L = (d.tpls || []).filter(t => (!DK.cat || t.cat === DK.cat) && (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q))).sort((a, b) => (b.uses || 0) - (a.uses || 0));
-  box.innerHTML = L.length ? L.map(t => `<div class="tp" data-tp="${esc(t.id)}"><div class="tph"><b>${esc(t.title)}</b>${t.cat ? `<span class="tag acc">${esc(t.cat)}</span>` : ''}</div><div class="tx">${rich(t.text)}</div>
+  box.innerHTML = L.length ? L.map(t => `<div class="tp" data-tp="${esc(t.id)}"><div class="tph"><b>${esc(t.title)}</b>${t.cat ? `<span class="tag acc">${esc(t.cat)}</span>` : ''}</div><div class="tx">${waRich(t.text)}</div>
       <div class="tf"><small>${t.uses ? `copied ${t.uses}×` : ''}</small><button class="ib2" data-tmore type="button" title="Show all">⤢</button>${canDesk(DK.open) ? `<button class="ib2" data-tedit type="button" title="Edit">✎</button><button class="ib2" data-tdel type="button" title="Delete">🗑</button>` : ''}${(DK.canEdit || AUTH.mem) && ME && ME !== n ? '<button class="ib" data-tclone type="button" title="Copy to my desk">+ My desk</button>' : ''}<button class="cbtn" data-tcopy type="button">Copy</button></div></div>`).join('')
     : `<div class="empty" style="padding:18px;grid-column:1/-1">${(d.tpls || []).length ? 'No template matches.' : 'No templates yet.' + (canDesk(DK.open) ? ' Click <b>+ Template</b> to add your quick replies.' : '')}</div>`;
 }
@@ -1157,7 +1166,7 @@ function tplModal(t, owner) { owner = owner || DK.open;
   el.innerHTML = `<form class="mdb"><h3>${t ? 'Edit template' : 'New template'} — ${esc(nick(owner))}</h3>
     <div class="f"><label>Title</label><input data-f="title" maxlength="120" required value="${esc(t ? t.title : '')}" placeholder="e.g. Greeting pagi / Info gangguan / Reminder billing"></div>
     <div class="f"><label>Category (optional)</label><input data-f="cat" maxlength="40" list="tcats" value="${esc(t ? t.cat : '')}" placeholder="Greeting / Gangguan / Billing / Closing"><datalist id="tcats">${cats.map(c => `<option>${esc(c)}</option>`).join('')}</datalist></div>
-    <div class="f"><label>Message — {name} = customer name, {agent} = your name, {date} = today</label><textarea data-f="text" rows="9" maxlength="4000" required>${esc(t ? t.text : '')}</textarea></div>
+    <div class="f"><label>Message — {name} = customer name, {agent} = your name, {date} = today</label><textarea data-f="text" data-wa rows="9" maxlength="4000" required placeholder="Select text + Ctrl/⌘+B = *bold* (WhatsApp)">${esc(t ? waText(t.text) : '')}</textarea></div>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">${t ? 'Save' : 'Add template'}</button></div></form>`;
   document.body.appendChild(el); el.querySelector('input').focus();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
@@ -1206,7 +1215,7 @@ async function deskClick(e) {
     if (r && r.status === 200) { closeDesk(); toast('🗄 ' + nick(n) + ' archived — history is kept'); await Promise.all([loadBoard(), loadDesk()]); } else toast((r && r.j && (r.j.detail || r.j.error)) || 'Failed'); return; }
   if (e.target.closest('[data-dsched]')) return schedModal(DK.open);
   if (e.target.closest('[data-dwhip]')) { const n = DK.open, L = overdueOf(n);
-    const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'note.add', by: 'SPV', to: n, text: `Gentle reminder from Putri — ${L.length} task${L.length > 1 ? 's' : ''} past due: ${L.map(t => `"${t.title.split('\n')[0]}" (due ${fmtD(t.due)})`).join(', ')}. Please wrap up when you can 🙏` }) });
+    const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'note.add', by: 'SPV', to: n, text: `Gentle reminder from Putri — ${L.length} task${L.length > 1 ? 's' : ''} past due: ${L.map(t => `"${t.title.split('\n')[0]}" (due ${fmtDT(t)})`).join(', ')}. Please wrap up when you can 🙏` }) });
     if (r && r.status === 200) { whipModal(n, L, true); loadBoard(true); } else toast((r && r.j && (r.j.detail || r.j.error)) || 'Could not send the reminder'); return; }
   if (e.target.closest('[data-dtransfer]')) { const n = DK.open, to = OTHER; if (!confirm(`Move ${nick(n)} to ${to === 'AM' ? 'Account Manager' : 'Helpdesk'}?\n\nDesk, photo & templates move along. Old tasks & notes stay as history.`)) return;
     const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'roster.transfer', name: n, to, by: 'SPV', defaultRoster: DEF_ROSTER }) });
@@ -1635,7 +1644,7 @@ function ofFx(t) {
     const big = !!(OF.fx && OF.fx.n === w.p.name && OF.fx.tm === w.p.tm), sig = (big ? 'B' : 's') + L.length + L.map(x => x.id || x.title).join();
     let el = E.get(k); if (!el) { el = document.createElement('div'); el.className = 'odp'; ox.appendChild(el); E.set(k, el); }
     if (el.dataset.sig !== sig) { el.dataset.sig = sig; el.classList.toggle('big', big);
-      el.innerHTML = big ? `<b>⏰ ${esc(w.p.nk || nick(w.p.name))} — ${L.length} overdue</b>${L.slice(0, 3).map(x => `<span>${esc(String(x.title).split('\n')[0])}<i>due ${esc(fmtD(x.due))}${lateTxt(x.due) ? ' · ' + lateTxt(x.due) : ''}</i></span>`).join('')}${L.length > 3 ? `<span><i>+${L.length - 3} more</i></span>` : ''}` : `⏰ ${L.length} overdue`; }
+      el.innerHTML = big ? `<b>⏰ ${esc(w.p.nk || nick(w.p.name))} — ${L.length} overdue</b>${L.slice(0, 3).map(x => `<span>${esc(String(x.title).split('\n')[0])}<i>due ${esc(fmtDT(x))}${lateTxt(x.due) ? ' · ' + lateTxt(x.due) : ''}</i></span>`).join('')}${L.length > 3 ? `<span><i>+${L.length - 3} more</i></span>` : ''}` : `⏰ ${L.length} overdue`; }
     const p = ofScr(w.x, w.y, w.sit ? 98 : 104, 2.3); if (!p) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-100%)`; });
   E.forEach((el, k) => { if (!seen.has(k)) { el.remove(); E.delete(k); } });
   let wp = ox.querySelector('.owhip'); const c = OF.cat;

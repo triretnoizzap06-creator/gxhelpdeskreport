@@ -88,6 +88,12 @@ const must = ({ data, error }) => { if (error) throw dbError(error); return data
 /* ---------- roster: pindah tim / arsip + jadwal (gx_docs team-roster-schedule) ---------- */
 const docOf = async k => { const row = must(await db().from('gx_docs').select('data,revision').eq('key', k).maybeSingle()); return { d: (row && row.data) || {}, rev: row ? row.revision : null }; };
 const saveDoc = async (k, fn) => { for (let t = 0; t < 6; t++) { const { d, rev } = await docOf(k); const r0 = fn(d); if (r0 === false) return false; const r = must(await db().rpc('gx_doc_save', { p_key: k, p_data: d, p_revision: rev })); if (!r || !r.conflict) return true; } throw new AppError('busy', 503, 'Server sibuk, coba lagi.'); };
+/* Due time (HH:MM) for gx_tasks lives in a side doc (gx_tasks.due is a date column) — map task id → time */
+const DT_KEY = 'task-due-time', okTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
+const dueTimes = async () => { const { d } = await docOf(DT_KEY); return (d && d.map) || {}; };
+const withTimes = async rows => { if (!rows || !rows.length) return rows || []; const m = await dueTimes(); rows.forEach(r => { if (r) r.due_time = (r.due && m[r.id]) || ''; }); return rows; };
+const setTimes = async pairs => { pairs = pairs.filter(p => p[0]); if (!pairs.length) return; const m = await dueTimes(); if (pairs.every(([id, t]) => (m[id] || '') === (t || ''))) return;
+  await saveDoc(DT_KEY, d => { d.map = d.map || {}; pairs.forEach(([id, t]) => { if (t) d.map[id] = t; else delete d.map[id]; }); }); };
 const rosterOf = (d, tm) => Array.isArray(d.roster) && d.roster.length ? d.roster : (MDEF[tm] || []).map(n => ({ name: n, nick: DEF_NICK[n] || n.split(' ')[0] }));
 const TEAM_L = t => t === 'AM' ? 'Account Manager' : 'Helpdesk';
 async function rosterMove(team, name, to, reason, by) {
@@ -127,7 +133,7 @@ export default async function handler(req, res) {
       if (req.method === 'GET') {
         const since = new Date(Date.now() - 62 * 864e5).toISOString();
         const rows = must(await db().from('gx_tasks').select(TEAM_COLS).eq('team', team).or(`status.neq.DONE,updated_at.gte.${since}`).order('due', { ascending: true, nullsFirst: false }).order('updated_at', { ascending: false }).limit(300));
-        return json(res, { tasks: rows || [] });
+        return json(res, { tasks: await withTimes(rows || []) });
       }
       if (req.method === 'PATCH') {
         const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);
@@ -137,7 +143,7 @@ export default async function handler(req, res) {
         const upd = { team_note: str(b.team_note, 2000), team_by: str(b.team_by, 80) };
         if (STATUS.includes(b.status)) upd.status = b.status;
         const row = must(await db().from('gx_tasks').update(upd).eq('id', id).select(TEAM_COLS).single());
-        return json(res, { task: row });
+        await withTimes([row]); return json(res, { task: row });
       }
       return json(res, { error: 'method' }, 405);
     }
@@ -188,8 +194,8 @@ export default async function handler(req, res) {
         else if (op === 'roster.del') { const name = nm(b.name); D.roster = D.roster.filter(x => x.name !== name); }
         else if (op === 'roster.edit') { const x = D.roster.find(y => y.name === nm(b.name)); if (x) x.nick = nm(b.nick) || x.nick; }
         else if (op === 'task.add') { const title = str(b.title, 300).trim(); if (!title) err = 'Judul task wajib diisi.';
-          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by) }); }
-        else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
+          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by) }); }
+        else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
             if (b.reply != null && spv) { x.spvReply = str(b.reply, 2000); x.spvAt = now; }   // balasan / hasil review SPV
             x.updated_at = now; x.upd_by = nm(b.by); } }
         else if (op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);
@@ -296,6 +302,52 @@ export default async function handler(req, res) {
         d.codes = codes; d.updatedAt = now; });
       return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
     }
+    /* ---------- Change Requests (GX Connect tickets for the software team) ----------
+       doc cr-board { key, title, to, tickets:[{id,no,status,title,body,imgs[],comments[]}] }, images in cr-img-<id>.
+       SPV edits everything; whoever holds the viewer key (?k=) can read and comment only. */
+    if (q.get('cr') != null) {
+      const CRK = 'cr-board', spv = authed(req), k = String(q.get('k') || '');
+      const { d: CB } = await docOf(CRK); const hasKey = !!(CB && CB.key && k && k.length >= 16 && k === CB.key);
+      if (!spv && !hasKey) return json(res, { error: 'no-access', detail: 'Link viewer tidak valid.' }, 403);
+      const pub = D => { const o = { ...D, tickets: D.tickets || [] }; if (!spv) delete o.key; return o; };
+      if (req.method === 'GET') {
+        const img = q.get('img');
+        if (img) { if (!/^i[a-z0-9]{1,20}$/.test(img) || (!spv && !(CB.tickets || []).some(t => (t.imgs || []).includes(img)))) return json(res, { error: 'not-found' }, 404);
+          const { d } = await docOf('cr-img-' + img); if (!d || !d.data) return json(res, { error: 'not-found' }, 404); res.setHeader('cache-control', 'private, max-age=86400'); return json(res, { data: d.data, w: d.w, h: d.h }); }
+        return json(res, { board: CB && CB.tickets ? pub(CB) : { title: 'Change Requests', tickets: [] }, spv });
+      }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req), op = b.op, now = new Date().toISOString(), ST3 = ['PLAN', 'PROGRESS', 'SOLVED'];
+      if (op !== 'comment' && !spv) return json(res, { error: 'spv-login-required', detail: 'Viewer hanya bisa menambah komentar.' }, 401);
+      if (op === 'img.add') {   // SPV uploads a screenshot (already resized in the browser)
+        const data = String(b.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 1600000) return json(res, { error: 'bad-image', detail: 'Gambar tidak valid / terlalu besar.' }, 400);
+        const id = 'i' + randomUUID().replace(/-/g, '').slice(0, 12);
+        await saveDoc('cr-img-' + id, d => { d.data = data; d.w = +b.w || 0; d.h = +b.h || 0; d.at = now; }); return json(res, { ok: true, id });
+      }
+      let err = '', out = null;
+      await saveDoc(CRK, D => {
+        D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = 'Change Requests';
+        const T = D.tickets.find(t => t.id === b.id);
+        const imgs = a => (Array.isArray(a) ? a : []).filter(x => /^i[a-z0-9]{1,20}$/.test(x)).slice(0, 20);
+        if (op === 'comment') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; } const text = str(b.text, 3000).trim(), by = spv ? 'Putri Izza' : str(b.by, 60).trim();
+          if (!text || !by) { err = 'Nama dan komentar wajib diisi.'; return false; }
+          (T.comments = T.comments || []).push(out = { id: 'm' + randomUUID().replace(/-/g, '').slice(0, 10), by, text, at: now, spv: !!spv }); T.comments = T.comments.slice(-200); T.updated_at = now; }
+        else if (op === 'ticket.add') { const title = str(b.title, 200).trim(); if (!title) { err = 'Judul wajib diisi.'; return false; }
+          const no = D.tickets.reduce((a, t) => Math.max(a, +t.no || 0), 0) + 1;
+          D.tickets.push(out = { id: 'c' + randomUUID().replace(/-/g, '').slice(0, 10), no, status: ST3.includes(b.status) ? b.status : 'PLAN', title, body: str(b.body, 8000), imgs: imgs(b.imgs), comments: [], at: now, updated_at: now }); }
+        else if (op === 'ticket.upd') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; }
+          if (b.title != null && str(b.title, 200).trim()) T.title = str(b.title, 200).trim(); if (b.body != null) T.body = str(b.body, 8000);
+          if (ST3.includes(b.status) && b.status !== T.status) { T.status = b.status; T.statusAt = now; if (b.status === 'SOLVED') T.solvedAt = now; }
+          if (b.imgs != null) T.imgs = imgs(b.imgs); T.updated_at = now; out = T; }
+        else if (op === 'ticket.del') { D.tickets = D.tickets.filter(t => t.id !== b.id); }
+        else if (op === 'cmt.del') { if (T) T.comments = (T.comments || []).filter(c => c.id !== b.cid); }
+        else if (op === 'meta') { if (b.title != null) D.title = str(b.title, 120).trim() || D.title; if (b.to != null) D.to = str(b.to, 120); if (b.resetKey) D.key = randomUUID().replace(/-/g, '').slice(0, 24); }
+        else { err = 'Unknown op.'; return false; }
+        D.updatedAt = now;
+      });
+      if (err) return json(res, { error: 'bad-request', detail: err }, 400);
+      const { d: NB } = await docOf(CRK); return json(res, { ok: true, item: out, board: pub(NB) });
+    }
     if (q.get('vip') != null) {
       if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'team-login-required' }, 401);
       const VIPDOC = { vip: 'vip-masterlist', intracity: 'vip-intracity', billing25: 'vip-billing25', dia: 'vip-dia' };
@@ -358,18 +410,18 @@ export default async function handler(req, res) {
       if (okMonth(from) && okMonth(to)) {
         if (from > to) return json(res, { error: 'bad-month' }, 400);
         const rows = must(await db().from('gx_tasks').select('*').gte('month', from).lte('month', to).order('month').order('section').order('sort').order('created_at').limit(3000));
-        return json(res, { tasks: rows || [] });
+        return json(res, { tasks: await withTimes(rows || []) });
       }
       const month = q.get('month');
       const mrows = must(await db().from('gx_tasks').select('month').limit(5000));
       const months = [...new Set((mrows || []).map(r => r.month))].sort();
       if (!okMonth(month)) return json(res, { tasks: [], months });
       const rows = must(await db().from('gx_tasks').select('*').eq('month', month).order('section').order('sort').order('created_at'));
-      return json(res, { tasks: rows || [], months });
+      return json(res, { tasks: await withTimes(rows || []), months });
     }
     if (req.method === 'DELETE') {
       const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);
-      must(await db().from('gx_tasks').delete().eq('id', id));
+      must(await db().from('gx_tasks').delete().eq('id', id)); await setTimes([[id, '']]);
       return json(res, { ok: true });
     }
     if (req.method === 'POST') {
@@ -389,7 +441,8 @@ export default async function handler(req, res) {
         const ids = Array.isArray(b.copy.ids) ? b.copy.ids.map(String).filter(Boolean).slice(0, 300) : null;
         const src = ids ? (ids.length ? must(await db().from('gx_tasks').select('*').eq('month', from).in('id', ids)) : []) : must(await db().from('gx_tasks').select('*').eq('month', from).in('section', RECURRING));
         const rows = (src || []).filter(t => !has.has(t.section + '|' + String(t.title).trim().toLowerCase())).map(t => ({ ...clean({ ...t, month: to, status: 'NOT STARTED', due: shiftDue(t.due, to), remarks: b.copy.clearRemarks ? '' : t.remarks }), team_note: '', team_by: '' }));
-        if (rows.length) must(await db().from('gx_tasks').insert(rows));
+        if (rows.length) { const made = must(await db().from('gx_tasks').insert(rows).select('id,section,title,due')) || [], tm = await dueTimes(), K = t => t.section + '|' + String(t.title).trim().toLowerCase();
+          await setTimes(made.filter(r => r.due).map(r => { const o = (src || []).find(x => K(x) === K(r)); return [r.id, (o && tm[o.id]) || '']; }).filter(p => p[1])); }
         return json(res, { ok: true, copied: rows.length, skipped: (src || []).length - rows.length });
       }
       if (Array.isArray(b.import)) {
@@ -401,12 +454,9 @@ export default async function handler(req, res) {
         return json(res, { ok: true, imported: rows.length });
       }
       if (b.task) {
-        const t = clean(b.task);
-        if (b.task.id) {
-          const row = must(await db().from('gx_tasks').update(t).eq('id', b.task.id).select('*').single());
-          return json(res, { task: row });
-        }
-        const row = must(await db().from('gx_tasks').insert(t).select('*').single());
+        const t = clean(b.task), tm = t.due && okTime(b.task.due_time) ? b.task.due_time : '';
+        const row = b.task.id ? must(await db().from('gx_tasks').update(t).eq('id', b.task.id).select('*').single()) : must(await db().from('gx_tasks').insert(t).select('*').single());
+        await setTimes([[row.id, tm]]); row.due_time = tm;
         return json(res, { task: row });
       }
       return json(res, { error: 'bad-payload' }, 400);

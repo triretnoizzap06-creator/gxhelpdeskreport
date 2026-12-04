@@ -81,6 +81,18 @@
       "use": "@vercel/static"
     },
     {
+      "src": "cr.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "tickets.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "gx-bell.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "season.js",
       "use": "@vercel/static"
     },
@@ -189,6 +201,10 @@
     {
       "src": "/dashboard-vip/?",
       "dest": "/vip.html"
+    },
+    {
+      "src": "/tickets/?",
+      "dest": "/tickets.html"
     },
     {
       "src": "/reactivation/?",

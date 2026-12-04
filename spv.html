@@ -14,6 +14,8 @@ a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 20px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top .logo{height:24px}.top h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap}.top .sp{flex:1}
+.top .tabs{min-width:0;overflow-x:auto;scrollbar-width:none}.top .tabs button{white-space:nowrap;flex:none}
+@media (max-width:1380px){.top h1{display:none}}
 .tabs{display:flex;gap:4px;background:var(--grbg);border-radius:10px;padding:3px}
 .tabs button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;color:var(--muted)}
 .tabs button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
@@ -69,6 +71,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .st.DONE{background:var(--gbg);color:#15803D}.st.IN.PROGRESS,.st.INPROGRESS{background:var(--obg);color:#B45309}.st.PLAN{background:#EEF0F4;color:#475569}.st.NOTSTARTED{background:var(--rbg);color:#B91C1C}
 .as{font-size:12px;font-weight:600;white-space:nowrap}.as.HD{color:#0E7490}.as.AM{color:#7C3AED}.as small{display:block;font-weight:500;color:var(--muted)}
 .tn{margin-top:6px;font-size:12px;background:#F0FDFA;border-left:3px solid #14B8A6;padding:5px 8px;border-radius:4px;color:#115E59;white-space:pre-line}
+.dtw{display:grid;grid-template-columns:1fr 120px;gap:6px}
 .due{font-size:12px;white-space:nowrap}.due.late{color:var(--r);font-weight:700}
 .empty{padding:22px 16px;color:var(--muted);font-size:13px}
 /* ---------- modal ---------- */
@@ -131,7 +134,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .notes div{background:#FAFAFA;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.notes b{font-size:13px}.notes p{margin:5px 0 0;font-size:12.5px;color:#52525B;line-height:1.5}
 .h2t{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:6px 0 10px}
 @media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.cv{grid-template-columns:1fr}.sumk{grid-template-columns:repeat(2,1fr)}.tt .hm{display:none}}
-@media (max-width:600px){.top{flex-wrap:wrap;padding:10px 14px}.top h1{display:none}main{padding:16px 12px 50px}.pg{padding:20px 14px}.cv{padding:30px 22px}.cv h2{font-size:34px}.fg{grid-template-columns:1fr}.lrow{grid-template-columns:1fr}}
+@media (max-width:600px){.top{flex-wrap:wrap;padding:10px 14px}.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs button{white-space:nowrap}.top h1{display:none}main{padding:16px 12px 50px}.pg{padding:20px 14px}.cv{padding:30px 22px}.cv h2{font-size:34px}.fg{grid-template-columns:1fr}.lrow{grid-template-columns:1fr}}
 .rtag{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:rgba(52,199,89,.14);color:#1E8E3E;margin-left:8px;white-space:nowrap}.rtag.var{background:rgba(255,159,10,.16);color:#B25E00}
 </style>
 </head>
@@ -139,9 +142,11 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <header class="top">
   <a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a>
   <h1>Helpdesk Management</h1>
-  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="react" aria-pressed="false">Recap Reactivation</button><button data-tab="links" aria-pressed="false">Links</button></div>
+  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="react" aria-pressed="false">Recap Reactivation</button><button data-tab="cr" aria-pressed="false">Change Requests <span class="ibadge hidden" id="crBadge"></span></button><button data-tab="links" aria-pressed="false">Links</button></div>
   <div class="sp"></div>
   <span id="saveState" style="font-size:12px;color:var(--muted)"></span>
+  <div id="gxBell"></div>
+  <a class="btn" href="/">⌂ Home</a>
   <a class="btn" href="/api/login?logout=1">Logout</a>
 </header>
 
@@ -186,6 +191,9 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
     <div class="rx-ed" id="rxEd"></div>
   </section>
 
+  <!-- ================= CHANGE REQUESTS (GX Connect → software team) ================= -->
+  <section id="tab-cr" class="hidden"><div id="crRoot"></div></section>
+
   <!-- ================= LINKS ================= -->
   <section id="tab-links" class="hidden">
     <div class="h2t">Helpdesk tools (password protected)</div>
@@ -199,6 +207,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <div class="toast" id="toast"></div>
 
 <script src="mreport.js"></script>
+<script src="cr.js"></script>
 <script>
 /* ======================= konstanta ======================= */
 const API = '/api/todo';
@@ -486,7 +495,7 @@ function rowsHtml(rows, showSec) {
       <td><div class="ti">${esc(x.title)}</div>${linkChips(x.links)}${x.team_note ? `<div class="tn"><b>${esc(nickOf(x.team_by) || 'Team')}:</b> ${rich(x.team_note)}</div>` : ''}</td>
       <td><span class="pri ${esc(x.priority)}">${esc(x.priority)}</span></td>
       <td><select class="st ${stCls(x.status)}" data-st="${esc(x.id)}">${STATUSES.map(s => `<option value="${s}" ${s === x.status ? 'selected' : ''}>${STL[s]}</option>`).join('')}</select></td>
-      <td>${asLabel(x)}</td><td class="hm"><span class="due ${x.due && x.due < today && x.status !== 'DONE' ? 'late' : ''}">${x.due ? new Date(x.due + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}</span></td>
+      <td>${asLabel(x)}</td><td class="hm"><span class="due ${x.due && x.status !== 'DONE' && (x.due < today || (x.due === today && x.due_time && new Date(Date.now() + 8 * 36e5).toISOString().slice(11, 16) > x.due_time)) ? 'late' : ''}">${x.due ? new Date(x.due + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + (x.due_time ? ' · ' + x.due_time : '') : '—'}</span></td>
       <td class="hm"><div class="rm">${rich(x.remarks)}</div></td></tr>`).join('')}</tbody></table>`;
 }
 const bySort = (a, b) => (a.sort - b.sort) || String(a.created_at || '').localeCompare(b.created_at || '');
@@ -542,7 +551,7 @@ function taskModal(t) {
       <div class="f"><label>Priority</label><select data-f="priority">${PRIOS.map(p => `<option ${p === t.priority ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
       <div class="f"><label>Status</label><select data-f="status">${STATUSES.map(s => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STL[s]}</option>`).join('')}</select></div>
       <div class="f"><label>Assign to</label><select data-f="as">${asOpts}</select></div>
-      <div class="f"><label>Due date</label><input data-f="due" type="date" value="${esc(t.due || '')}"></div>
+      <div class="f"><label>Due date &amp; time</label><div class="dtw"><input data-f="due" type="date" value="${esc(t.due || '')}"><input data-f="due_time" type="time" value="${esc(t.due_time || '')}" aria-label="Due time"></div></div>
       <div class="f full"><label>Remarks / instructions</label><textarea data-f="remarks" rows="3">${esc(t.remarks)}</textarea></div>
       ${t.team_note ? `<div class="f full"><label>Note from the team</label><div class="tnbox"><b>${esc(t.team_by || 'Team')}:</b> ${rich(t.team_note)}</div></div>` : ''}
     </div>
@@ -561,7 +570,7 @@ function taskModal(t) {
     const links = [...lr.querySelectorAll('.lrow')].map(d => { const [a1, b1] = d.querySelectorAll('input'); return { label: a1.value.trim(), url: b1.value.trim() }; }).filter(l => l.url);
     const bad = links.find(l => !safeUrl(l.url)); if (bad) { alert('URLs must start with https:// — check: ' + bad.url); return; }
     const as = g('as'), [team, who] = as ? as.split(':') : [null, ''];
-    const out = { ...t, section: g('section'), category: g('category').trim(), title: g('title').trim(), links, priority: g('priority'), status: g('status'), team: team || null, assignee: who && who !== '*' ? who : '', due: g('due') || null, remarks: g('remarks') };
+    const out = { ...t, section: g('section'), category: g('category').trim(), title: g('title').trim(), links, priority: g('priority'), status: g('status'), team: team || null, assignee: who && who !== '*' ? who : '', due: g('due') || null, due_time: g('due') ? g('due_time') : '', remarks: g('remarks') };
     if (!out.title) { alert('Task title is required.'); return; }
     if (await saveTask(out)) close();
   });
@@ -879,10 +888,10 @@ $('#qlTools').innerHTML = QL.tools.map(qlc).join(''); $('#qlTeam').innerHTML = Q
 
 /* ======================= tabs ======================= */
 let HT_SYNC = false;
-function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'react', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); }
+function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'react', 'cr', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); if (k === 'cr' && !window.__crM && window.GXCR) window.__crM = GXCR.mount($('#crRoot'), { spv: true }); }
 $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
-const HT = { '#todo': 'todo', '#h1': 'h1', '#react': 'react', '#links': 'links' };
-if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'react' || k === 'links') showTab(k); } catch (e) {} }
+const HT = { '#todo': 'todo', '#h1': 'h1', '#react': 'react', '#cr': 'cr', '#links': 'links' };
+if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'react' || k === 'cr' || k === 'links') showTab(k); } catch (e) {} }
 addEventListener('hashchange', () => { if (HT[location.hash]) showTab(HT[location.hash]); });
 HT_SYNC = true;
 /* anggota tim yang di-custom di Dashboard Helpdesk/AM (👥 Team) dipakai juga untuk assign task di sini */
@@ -920,7 +929,7 @@ function renderInbox() {
 }
 async function iop(tm, body) {
   try { const r = await fetch('/api/todo?board=' + tm, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, by: 'SPV' }) });
-    const j = await r.json().catch(() => null); if (r.ok && j && j.board) { INB[tm] = j.board; renderInbox(); toast('Saved ✓ — visible on the team dashboard'); return true; }
+    const j = await r.json().catch(() => null); if (r.ok && j && j.board) { INB[tm] = j.board; renderInbox(); if (window.gxBellRefresh) gxBellRefresh(); toast('Saved ✓ — visible on the team dashboard'); return true; }
     toast((j && (j.detail || j.error)) || 'Could not save'); } catch (e) { toast('Could not save (offline / preview)'); } return false;
 }
 $('#inbox').addEventListener('click', e => {
@@ -933,7 +942,8 @@ $('#inbox').addEventListener('click', e => {
 $('#inbox').addEventListener('change', e => { if (e.target.id === 'iDone') { INB.showDone = e.target.checked; renderInbox(); } });
 loadInbox(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]')) loadInbox(); }, 90000);
 </script>
-<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap,#tab-react';</script><script src="rte.js"></script>
+<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap,#tab-react,.cr-md';</script><script src="rte.js"></script>
 <script src="season.js"></script>
+<script src="gx-bell.js"></script>
 </body>
 </html>

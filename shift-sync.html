@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Sync — GX CS Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1D1D1F;--muted:#6E6E73;--line:#E5E5EA;--bg:#F2F2F7;--y:#F5C518;--g:#1E9E50}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 60px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}p.sub{color:var(--muted);margin:0 0 22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 8px}
+ol{margin:6px 0 0;padding-left:20px}li{margin:6px 0}
+a.bm{display:inline-block;background:var(--y);color:#111;font-weight:800;text-decoration:none;padding:10px 16px;border-radius:999px;border:1px solid #E0B400;cursor:grab}
+a.btn{display:inline-block;background:#111;color:#fff;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:999px}
+#st{font-weight:600}.ok{color:var(--g)}.bad{color:#C62828}
+table{border-collapse:collapse;font-size:13px;margin-top:8px}td,th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>📅 Shift Sync</h1>
+  <p class="sub">Brings the Helpdesk &amp; Account Manager shift schedule from CSO Workspace into the team dashboards. No password or token is stored — it runs in your own logged-in browser.</p>
+
+  <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="last"></div><div id="res"></div></div>
+
+  <div class="card"><h2>One-time setup</h2>
+    <ol>
+      <li>Show your bookmarks bar (Ctrl/⌘ + Shift + B).</li>
+      <li>Drag this button to the bookmarks bar: <a class="bm" id="bm" href="#" title="Drag me to the bookmarks bar">GX Shift Sync</a></li>
+    </ol></div>
+
+  <div class="card"><h2>To sync (whenever the schedule changes)</h2>
+    <ol>
+      <li>Keep this dashboard logged in as SPV.</li>
+      <li>Open <a class="btn" href="https://cso-workspace.dps.globalxtreme.net/?tab=publik" target="_blank" rel="noopener">CSO Workspace ↗</a> (logged in).</li>
+      <li>Click the <b>GX Shift Sync</b> bookmark on that page. This tab opens and saves the schedule for this month and next month automatically.</li>
+    </ol></div>
+</main>
+<script>
+{
+  const CSO = 'https://cso-workspace.dps.globalxtreme.net', ME = location.origin;
+  const st = document.getElementById('st'), res = document.getElementById('res'), last = document.getElementById('last');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* bookmarklet: runs on CSO Workspace with the user's own session, reads HD + AM shifts, hands them to this page */
+  const BM = `(async()=>{try{if(location.origin!=='${CSO}')return alert('Open CSO Workspace first, then click GX Shift Sync.');
+const tok=JSON.parse(localStorage.getItem('sb-cso-workspace-auth-token')||'null');if(!tok||!tok.access_token)return alert('Please log in to CSO Workspace first.');
+const src=[...document.scripts].map(s=>s.src).concat([...document.querySelectorAll('link[rel=modulepreload]')].map(l=>l.href)).filter(Boolean);let key='';
+for(const u of src){const t=await(await fetch(u)).text();const m=t.match(/["'\`](eyJ[\\w-]{10,}\\.[\\w-]{10,}\\.[\\w-]{10,})["'\`]/);if(m){key=m[1];break;}}
+const H={apikey:key,Authorization:'Bearer '+tok.access_token};const g=async q=>{const r=await fetch('/supabase/rest/v1/'+q,{headers:H});if(!r.ok)throw new Error('read failed ('+r.status+')');return r.json();};
+const now=new Date(Date.now()+8*36e5),months=[0,1].map(k=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+k,1)).toISOString().slice(0,7));
+const ag=await g('agents?select=id,name,nickname,sub_division,active&sub_division=in.(helpdesk,account_manager)&active=eq.true&order=name.asc');
+const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg');const out=[];
+for(const m of months){const[y,mm]=m.split('-').map(Number),last=new Date(Date.UTC(y,mm,0)).getUTCDate();
+const sub=await g('submissions?select=agent_id,date,shift_code&sub_division=in.(helpdesk,account_manager)&date=gte.'+m+'-01&date=lte.'+m+'-'+last+'&limit=5000');if(!sub.length)continue;
+const teams={HD:[],AM:[]};ag.forEach(a=>{const days={};sub.filter(s=>s.agent_id===a.id).forEach(s=>{days[s.date]=s.shift_code;});(a.sub_division==='helpdesk'?teams.HD:teams.AM).push({name:a.name,nick:a.nickname||'',days});});out.push({month:m,teams});}
+const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});
+const w=window.open('${ME}/shift-sync','gxshift');const msg={type:'gx-shift',months:out,codes};let n=0;
+const iv=setInterval(()=>{try{w.postMessage(msg,'${ME}');}catch(e){}if(++n>60)clearInterval(iv);},500);
+addEventListener('message',e=>{if(e.origin==='${ME}'&&e.data==='gx-shift-ok')clearInterval(iv);});}catch(e){alert('GX Shift Sync: '+e.message);}})();`;
+  document.getElementById('bm').href = 'javascript:' + encodeURIComponent(BM.replace(/\n/g, ''));
+  document.getElementById('bm').onclick = e => { e.preventDefault(); st.innerHTML = 'Drag the button to your bookmarks bar, then click it on the CSO Workspace page.'; };
+
+  const showLast = async () => { try { const j = await (await fetch('/api/todo?shift=1', { cache: 'no-store' })).json(); const s = j && j.shift;
+    last.innerHTML = s ? `Last sync: <b>${esc(new Date(s.updatedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}</b> · months: ${Object.keys(s.months).sort().map(esc).join(', ')}` : 'No schedule synced yet.'; } catch (e) {} };
+  st.textContent = 'Waiting for CSO Workspace… (click the GX Shift Sync bookmark there)'; showLast();
+  let busy = false;
+  addEventListener('message', async e => {
+    if (e.origin !== CSO || !e.data || e.data.type !== 'gx-shift' || busy) return; busy = true;
+    try { e.source.postMessage('gx-shift-ok', CSO); } catch (er) {}
+    const d = e.data; st.textContent = 'Saving…';
+    const r = await fetch('/api/todo?shift=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ months: d.months, codes: d.codes }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { st.innerHTML = '<span class="ok">✓ Schedule synced</span> — the Helpdesk & AM dashboards show it now.';
+      res.innerHTML = `<table><tr><th>Month</th><th>Helpdesk</th><th>Account Manager</th></tr>${d.months.map(m => `<tr><td>${esc(m.month)}</td><td>${m.teams.HD.length} people</td><td>${m.teams.AM.length} people</td></tr>`).join('')}</table>`; showLast(); }
+    else st.innerHTML = r.status === 401 ? '<span class="bad">Log in as SPV on this dashboard first, then click the bookmark again.</span>' : `<span class="bad">Could not save (${esc(j.detail || j.error || r.status)}).</span>`;
+    busy = false;
+  });
+}
+</script>
+</body>
+</html>

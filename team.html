@@ -269,11 +269,26 @@ body.tnp-on{overflow:hidden}
 .eos-chips{display:flex;flex-wrap:wrap;gap:6px}.eos-chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:600 12.5px inherit;font-family:inherit;cursor:pointer}.eos-chip[aria-pressed="true"]{background:#111;color:#fff;border-color:#111}.eos-chip.lock{background:#FFF4C2;border-color:#F5C518;color:#5B4300;cursor:default}
 .eos-it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:#fff}.eos-it:hover{background:#FAFAFB}.eos-it .h{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}.eos-it .h b{color:var(--ink)}.eos-it .t{font-size:13px;margin-top:4px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .eos-new{background:#FDECEC;color:#B91C1C;border-radius:99px;padding:1px 7px;font-size:10.5px;font-weight:700}
+
+.clk{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;margin-right:10px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.clk{display:none}}
+.shs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 16px}
+.shs-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.shs-h h2{margin:0;font-size:16px}.shs-w{font-size:12.5px;color:var(--muted);font-weight:600}
+.shs h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+.sht{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}.sht th{font-weight:600;color:var(--muted);font-size:11.5px;padding:4px 2px;text-align:center}.sht th:first-child,.sht td:first-child{text-align:left;width:120px;padding-left:4px}
+.sht td{padding:3px 2px;text-align:center;border-top:1px solid #F2F2F4}.sht th.today{color:#111}.sht th.today span{background:#111;color:#fff;border-radius:99px;padding:1px 7px}.sht td.today{background:#FFFBEB}
+.shc{display:inline-block;min-width:38px;padding:3px 6px;border-radius:7px;font-weight:700;font-size:11.5px;line-height:1.3}.shc.none{color:#C7C7CC;font-weight:500}
+.shs-f{font-size:11.5px;color:var(--muted);margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 12px}.shs-f i{font-style:normal;display:inline-flex;align-items:center;gap:4px}.shs-f i b{display:inline-block;min-width:26px;text-align:center;border-radius:5px;padding:0 4px}
+.sht .who{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 12px}.cal .dh{font-size:11px;font-weight:700;color:var(--muted);text-align:center}
+.cal button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 0 4px;font:600 13px inherit;font-family:inherit;cursor:pointer;position:relative;min-height:40px}.cal button:disabled{opacity:.35;cursor:default}
+.cal button.td{border-color:#111}.cal button[aria-pressed="true"]{background:#111;color:#fff;border-color:#111}.cal button .n{display:block;font-size:10px;font-weight:700;color:#0A84FF;margin-top:1px}.cal button[aria-pressed="true"] .n{color:#F5C518}
+.calh{display:flex;align-items:center;gap:8px}.calh b{flex:1;text-align:center;font-size:14px}
 </style>
 </head>
 <body class="booting">
 <div class="bootpill" role="status">Syncing…</div>
-<header class="top"><a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="bellw"><button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="bdg" hidden></b></button><div class="bellp" id="bellP" hidden></div></div><a class="btn" id="switch" href="/dashboard-am"></a><a class="btn" href="/">Home</a></header>
+<header class="top"><a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="clk" id="clk" aria-live="off"></div><div class="bellw"><button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="bdg" hidden></b></button><div class="bellp" id="bellP" hidden></div></div><a class="btn" id="switch" href="/dashboard-am"></a><a class="btn" href="/">Home</a></header>
 <main>
   <div class="hero"><div class="ic" id="heroIc">🎧</div><div><h1 id="title"></h1><p id="sub"></p></div>
     <label class="who"><span id="whoL">I am:</span> <select id="me"></select><span id="acct" class="acct"></span><button class="btn" id="teamBtn" type="button" title="Add / remove team members">👥 Team</button></label></div>
@@ -281,6 +296,9 @@ body.tnp-on{overflow:hidden}
   <section class="office"><div class="tools-h"><h2>Virtual Office</h2><span class="sp"></span><span class="ofl"><i style="background:#2F9E44"></i>All clear <i style="background:#E8590C"></i>Tasks open <i style="background:#E03131"></i>Overdue <i style="background:#D97706"></i>Putri Izza</span><button class="btn" id="offPause" type="button">⏸ Pause</button></div>
     <div class="ofbar"><span id="ofPres" class="ofbar" style="margin:0"></span><span class="sp" style="flex:1"></span><span class="ofz"><span class="vseg"><button class="btn" type="button" data-view="3d">🧊 3D</button><button class="btn" type="button" data-view="2d">🗺 2D</button></span><button class="btn o3only" type="button" id="ofVibe" title="Auto-rotate">🌀 Vibe mode</button><button class="btn" id="ofZout" type="button" aria-label="Zoom out">−</button><b id="ofZoomL">100%</b><button class="btn" id="ofZin" type="button" aria-label="Zoom in">+</button><button class="btn" id="ofZfit" type="button">Fit</button><button class="btn" id="ofZme" type="button">📍 Me</button></span></div><div class="ofscroll"><div class="ofc" id="ofc"></div><div class="ofpad" aria-label="Kontrol peta"><button type="button" data-pan="0,-1" aria-label="Geser ke atas">▲</button><button type="button" data-pan="-1,0" aria-label="Geser ke kiri">◀</button><button type="button" data-pan="1,0" aria-label="Geser ke kanan">▶</button><button type="button" data-pan="0,1" aria-label="Geser ke bawah">▼</button><button type="button" class="z" id="ofZin2" aria-label="Zoom in">＋</button><button type="button" class="z" id="ofZout2" aria-label="Zoom out">－</button><button type="button" class="o3only r" data-rot="1" aria-label="Rotate left">⟲</button><button type="button" class="o3only r" data-rot="-1" aria-label="Rotate right">⟳</button></div></div><p class="ofh">Helpdesk, AM &amp; Putri Izza in one office 🏢 · drag to spin it 360°, Ctrl + scroll or pinch to zoom · click a desk or person to peek their desk · click the floor (or use arrow keys / WASD) to walk around 🕹️ · set ☕ break or 📅 meeting and your avatar heads there.</p></section>
   <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
+  <section class="shs" id="shiftCard"><div class="shs-h"><h2>📅 Shift Schedule</h2><span class="shs-w" id="shW"></span><span class="sp"></span>
+    <button class="btn sm" type="button" data-shw="-1" aria-label="Previous week">‹</button><button class="btn sm" type="button" data-shw="0">This week</button><button class="btn sm" type="button" data-shw="1" aria-label="Next week">›</button>
+    <a class="btn sm" id="shSync" href="/shift-sync" hidden>↻ Sync</a></div><div id="shBody"><div class="xempty">Loading schedule…</div></div><div class="shs-f" id="shFoot"></div></section>
   <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create report</button></div></section>
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
@@ -530,7 +548,7 @@ $('#tools').onclick = async e => {
 };
 loadTools();
 
-let TASKS = [], FILTER = 'mine', PREVIEW = false, LOADED = { t: false, b: false, d: false };
+let TASKS = [], FILTER = 'all', PREVIEW = false, LOADED = { t: false, b: false, d: false };
 /* no stale/default data on open: sections stay hidden until the latest tasks, board & desks have arrived */
 function bootDone(force) { if (!document.body.classList.contains('booting')) return; if (force || (LOADED.t && LOADED.b && LOADED.d)) document.body.classList.remove('booting'); }
 setTimeout(() => bootDone(true), 3500);
@@ -586,7 +604,7 @@ function whipModal(n, L, bySpv) {
     <div class="mfoot"><span class="sp"></span>${bySpv ? '<button class="btn pri" data-wok>OK</button>' : '<button class="btn" data-wlater>Remind me in 1 hour</button><button class="btn pri" data-wgo>On it!</button>'}</div></div>`;
   document.body.appendChild(el); whipSound(); el.querySelector('.wstage').addEventListener('click', whipSound);
   el.onclick = e => { if (e.target.closest('[data-wlater]')) { try { localStorage.setItem('gx-whip-snooze', String(Date.now() + 3600e3)); } catch (er) {} el.remove(); }
-    else if (e.target.closest('[data-wgo]')) { el.remove(); FILTER = 'mine'; render(); const t = document.querySelector('#tasks, .tasks'); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+    else if (e.target.closest('[data-wgo]')) { el.remove(); FILTER = ME && ME !== 'SPV' ? 'p:' + ME : 'all'; render(); const t = document.querySelector('#tasks, .tasks'); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
     else if (e.target.closest('[data-wok]') || e.target === el) el.remove(); };
 }
 /* Reminder banner on each person's own dashboard — grey cat patrols back and forth and cracks the whip while tasks are overdue */
@@ -637,7 +655,7 @@ function renderNudge() {
   else if (AUTH.spv) { const P = CFG.roster.map(r => [r[0], overdueOf(r[0]).length]).filter(x => x[1]); if (P.length) html = `<b>Overdue in this team:</b> ${P.map(([n, k]) => `<span class="nt">${esc(nick(n))} <i>· ${k} task${k > 1 ? 's' : ''}</i></span>`).join('')}`; }
   if (!html) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="nudge"><div class="nmsg">${html}<button class="btn sm" type="button" data-nview>View tasks</button></div><div class="ntrack"><div class="walker">${greyCat(true)}</div></div></div>`;
-  el.querySelector('[data-nview]').onclick = () => { FILTER = AUTH.spv ? 'all' : 'mine'; render(); const t = document.querySelector('#list'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  el.querySelector('[data-nview]').onclick = () => { FILTER = AUTH.spv || !ME || ME === 'SPV' ? 'all' : 'p:' + ME; render(); const t = document.querySelector('#list'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 }
 function maybeWhip() { renderNudge();
   if (!LOADED.t || !LOADED.b || !ME || ME === 'SPV' || maybeWhip.done) return; const L = overdueOf(ME); if (!L.length) return; maybeWhip.done = true;
@@ -685,7 +703,7 @@ function render() {
   const open = TASKS.filter(t => t.status !== 'DONE'), late = open.filter(t => t.due && t.due < today());
   $('#kpis').innerHTML = `<div class="kpi"><span>Active tasks</span><b>${open.length}</b></div><div class="kpi o"><span>In progress</span><b>${open.filter(t => t.status === 'IN PROGRESS').length}</b></div>
     <div class="kpi r"><span>Overdue</span><b>${late.length}</b></div><div class="kpi g"><span>Done (60 days)</span><b>${TASKS.length - open.length}</b></div>`;
-  const F = [['mine', ME ? 'Mine' : 'Mine (select name)'], ['all', 'All team tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
+  const F = [['all', 'All team tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
   $('#filter').innerHTML = F.map(([k, l]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === FILTER}">${esc(l)}</button>`).join('');
   const list = TASKS.filter(t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? mine(t) : true) : t.assignee === FILTER.slice(2) || !t.assignee);
   const SEC = [['DAILY', 'Daily Task', 'Routine', 1], ['ONEOFF', 'One-time Task', '', 1], ['MONTHLY', 'Monthly Task', 'Routine', 1], ['FERRE', "Pak Ferre's Tasks", '', 0], ['', 'Other tasks', '', 0]];
@@ -873,18 +891,28 @@ function eosView(r0) {
     if (e.target.closest('[data-eseen]')) { if (await bop({ op: 'eos.seen', id: r0.id }, true)) draw(); return; }
     if (e.target.closest('[data-edel]') && confirm('Delete this update?') && await bop({ op: 'eos.del', id: r0.id })) el.remove(); };
 }
-function eosHistory() {
-  const el = document.createElement('div'); el.className = 'md'; let f = 'today';
-  const draw = () => { const t0 = witaToday(), L = ((BD.data || {}).eos || []).filter(r => f === 'today' ? r.date === t0 : f === 'me' ? (r.to || []).includes(ME) || r.by === ME : true).filter(r => AUTH.spv || r.by === ME || r.all || (r.to || []).includes(ME));
-    el.querySelector('[data-l]').innerHTML = L.length ? L.slice(0, 80).map(r => `<div class="eos-it" data-eid="${esc(r.id)}"><div class="h"><b>${esc(nick(r.by))}</b>· ${esc(fmtD(r.date))} · ${fmtT(r.at).split(', ').pop()}${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${(r.comments || []).length ? ' · 💬 ' + r.comments.length : ''}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div><div class="t">${esc(String(r.text).replace(/\*\*/g, ''))}</div></div>`).join('') : '<div class="xempty">No updates yet.</div>';
-    el.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f)); };
-  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:600px"><h3>💬 Daily updates</h3>
-    <div class="eos-chips" style="margin-bottom:12px"><button type="button" class="eos-chip" data-f="today">Today</button>${ME && ME !== 'SPV' ? '<button type="button" class="eos-chip" data-f="me">Mine &amp; mentions</button>' : ''}<button type="button" class="eos-chip" data-f="all">All</button>${ME && ME !== 'SPV' ? '<span class="sp" style="flex:1"></span><button type="button" class="btn sm pri" data-new>✍ Today\'s update</button>' : ''}</div>
-    <div data-l style="max-height:60vh;overflow:auto"></div><div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Close</button></div></div>`;
+function eosHistory(day0) {
+  const el = document.createElement('div'); el.className = 'md'; const t0 = witaToday(); let sel = day0 || t0, cur = sel.slice(0, 7);
+  const vis = () => ((BD.data || {}).eos || []).filter(r => AUTH.spv || r.by === ME || r.all || (r.to || []).includes(ME));
+  const draw = () => { const L = vis(), cnt = {}; L.forEach(r => { cnt[r.date] = (cnt[r.date] || 0) + 1; });
+    const [y, m] = cur.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), pad = (first.getUTCDay() + 6) % 7;
+    const ds = d => `${cur}-${String(d).padStart(2, '0')}`;
+    el.querySelector('[data-mh]').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    el.querySelector('[data-cal]').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="dh">${d}</span>`).join('') + '<span></span>'.repeat(pad)
+      + Array.from({ length: days }, (_, k) => { const d = ds(k + 1), n = cnt[d] || 0; return `<button type="button" data-day="${d}" class="${d === t0 ? 'td' : ''}" aria-pressed="${d === sel}" ${d > t0 ? 'disabled' : ''}>${k + 1}${n ? `<span class="n">${n}</span>` : ''}</button>`; }).join('');
+    const D = L.filter(r => r.date === sel).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    el.querySelector('[data-dl]').textContent = new Date(sel + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' }) + (sel === t0 ? ' · today' : '');
+    el.querySelector('[data-l]').innerHTML = D.length ? D.map(r => `<div class="eos-it" data-eid="${esc(r.id)}"><div class="h"><b>${esc(nick(r.by))}</b>· 🕒 ${esc(new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }))} WITA${r.all ? ' · 👥 whole team' : ''}${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${(r.comments || []).length ? ' · 💬 ' + r.comments.length : ''}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div><div class="t">${esc(String(r.text).replace(/\*\*/g, ''))}</div></div>`).join('') : '<div class="xempty">No updates on this day.</div>'; };
+  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:620px"><h3>💬 Daily updates</h3>
+    <div class="calh"><button type="button" class="btn sm" data-m="-1" aria-label="Previous month">‹</button><b data-mh></b><button type="button" class="btn sm" data-m="1" aria-label="Next month">›</button><button type="button" class="btn sm" data-tdy>Today</button>${ME && ME !== 'SPV' ? '<button type="button" class="btn sm pri" data-new>✍ Today\'s update</button>' : ''}</div>
+    <div class="cal" data-cal></div><div style="font-weight:700;font-size:13px;margin:2px 0 8px" data-dl></div>
+    <div data-l style="max-height:44vh;overflow:auto"></div><div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Close</button></div></div>`;
   document.body.appendChild(el); draw();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
     if (e.target.closest('[data-new]')) { el.remove(); return eosModal(); }
-    const b = e.target.closest('[data-f]'); if (b) { f = b.dataset.f; return draw(); }
+    const mm = e.target.closest('[data-m]'); if (mm) { const [y, m] = cur.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + +mm.dataset.m, 1)); cur = d.toISOString().slice(0, 7); return draw(); }
+    if (e.target.closest('[data-tdy]')) { sel = t0; cur = t0.slice(0, 7); return draw(); }
+    const dd = e.target.closest('[data-day]'); if (dd) { sel = dd.dataset.day; return draw(); }
     const it = e.target.closest('[data-eid]'); if (it) { const r = ((BD.data || {}).eos || []).find(x => x.id === it.dataset.eid); if (r) { el.remove(); eosView(r); } } };
 }
 function noteModal() {
@@ -1679,6 +1707,30 @@ $('#offPause').onclick = () => { OF.paused = !OF.paused; try { localStorage.setI
 $('#offPause').textContent = OF.paused ? '▶ Walk' : '⏸ Pause';
 { const m = /#desk=([^&]+)/.exec(location.hash); if (m) setTimeout(() => { const n = decodeURIComponent(m[1]); if (n === 'SPV' || CFG.roster.some(r => r[0] === n)) openDesk(n); }, 900); }
 loadOther();
+/* ================= Shift schedule (synced from CSO Workspace via /shift-sync) ================= */
+let SHIFT = null, SHW = 0;
+const SHN = 'Asia/Makassar';
+function weekDays(off) { const t = new Date(witaToday() + 'T00:00:00Z'), mon = new Date(t); mon.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + off * 7); return Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setUTCDate(mon.getUTCDate() + i); return d.toISOString().slice(0, 10); }); }
+function renderShift() {
+  const body = $('#shBody'), foot = $('#shFoot'); if (!body) return; $('#shSync').hidden = !(AUTH && AUTH.spv);
+  const D = weekDays(SHW), t0 = witaToday(), fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+  $('#shW').textContent = fmt(D[0], { day: '2-digit', month: 'short' }) + ' – ' + fmt(D[6], { day: '2-digit', month: 'short', year: 'numeric' });
+  if (!SHIFT || !SHIFT.months || !Object.keys(SHIFT.months).length) { body.innerHTML = `<div class="xempty">No schedule synced yet.${AUTH && AUTH.spv ? ' Open <a href="/shift-sync">Shift Sync</a> to bring it in from CSO Workspace.' : ''}</div>`; foot.innerHTML = ''; return; }
+  const C = SHIFT.codes || {}, used = new Set();
+  const people = team => { const by = {}; D.forEach(d => { const m = SHIFT.months[d.slice(0, 7)]; ((m && m[team]) || []).forEach(p => { (by[p.name] = by[p.name] || { nick: p.nick, days: {} }).days[d] = (p.days || {})[d]; }); }); return Object.entries(by); };
+  const cell = c => { if (!c) return '<span class="shc none">—</span>'; used.add(c); const x = C[c] || {}; return `<span class="shc" style="background:${esc(x.bg || '#EEE')};color:${esc(x.fg || '#111')}" title="${esc((x.label || c) + (x.time && x.time !== '—' ? ' · ' + x.time : ''))}">${esc(c)}</span>`; };
+  const table = (team, title) => { const P = people(team); if (!P.length) return `<h3>${title}</h3><div class="xempty">No schedule for this week.</div>`;
+    return `<h3>${title}</h3><div class="xwrap"><table class="sht"><thead><tr><th>Name</th>${D.map(d => `<th class="${d === t0 ? 'today' : ''}">${fmt(d, { weekday: 'short' })}<br><span>${+d.slice(8)}</span></th>`).join('')}</tr></thead>
+      <tbody>${P.map(([name, p]) => `<tr><td class="who" title="${esc(name)}">${esc(p.nick || name.split(' ')[0])}</td>${D.map(d => `<td class="${d === t0 ? 'today' : ''}">${cell(p.days[d])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; };
+  const mine = TEAM === 'AM' ? [['AM', 'Account Manager'], ['HD', 'Helpdesk']] : [['HD', 'Helpdesk'], ['AM', 'Account Manager']];
+  body.innerHTML = mine.map(([k, t]) => table(k, t)).join('');
+  foot.innerHTML = [...used].sort().map(c => { const x = C[c] || {}; return `<i><b style="background:${esc(x.bg || '#EEE')};color:${esc(x.fg || '#111')}">${esc(c)}</b>${esc(x.label || '')}${x.time && x.time !== '—' ? ' ' + esc(x.time) : ''}</i>`; }).join('') + (SHIFT.updatedAt ? `<span style="margin-left:auto">Synced ${esc(fmtT(SHIFT.updatedAt))}</span>` : '');
+}
+async function loadShift() { try { const r = await fetch('/api/todo?shift=1', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); SHIFT = j.shift; try { localStorage.setItem('gx-shift-cache', JSON.stringify(SHIFT)); } catch (e) {} } } catch (e) {} renderShift(); }
+try { SHIFT = JSON.parse(localStorage.getItem('gx-shift-cache') || 'null'); } catch (e) {}
+document.addEventListener('click', e => { const b = e.target.closest('[data-shw]'); if (!b) return; SHW = b.dataset.shw === '0' ? 0 : SHW + +b.dataset.shw; renderShift(); });
+const tick = () => { const el = $('#clk'); if (el) el.textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: SHN }).replace(',', '') + ' WITA'; };
+tick(); setInterval(tick, 15000); renderShift(); loadShift(); setInterval(loadShift, 10 * 60e3); setTimeout(renderShift, 2500);
 /* Instant open: show the last data this browser saw (cache only), then the live data replaces it a moment later */
 const CKEY = 'gx-cache-v1-' + TEAM;
 function saveCache() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 'null') || {}; localStorage.setItem(CKEY, JSON.stringify({ at: Date.now(), t: LOADED.t && !PREVIEW ? TASKS : o.t, b: BD.online && LOADED.b ? BD.data : o.b, d: DK.online && LOADED.d ? DK.data : o.d })); } catch (e) {} }

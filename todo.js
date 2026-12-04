@@ -280,6 +280,23 @@ export default async function handler(req, res) {
 
     /* ---------- Dashboard VIP: 4 sub-dashboard (Masterlist VIP, Masterlist Intracity, Billing Reminder 25, DIA Outstanding)
        — tim (GX_TEAM_PASSWORD) atau SPV. Data di gx_docs; sync = server mengambil .xlsx dari Google Sheets ("Anyone with the link"). ---------- */
+    /* ---------- shift schedule (synced from CSO Workspace by the SPV, read by the team dashboards) ---------- */
+    if (q.get('shift') != null) {
+      const KEY = 'team-shift-schedule';
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null } : null }); }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      if (!authed(req)) return json(res, { error: 'spv-login-required', detail: 'Login sebagai SPV untuk sync jadwal.' }, 401);
+      const b = await readJson(req), now = new Date().toISOString();
+      const months = (Array.isArray(b.months) ? b.months : []).filter(m => m && /^\d{4}-\d{2}$/.test(m.month)).slice(0, 3);
+      if (!months.length) return json(res, { error: 'no-data', detail: 'Tidak ada data jadwal.' }, 400);
+      const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 80), nick: str(p && p.nick, 30), days }; };
+      const codes = {}; Object.entries(b.codes || {}).slice(0, 80).forEach(([k, v]) => { codes[str(k, 8)] = { label: str(v && v.label, 40), time: str(v && v.time, 20), type: str(v && v.type, 10), bg: /^#[0-9a-f]{3,8}$/i.test(v && v.bg) ? v.bg : '', fg: /^#[0-9a-f]{3,8}$/i.test(v && v.fg) ? v.fg : '' }; });
+      await saveDoc(KEY, d => { d.months = d.months || {};
+        months.forEach(m => { d.months[m.month] = { HD: (m.teams && Array.isArray(m.teams.HD) ? m.teams.HD : []).slice(0, 40).map(person), AM: (m.teams && Array.isArray(m.teams.AM) ? m.teams.AM : []).slice(0, 40).map(person), syncedAt: now }; });
+        Object.keys(d.months).sort().slice(0, -4).forEach(k => delete d.months[k]);   // keep the last 4 months
+        d.codes = { ...(d.codes || {}), ...codes }; d.updatedAt = now; });
+      return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
+    }
     if (q.get('vip') != null) {
       if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'team-login-required' }, 401);
       const VIPDOC = { vip: 'vip-masterlist', intracity: 'vip-intracity', billing25: 'vip-billing25', dia: 'vip-dia' };

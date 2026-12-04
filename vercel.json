@@ -85,6 +85,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "shift-sync.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "rfo-report.js",
       "use": "@vercel/static"
     },
@@ -177,6 +181,10 @@
     {
       "src": "/dashboard-vip/?",
       "dest": "/vip.html"
+    },
+    {
+      "src": "/shift-sync/?",
+      "dest": "/shift-sync.html"
     },
     {
       "src": "/knowledge-base/?",

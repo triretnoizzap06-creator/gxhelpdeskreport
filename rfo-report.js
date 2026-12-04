@@ -9,14 +9,14 @@
   const L = {
     id: { title: 'RFO (Reason of Outage)', no: 'Nomor Kunjungan', date: 'Tanggal', dear: 'Pelanggan Yth.,',
       p1: 'Terima kasih atas kepercayaan Anda dalam menggunakan layanan GlobalXtreme. Kami ingin menginformasikan bahwa telah terjadi gangguan pada layanan dengan rincian sebagai berikut:',
-      cid: 'CID', acc: 'Location ID', name: 'Nama Akun', addr: 'Alamat', det: 'Detail Gangguan', cause: 'Penyebab', loc: 'Lokasi Gangguan', confirm: 'Tanggal Konfirmasi', visit: 'Tanggal Kunjungan', up: 'Tanggal Up', dur: 'Durasi Gangguan', action: 'Tindakan', note: 'Catatan',
+      cid: 'CID', acc: 'Location ID', name: 'Nama Akun', addr: 'Alamat', det: 'Detail Gangguan', cause: 'Penyebab', loc: 'Lokasi Gangguan', confirm: 'Tanggal Konfirmasi', visit: 'Tanggal Kunjungan', up: 'Tanggal Up', dur: 'Durasi Gangguan', action: 'Tindakan', note: 'Catatan', photo: 'Foto Kejadian', att: 'Lampiran — Foto Kejadian', cust: 'Informasi Pelanggan', kicker: 'Laporan Gangguan Layanan', resolved: 'Layanan Normal', from: 'Gangguan dikonfirmasi', to: 'Layanan kembali normal', visitFrom: 'Kunjungan teknisi',
       resNote: 'Jadwal kunjungan teknisi disesuaikan atas permintaan pelanggan (reschedule). Oleh karena itu, durasi gangguan di atas dihitung sebagai durasi perbaikan (repair time), yaitu sejak tanggal kunjungan teknisi hingga layanan kembali normal.',
       p2: 'Kami mohon maaf atas ketidaknyamanan yang terjadi dan dampaknya pada operasional Anda. Kami sangat menghargai pengertian dan kesabaran Anda selama proses pemulihan ini berlangsung.',
       p3: 'Terima kasih atas perhatian dan kerja sama Anda.', bye: 'Salam hangat,', team: 'Team GlobalXtreme', d: 'hari', h: 'jam', m: 'menit',
       months: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] },
     en: { title: 'RFO (Reason for Outage)', no: 'Visit Number', date: 'Date', dear: 'Dear Valued Customer,',
       p1: 'Thank you for your trust in GlobalXtreme’s services. We would like to inform you that a service disruption has occurred, with the following details:',
-      cid: 'CID', acc: 'Location ID', name: 'Account Name', addr: 'Address', det: 'Outage Details', cause: 'Cause', loc: 'Outage Location', confirm: 'Confirmed', visit: 'Visit Date', up: 'Service Restored', dur: 'Outage Duration', action: 'Action Taken', note: 'Note',
+      cid: 'CID', acc: 'Location ID', name: 'Account Name', addr: 'Address', det: 'Outage Details', cause: 'Cause', loc: 'Outage Location', confirm: 'Confirmed', visit: 'Visit Date', up: 'Service Restored', dur: 'Outage Duration', action: 'Action Taken', note: 'Note', photo: 'Incident Photo', att: 'Attachment — Incident Photo', cust: 'Customer Information', kicker: 'Service Outage Report', resolved: 'Service Restored', from: 'Outage confirmed', to: 'Service restored', visitFrom: 'Technician visit',
       resNote: 'The technician visit was rescheduled at the customer’s request. Therefore, the outage duration above is the repair time, counted from the technician visit until the service was restored.',
       p2: 'We sincerely apologise for the inconvenience and the impact on your operations. We truly appreciate your understanding and patience during the restoration process.',
       p3: 'Thank you for your attention and cooperation.', bye: 'Warm regards,', team: 'GlobalXtreme Team', d: 'day', h: 'hour', m: 'minute',
@@ -65,6 +65,7 @@
   /* ---------- drawing (A4 at 150 dpi, rendered 2×) ---------- */
   const IMG = {}; const loadImg = src => IMG[src] || (IMG[src] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }));
   const W = 1240, H = 1754, SC = 2, X0 = 150, X1 = 1090;
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function wrap(ctx, text, w) { const out = []; String(text || '').split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(word => { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > w && line) { out.push(line); line = word; } else line = t; }); out.push(line); }); return out; }
   function just(ctx, text, x, y, w, lh) {   // rata kanan-kiri; last line left
     const ls = wrap(ctx, text, w); ls.forEach((l, i) => { const ws = l.split(' '); if (i === ls.length - 1 || ws.length < 2) { ctx.fillText(l, x, y + i * lh); return; }
@@ -80,54 +81,209 @@
     ctx.globalAlpha = Math.min(1, alpha * 2.2); ctx.fillStyle = '#F5C518'; P([[0.485, -0.375], [-3.64, 1.95], [-3.64, 3.6], [-1.87, 3.6]]); ctx.fill();   // yellow wedge
     ctx.restore();
   }
-  async function draw(cv, F, o) {
-    const T = L[o.lang] || L.id, logo = await loadImg('wordmark.png'), ctx = cv.getContext('2d');
+  /* letterhead shared by both pages: watermark, corner marks, logo, title, rule, number/date, footer */
+  async function sheet(cv, F, T, title) {
+    const logo = await loadImg('wordmark.png'), ctx = cv.getContext('2d');
     cv.width = W * SC; cv.height = H * SC; ctx.setTransform(SC, 0, 0, SC, 0, 0);
     const f = (w, s) => ctx.font = `${w} ${s}px ${FONT}`;
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-    /* watermark (brand mark, very light) */
     mark(ctx, 760, 880, 330, .11);
-    /* corner marks */
     ctx.fillStyle = '#9AA0A6'; for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { ctx.beginPath(); ctx.arc(1110 + c * 18, 46 + r * 18, 2.6, 0, 7); ctx.fill(); }
     ctx.strokeStyle = '#6B7280'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(1146, 118, 7, 0, 7); ctx.stroke();
     if (logo) { const lh = 58, lw = logo.width * lh / logo.height; ctx.drawImage(logo, 108, 62, lw, lh); }
-    /* title + rule + number/date */
-    ctx.fillStyle = '#111'; f('700', 30); ctx.textAlign = 'center'; ctx.fillText(T.title, W / 2, 222); ctx.textAlign = 'left';
+    ctx.fillStyle = '#111'; f('700', 30); ctx.textAlign = 'center'; ctx.fillText(title, W / 2, 222); ctx.textAlign = 'left';
     ctx.fillRect(110, 262, 1020, 6);
     f('700', 21); const nl = T.no + ' : ', nw = ctx.measureText(nl).width; ctx.fillText(nl, X0, 314); f('400', 21); ctx.fillText(F.no || '', X0 + nw + 2, 314);
     ctx.textAlign = 'right'; f('400', 21); const dv = fmtDate(F.date, T); ctx.fillText(dv, X1, 314); const dw = ctx.measureText(dv).width; f('700', 21); ctx.fillText(T.date + ' : ', X1 - dw, 314); ctx.textAlign = 'left';
-    /* letter */
-    let y = 412; f('400', 22); ctx.fillStyle = '#222'; ctx.fillText(T.dear, X0, y); y += 52;
-    y += just(ctx, T.p1, X0, y, X1 - X0, 36) + 22;
-    const LX = X0, VX = X0 + 222, row = (lab, val, boldVal) => { f('700', 21); ctx.fillStyle = '#111'; ctx.fillText(lab, LX, y); ctx.fillText(':', VX - 14, y);
-      f(boldVal ? '700' : '400', 21); const ls = wrap(ctx, val || '—', X1 - VX); ls.forEach((l, i) => ctx.fillText(l, VX, y + i * 32)); y += 32 * (ls.length - 1) + 50; };
-    row(T.cid, F.cid, true); row(T.acc, o.mask === false ? F.acc : maskId(F.acc), true); row(T.name, F.name, true); row(T.addr, F.addr, true);
-    f('700', 21); ctx.fillText(T.det, LX, y); ctx.fillText(':', VX - 14, y); y += 50;
-    row(T.cause, F.cause); row(T.loc, F.loc); row(o.res ? T.visit : T.confirm, fmtDate(F.confirm, T, true)); row(T.up, fmtDate(F.up, T, true));
-    row(T.dur, F.dur || duration(F.confirm, F.up, T, o.lang)); row(T.action, F.action, true);
-    if (F.note && String(F.note).trim()) row(T.note, F.note);
-    y += 26; f('400', 22); ctx.fillStyle = '#222'; y += just(ctx, T.p2, X0, y, X1 - X0, 36) + 18; y += just(ctx, T.p3, X0, y, X1 - X0, 36) + 52;
-    ctx.fillText(T.bye, X0, y); y += 48; f('700', 22); ctx.fillStyle = '#111'; ctx.fillText(T.team, X0, y);
-    /* footer */
     ctx.strokeStyle = '#6B7280'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(70, 1592, 6, 0, 7); ctx.stroke();
     for (let i = 0; i < 4; i++) { ctx.beginPath(); for (let x = 0; x <= 52; x += 2) { const yy = 1622 + i * 12 + Math.sin(x / 52 * Math.PI * 2) * 4; x ? ctx.lineTo(48 + x, yy) : ctx.moveTo(48 + x, yy); } ctx.stroke(); }
     ctx.fillStyle = '#222'; ctx.textAlign = 'center'; f('600', 16); FOOT.forEach((l, i) => ctx.fillText(l, W / 2, 1626 + i * 25)); ctx.textAlign = 'left';
     ctx.fillStyle = '#F5C518'; ctx.fillRect(0, H - 22, W, 22);
+    return { ctx, f };
   }
-  /* ---------- A4 PDF with the letter as one image ---------- */
-  function pdfBlob(cv) {
-    const bin = atob(cv.toDataURL('image/jpeg', .93).split(',')[1]), img = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  /* page 1 — the RFO letter, exactly as the template */
+  async function draw(cv, F, o, sp) {
+    sp = sp || 1;   // vertical spacing; a long letter is redrawn tighter so it never runs into the footer
+    const T = L[o.lang] || L.id, { ctx, f } = await sheet(cv, F, T, T.title);
+    let y = 412 - (1 - sp) * 70; f('400', 22); ctx.fillStyle = '#222'; ctx.fillText(T.dear, X0, y); y += 52 * sp;
+    y += just(ctx, T.p1, X0, y, X1 - X0, 36) + 22 * sp;
+    const LX = X0, VX = X0 + 222, row = (lab, val, boldVal) => { f('700', 21); ctx.fillStyle = '#111'; ctx.fillText(lab, LX, y); ctx.fillText(':', VX - 14, y);
+      f(boldVal ? '700' : '400', 21); const ls = wrap(ctx, val || '—', X1 - VX); if (ls.length > 1) just(ctx, val, VX, y, X1 - VX, 32); else ctx.fillText(ls[0], VX, y); y += 32 * (ls.length - 1) + 50 * sp; };
+    row(T.cid, F.cid, true); row(T.acc, o.mask === false ? F.acc : maskId(F.acc), true); row(T.name, F.name, true); row(T.addr, F.addr, true);
+    f('700', 21); ctx.fillStyle = '#111'; ctx.fillText(T.det, LX, y); ctx.fillText(':', VX - 14, y); y += 50 * sp;
+    row(T.cause, F.cause); row(T.loc, F.loc); row(o.res ? T.visit : T.confirm, fmtDate(F.confirm, T, true)); row(T.up, fmtDate(F.up, T, true));
+    row(T.dur, F.dur || duration(F.confirm, F.up, T, o.lang)); row(T.action, F.action, true);
+    if (F.note && String(F.note).trim()) row(T.note, F.note);
+    y += 26 * sp; f('400', 22); ctx.fillStyle = '#222'; y += just(ctx, T.p2, X0, y, X1 - X0, 36) + 18 * sp; y += just(ctx, T.p3, X0, y, X1 - X0, 36) + 52 * sp;
+    ctx.fillText(T.bye, X0, y); y += 48 * sp; f('700', 22); ctx.fillStyle = '#111'; ctx.fillText(T.team, X0, y);
+    if (y > 1572 && sp > .6) return draw(cv, F, o, sp - .14);
+  }
+  /* page 2 — attachment: the incident photo, large, with the key facts above it */
+  async function drawPhoto(cv, F, o) {
+    const T = L[o.lang] || L.id, { ctx, f } = await sheet(cv, F, T, T.att);
+    const facts = [[T.cid, F.cid], [T.loc, F.loc], [T.cause, F.cause], [T.action, F.action]], CW = (X1 - X0) / 2;
+    facts.forEach(([lab, val], i) => { const x = X0 + (i % 2) * CW, y = 398 + Math.floor(i / 2) * 44; f('700', 20); ctx.fillStyle = '#111'; ctx.fillText(lab, x, y); const lw = 190;
+      f('400', 20); ctx.fillText(': ' + (wrap(ctx, val || '—', CW - lw - 24)[0] || '—'), x + lw, y); });
+    const BX = X0, BY = 500, BW = X1 - X0, BH = 980;
+    let x = BX, y = BY, w = BW, h = BH;
+    if (o.photo) { const im = o.photo, s = Math.min(BW / im.width, BH / im.height); w = im.width * s; h = im.height * s; x = BX + (BW - w) / 2; y = BY; }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fff'; rr(ctx, x, y, w, h, 16); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, y, w, h, 16); ctx.clip();
+    if (o.photo) ctx.drawImage(o.photo, x, y, w, h);
+    else { ctx.fillStyle = '#F4F4F5'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#9CA3AF'; f('600', 24); ctx.textAlign = 'center'; ctx.fillText('[ ' + T.photo + ' ]', x + w / 2, y + h / 2); ctx.textAlign = 'left'; }
+    ctx.restore(); if (!o.photo) { ctx.strokeStyle = '#D4D4D8'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); rr(ctx, x, y, w, h, 16); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = '#555'; f('600', 18); ctx.textAlign = 'center'; ctx.fillText(T.photo + (F.loc ? ' — ' + F.loc : ''), W / 2, y + h + 38); ctx.textAlign = 'left';
+  }
+  /* ================= Modern design ================= */
+  const INK = '#111827', SUB = '#4B5563', LINE = '#E5E7EB', SOFT = '#F7F7F8', GOLD = '#F5C518';
+  async function mSheet(cv, F, T, kicker, title) {
+    const logo = await loadImg('wordmark.png'), ctx = cv.getContext('2d');
+    cv.width = W * SC; cv.height = H * SC; ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    const f = (w, s) => ctx.font = `${w} ${s}px ${FONT}`;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    mark(ctx, 1080, 1430, 260, .05);
+    ctx.fillStyle = GOLD; ctx.fillRect(0, 0, W, 14);
+    if (logo) { const lh = 50, lw = logo.width * lh / logo.height; ctx.drawImage(logo, 110, 66, lw, lh); }
+    ctx.textAlign = 'right'; ctx.fillStyle = SUB; f('700', 14); ctx.fillText(kicker.toUpperCase().split('').join(String.fromCharCode(8202)), X1 + 40, 82);
+    ctx.fillStyle = INK; f('800', 34); ctx.fillText(title, X1 + 40, 122); ctx.textAlign = 'left';
+    ctx.fillStyle = LINE; ctx.fillRect(110, 156, 1020, 2);
+    /* meta strip */
+    rr(ctx, 110, 184, 1020, 92, 14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1.5; ctx.stroke();
+    const cells = [[T.no, F.no || '—'], [T.date, fmtDate(F.date, T) || '—'], ['CID', F.cid || '—']];
+    cells.forEach(([k, v], i) => { const x = 140 + i * 340; ctx.fillStyle = SUB; f('600', 15); ctx.fillText(k.toUpperCase(), x, 218); ctx.fillStyle = INK; f('700', 23); ctx.fillText(wrap(ctx, v, 300)[0] || '—', x, 252);
+      if (i) { ctx.fillStyle = LINE; ctx.fillRect(x - 24, 200, 1.5, 60); } });
+    /* footer */
+    ctx.fillStyle = LINE; ctx.fillRect(110, 1612, 1020, 1.5);
+    ctx.fillStyle = SUB; ctx.textAlign = 'center'; f('500', 16); FOOT.forEach((l, i) => ctx.fillText(l, W / 2, 1646 + i * 24)); ctx.textAlign = 'left';
+    ctx.fillStyle = GOLD; ctx.fillRect(0, H - 14, W, 14);
+    return { ctx, f };
+  }
+  function mHead(ctx, f, txt, x, y) { ctx.fillStyle = GOLD; ctx.fillRect(x, y - 17, 5, 22); ctx.fillStyle = INK; f('800', 22); ctx.fillText(txt, x + 16, y); }
+  async function drawModern(cv, F, o, sp) {
+    sp = sp || 1;
+    const T = L[o.lang] || L.id, { ctx, f } = await mSheet(cv, F, T, T.kicker, 'RFO Report');
+    let y = 344 - (1 - sp) * 30;
+    f('400', 22); ctx.fillStyle = '#1F2937'; ctx.fillText(T.dear, X0 - 40, y); y += 42 * sp;
+    y += just(ctx, T.p1, X0 - 40, y, X1 - X0 + 80, 35) + 16 * sp;
+    const CX = 110, CWID = 1020, grid = (rows, top) => {   // label/value grid: full-width rows alone, others two per line
+      let yy = top; const colW = (CWID - 72) / 2, lines = [];
+      rows.forEach(r => { const last = lines[lines.length - 1]; if (!r[2] && last && last.length === 1 && !last[0][2]) last.push(r); else lines.push([r]); });
+      lines.forEach(line => { let hMax = 0;
+        line.forEach((r, j) => { const x = CX + 36 + j * colW, w = r[2] ? CWID - 72 : colW - 28;
+          ctx.fillStyle = SUB; f('600', 15); ctx.fillText(r[0].toUpperCase(), x, yy); f(r[3] ? '700' : '500', 22); ctx.fillStyle = INK;
+          const ls = wrap(ctx, r[1] || '—', w); ls.forEach((l, k) => ctx.fillText(l, x, yy + 32 + k * 31)); hMax = Math.max(hMax, 32 + ls.length * 31); });
+        yy += hMax + 22 * sp; });
+      return yy; };
+    /* customer card */
+    const cust = [[T.acc, o.mask === false ? F.acc : maskId(F.acc), 0, 1], [T.name, F.name, 0, 1], [T.addr, F.addr, 1, 0]];
+    let top = y; mHead(ctx, f, T.cust, CX, top + 4); let gy = grid(cust, top + 48);
+    y = gy + 10 * sp;
+    /* outage card with timeline */
+    mHead(ctx, f, T.det, CX, y + 4); y += 34;
+    const tlY = y + 34, a = fmtDate(F.confirm, T, true) || '—', b = fmtDate(F.up, T, true) || '—', dur = F.dur || duration(F.confirm, F.up, T, o.lang) || '—';
+    rr(ctx, CX, y, CWID, 160, 14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1.5; ctx.stroke();
+    const x1 = CX + 60, x2 = CX + CWID - 60; ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x1, tlY + 22); ctx.lineTo(x2, tlY + 22); ctx.stroke();
+    [[x1, '#EF4444'], [x2, '#22C55E']].forEach(([x, c]) => { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, tlY + 22, 11, 0, 7); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, tlY + 22, 7, 0, 7); ctx.fill(); });
+    f('700', 20); const dw = ctx.measureText(dur).width + 44; rr(ctx, W / 2 - dw / 2, tlY + 2, dw, 40, 20); ctx.fillStyle = INK; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(dur, W / 2, tlY + 29);
+    ctx.textAlign = 'left'; ctx.fillStyle = SUB; f('600', 15); ctx.fillText((o.res ? T.visitFrom : T.from).toUpperCase(), x1 - 12, tlY + 70); ctx.fillStyle = INK; f('700', 20); ctx.fillText(a, x1 - 12, tlY + 98);
+    ctx.textAlign = 'right'; ctx.fillStyle = SUB; f('600', 15); ctx.fillText(T.to.toUpperCase(), x2 + 12, tlY + 70); ctx.fillStyle = INK; f('700', 20); ctx.fillText(b, x2 + 12, tlY + 98); ctx.textAlign = 'left';
+    y += 160 + 36 * sp;
+    y = grid([[T.cause, F.cause, 0, 1], [T.loc, F.loc, 0, 1], [T.action, F.action, 1, 1]], y) - 6 * sp;
+    if (F.note && String(F.note).trim()) { f('500', 20); const ls = wrap(ctx, F.note, CWID - 90), h = 52 + ls.length * 30;
+      rr(ctx, CX, y, CWID, h, 12); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = GOLD; ctx.fillRect(CX, y + 10, 5, h - 20);
+      ctx.fillStyle = SUB; f('700', 15); ctx.fillText(T.note.toUpperCase(), CX + 30, y + 30); ctx.fillStyle = INK; f('500', 20); just(ctx, F.note, CX + 30, y + 60, CWID - 90, 30); y += h + 40 * sp; }
+    f('400', 22); ctx.fillStyle = '#1F2937'; y += 8 * sp;
+    y += just(ctx, T.p2 + ' ' + T.p3, X0 - 40, y, X1 - X0 + 80, 35) + 28 * sp;
+    ctx.fillText(T.bye, X0 - 40, y); y += 38 * sp; f('800', 23); ctx.fillStyle = INK; ctx.fillText(T.team, X0 - 40, y);
+    if (y > 1585 && sp > .6) return drawModern(cv, F, o, sp - .14);
+  }
+  async function drawPhotoModern(cv, F, o) {
+    const T = L[o.lang] || L.id, { ctx, f } = await mSheet(cv, F, T, T.kicker, T.att.split(' — ')[0]);
+    mHead(ctx, f, T.photo, 110, 340);
+    const facts = [[T.loc, F.loc], [T.cause, F.cause], [T.action, F.action]];
+    facts.forEach(([k, v], i) => { const x = 110 + i * 340; ctx.fillStyle = SUB; f('600', 15); ctx.fillText(k.toUpperCase(), x, 386); ctx.fillStyle = INK; f('700', 22); ctx.fillText(wrap(ctx, v || '—', 310)[0] || '—', x, 416); });
+    const BX = 110, BY = 458, BW = 1020, BH = 1110; let x = BX, y = BY, w = BW, h = BH;
+    if (o.photo) { const im = o.photo, s = Math.min(BW / im.width, BH / im.height); w = im.width * s; h = im.height * s; x = BX + (BW - w) / 2; }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.16)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; ctx.fillStyle = '#fff'; rr(ctx, x, y, w, h, 16); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, y, w, h, 16); ctx.clip();
+    if (o.photo) ctx.drawImage(o.photo, x, y, w, h); else { ctx.fillStyle = '#F4F4F5'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#9CA3AF'; f('600', 24); ctx.textAlign = 'center'; ctx.fillText('[ ' + T.photo + ' ]', x + w / 2, y + h / 2); ctx.textAlign = 'left'; }
+    ctx.restore(); if (!o.photo) { ctx.strokeStyle = '#D4D4D8'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); rr(ctx, x, y, w, h, 16); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  /* ================= Corporate design: navy letterhead, formal ruled table ================= */
+  const NAVY = '#0B1F3A';
+  async function cSheet(cv, F, T, title) {
+    const logo = await loadImg('wordmark.png'), ctx = cv.getContext('2d');
+    cv.width = W * SC; cv.height = H * SC; ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    const f = (w, s) => ctx.font = `${w} ${s}px ${FONT}`;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    mark(ctx, 620, 960, 300, .05);
+    ctx.fillStyle = GOLD; ctx.fillRect(0, 0, W, 12);
+    if (logo) { const lh = 54, lw = Math.min(320, logo.width * lh / logo.height); ctx.drawImage(logo, 106, 66, lw, lh); }
+    ctx.textAlign = 'right'; ctx.fillStyle = '#4B5563'; f('700', 15); ctx.fillText(T.kicker.toUpperCase(), X1 + 40, 86);
+    ctx.fillStyle = '#111827'; f('800', 36); ctx.fillText(title, X1 + 40, 130);
+    f('500', 18); ctx.fillStyle = '#374151'; ctx.fillText(`${T.no}: ${F.no || '—'}   ·   ${T.date}: ${fmtDate(F.date, T) || '—'}`, X1 + 40, 164); ctx.textAlign = 'left';
+    ctx.fillStyle = '#111827'; ctx.fillRect(110, 192, 1020, 3); ctx.fillStyle = GOLD; ctx.fillRect(110, 195, 180, 3);
+    ctx.fillStyle = '#D1D5DB'; ctx.fillRect(110, H - 118, 1020, 1.5);
+    ctx.fillStyle = '#4B5563'; ctx.textAlign = 'center'; f('500', 16); FOOT.forEach((l, i) => ctx.fillText(l, W / 2, H - 84 + i * 24)); ctx.textAlign = 'left';
+    ctx.fillStyle = GOLD; ctx.fillRect(0, H - 12, W, 12);
+    return { ctx, f };
+  }
+  async function drawCorp(cv, F, o, sp) {
+    sp = sp || 1;
+    const T = L[o.lang] || L.id, title = o.lang === 'en' ? 'Reason for Outage' : 'Reason of Outage', { ctx, f } = await cSheet(cv, F, T, title);
+    const TX = 110, TW = 1020, LW = 300;
+    let y = 264 - (1 - sp) * 20;
+    f('400', 22); ctx.fillStyle = '#1F2937'; ctx.fillText(T.dear, TX, y); y += 40 * sp;
+    y += just(ctx, T.p1, TX, y, TW, 34) + 14 * sp;
+    const table = (head, rows) => {   // formal ruled table: shaded label column, value column
+      ctx.fillStyle = '#111827'; ctx.fillRect(TX, y, TW, 2.5); ctx.fillStyle = GOLD; ctx.fillRect(TX, y + 12, 5, 24); ctx.fillStyle = '#111827'; f('800', 19); ctx.fillText(head.toUpperCase(), TX + 18, y + 31); y += 46;
+      rows.forEach(([lab, val, bold]) => { f(bold ? '700' : '400', 21); const ls = wrap(ctx, val || '—', TW - LW - 36), h = Math.max(50, 20 + ls.length * 30) * (sp < 1 ? .94 : 1);
+        ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1; ctx.strokeRect(TX + .5, y + .5, TW - 1, h);
+        ctx.beginPath(); ctx.moveTo(TX + LW, y); ctx.lineTo(TX + LW, y + h); ctx.stroke();
+        ctx.fillStyle = '#374151'; f('700', 18); ctx.fillText(lab, TX + 18, y + 32);
+        ctx.fillStyle = '#111827'; f(bold ? '700' : '400', 21); if (ls.length > 1) just(ctx, val, TX + LW + 18, y + 33, TW - LW - 36, 30); else ctx.fillText(ls[0], TX + LW + 18, y + 33); y += h; });
+      y += 30 * sp; };
+    table(T.cust, [[T.cid, F.cid, 1], [T.acc, o.mask === false ? F.acc : maskId(F.acc), 1], [T.name, F.name, 1], [T.addr, F.addr]]);
+    const rows = [[T.cause, F.cause], [T.loc, F.loc], [o.res ? T.visit : T.confirm, fmtDate(F.confirm, T, true)], [T.up, fmtDate(F.up, T, true)],
+      [T.dur, F.dur || duration(F.confirm, F.up, T, o.lang), 1], [T.action, F.action, 1]];
+    if (F.note && String(F.note).trim()) rows.push([T.note, F.note]);
+    table(T.det, rows);
+    f('400', 22); ctx.fillStyle = '#1F2937'; y += 22 * sp;
+    y += just(ctx, T.p2, TX, y, TW, 34) + 8 * sp; y += just(ctx, T.p3, TX, y, TW, 34) + 30 * sp;
+    ctx.fillText(T.bye, TX, y); y += 38 * sp; f('800', 23); ctx.fillStyle = '#111827'; ctx.fillText(T.team, TX, y);
+    if (y > H - 150 && sp > .6) return drawCorp(cv, F, o, sp - .14);
+  }
+  async function drawPhotoCorp(cv, F, o) {
+    const T = L[o.lang] || L.id, { ctx, f } = await cSheet(cv, F, T, T.att.split(' — ')[0]);
+    const TX = 110, TW = 1020, cw = TW / 3;
+    ctx.fillStyle = '#111827'; ctx.fillRect(TX, 252, TW, 2.5); ctx.fillStyle = GOLD; ctx.fillRect(TX, 264, 5, 24); ctx.fillStyle = '#111827'; f('800', 19); ctx.fillText(T.photo.toUpperCase(), TX + 18, 283);
+    [[T.loc, F.loc], [T.cause, F.cause], [T.action, F.action]].forEach(([k, v], i) => { const x = TX + i * cw; ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1; ctx.strokeRect(x + .5, 298.5, cw - 1, 76);
+      ctx.fillStyle = '#4B5563'; f('700', 15); ctx.fillText(k.toUpperCase(), x + 16, 326); ctx.fillStyle = '#111827'; f('700', 20); ctx.fillText(wrap(ctx, v || '—', cw - 30)[0] || '—', x + 16, 356); });
+    const BX = TX, BY = 402, BW = TW, BH = H - 118 - 40 - BY; let x = BX, y = BY, w = BW, h = BH;
+    if (o.photo) { const im = o.photo, s = Math.min(BW / im.width, BH / im.height); w = im.width * s; h = im.height * s; x = BX + (BW - w) / 2; }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.16)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w, h); ctx.restore();
+    if (o.photo) ctx.drawImage(o.photo, x, y, w, h); else { ctx.fillStyle = '#F4F4F5'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#9CA3AF'; f('600', 24); ctx.textAlign = 'center'; ctx.fillText('[ ' + T.photo + ' ]', x + w / 2, y + h / 2); ctx.textAlign = 'left'; ctx.strokeStyle = '#D4D4D8'; ctx.setLineDash([10, 8]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]); }
+    ctx.strokeStyle = '#D1D5DB'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+  }
+  const page1 = (cv, F, o) => o.design === 'modern' ? drawModern(cv, F, o) : o.design === 'corporate' ? drawCorp(cv, F, o) : draw(cv, F, o);
+  const page2 = (cv, F, o) => o.design === 'modern' ? drawPhotoModern(cv, F, o) : o.design === 'corporate' ? drawPhotoCorp(cv, F, o) : drawPhoto(cv, F, o);
+  /* ---------- A4 PDF, one page per canvas ---------- */
+  function pdfBlob(...cvs) {
     const enc = s => new TextEncoder().encode(s), parts = [], offs = []; let len = 0; const push = b => { parts.push(b); len += b.length; };
-    const content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    const jpg = cv => { const bin = atob(cv.toDataURL('image/jpeg', .93).split(',')[1]), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+    const content = enc('q 595.28 0 0 841.89 0 0 cm /Im0 Do Q'), n = cvs.length, N = 3 + n * 3;
     push(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
-    const obj = (n, body, stream) => { offs[n] = len; push(enc(`${n} 0 obj\n${body}\n`)); if (stream) { push(enc('stream\n')); push(stream); push(enc('\nendstream\n')); } push(enc('endobj\n')); };
-    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
-    obj(4, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`, img);
-    obj(5, `<< /Length ${content.length} >>`, enc(content));
-    const xref = len; push(enc(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+    const obj = (k, body, stream) => { offs[k] = len; push(enc(`${k} 0 obj\n${body}\n`)); if (stream) { push(enc('stream\n')); push(stream); push(enc('\nendstream\n')); } push(enc('endobj\n')); };
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Kids [${cvs.map((c, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${n} >>`);
+    cvs.forEach((cv, i) => { const p = 3 + i * 3, img = jpg(cv);
+      obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p + 1} 0 R >> >> /Contents ${p + 2} 0 R >>`);
+      obj(p + 1, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`, img);
+      obj(p + 2, `<< /Length ${content.length} >>`, content); });
+    const xref = len; push(enc(`xref\n0 ${N}\n0000000000 65535 f \n${Array.from({ length: N - 1 }, (_, i) => String(offs[i + 1]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
     return new Blob(parts, { type: 'application/pdf' });
   }
+  /* both pages stacked into one image (for PNG / copy) */
+  function stack(a, b) { const c = document.createElement('canvas'), g = 40; c.width = a.width; c.height = a.height + g + b.height; const x = c.getContext('2d'); x.fillStyle = '#E5E7EB'; x.fillRect(0, 0, c.width, c.height); x.drawImage(a, 0, 0); x.drawImage(b, 0, a.height + g); return c; }
   /* ---------- modal ---------- */
   const TEMPLATE = `Nomor Kunjungan: 
 CID: 
@@ -158,8 +314,9 @@ Catatan: `;
   const FIELDS = [['no', 'Visit number (Nomor Kunjungan)'], ['date', 'Letter date', 'date'], ['cid', 'CID (9 digits)'], ['acc', 'Location ID — shown with * on the letter'], ['name', 'Account name'], ['addr', 'Address', '', 1], ['cause', 'Cause (Penyebab) — pick or type', '', 1], ['loc', 'Outage location'], ['action', 'Action (Tindakan) — pick or type', '', 1],
     ['confirm', 'Tanggal Konfirmasi — when LOS was confirmed in the WAG', 'datetime-local'], ['up', 'Tanggal Up — technician check-out in IDS (sheet)', 'datetime-local'], ['dur', 'Duration — automatic, type to override', '', 1], ['note', 'Note text (Catatan) — editable', 'area', 1]];
   const today = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+  if (!document.getElementById('rfo-css')) { const c = document.createElement('style'); c.id = 'rfo-css'; c.textContent = '.vr-pg{font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#6e6e73;text-align:left;margin:0 0 6px 2px}.vrm [data-p2]{margin-top:0}'; document.head.appendChild(c); }
   function open() {
-    const st = { lang: 'id', res: false, nk: '', mask: true, F: { date: today() } };
+    const st = { lang: 'id', res: false, nk: '', mask: true, design: 'classic', F: { date: today() } };
     const el = document.createElement('div'); el.className = 'md vrm'; el.style.zIndex = 80;
     el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><h3>📑 RFO Report</h3><span class="sp"></span><span class="vr-note">Not saved anywhere — customer data stays in this tab.</span><button class="btn" type="button" data-x>Close</button></div>
       <div class="vr-grid"><div class="vr-form">
@@ -168,20 +325,22 @@ Catatan: `;
         <details class="vr-tips"><summary>Format &amp; options</summary><b>Dates</b>: <code>01/12/2026 14:11</code> or <code>01 Desember 2026 14:11</code>. <b>Tanggal Konfirmasi</b> = when LOS was confirmed in the WAG · <b>Tanggal Up</b> = technician check-out in IDS (sheet).
           <br><b>Penyebab</b>: ${CAUSES.map(esc).join(' · ')}<br><b>Tindakan</b>: ${ACTIONS.map(esc).join(' · ')}
           <br><b>Catatan</b>: leave empty, or write <code>Reschedule</code> (CNI only — the date becomes <i>Tanggal Kunjungan</i> and the duration is the repair time), <code>Akses</code>, <code>Material</code>, <code>Cuaca</code>, <code>Massal</code> — or your own sentence.</details>
-        <label class="vr-l">2 · Check &amp; edit</label>
+        <label class="vr-l">2 · Incident photo (1 photo — required)</label>
+        <div class="vr-row" style="align-items:center;margin-bottom:12px"><label class="btn" style="cursor:pointer">📷 Choose photo<input type="file" accept="image/*" data-photo hidden></label><span class="vr-ph" style="font-size:12.5px;color:var(--muted,#6e6e73)">No photo yet — you can also paste a photo (Ctrl/⌘+V) here.</span><button class="btn" type="button" data-nophoto hidden>Remove</button></div>
+        <label class="vr-l">3 · Check &amp; edit</label>
         <div class="vf full" style="margin:0 0 10px"><span>Note (Catatan)</span><select data-note>${NOTES.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
         <div class="vr-fields">${FIELDS.map(([k, n, t, full]) => `<div class="vf${full ? ' full' : ''}"><span data-lab="${k}">${n}</span>${t === 'area' ? `<textarea data-plain data-k="${k}" rows="3" maxlength="450"></textarea>` : `<input data-k="${k}" type="${t || 'text'}"${k === 'cause' || k === 'action' ? ` list="rfo-${k}"` : ''}>`}</div>`).join('')}</div>
         <datalist id="rfo-cause">${CAUSES.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="rfo-action">${ACTIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
-        <div class="vr-prev"><div class="vr-opts"><span class="vr-seg" data-g="lang"><button type="button" data-v="id">Bahasa</button><button type="button" data-v="en">English</button></span><label class="vr-mask"><input type="checkbox" data-mask checked> Hide Location ID with *</label></div>
-          <div class="vr-canvas"><canvas></canvas></div>
-          <div class="vr-row"><button class="btn pri" type="button" data-pdf>⬇ Download PDF</button><button class="btn" type="button" data-png>⬇ PNG</button><button class="btn" type="button" data-cp>⧉ Copy image</button><span class="sp"></span><span class="vr-st2"></span></div></div></div></div>`;
+        <div class="vr-prev"><div class="vr-opts"><span class="vr-seg" data-g="design"><button type="button" data-d="classic">Classic (template)</button><button type="button" data-d="modern">Modern</button><button type="button" data-d="corporate">Formal</button></span><span class="vr-seg" data-g="lang"><button type="button" data-v="id">Bahasa</button><button type="button" data-v="en">English</button></span><label class="vr-mask"><input type="checkbox" data-mask checked> Hide Location ID with *</label></div>
+          <div class="vr-canvas"><div class="vr-pg">Page 1 · RFO letter</div><canvas data-p1></canvas><div class="vr-pg" style="margin-top:14px">Page 2 · ${'Attachment — incident photo'}</div><canvas data-p2></canvas></div>
+          <div class="vr-row"><button class="btn pri" type="button" data-pdf="id">⬇ PDF Bahasa</button><button class="btn pri" type="button" data-pdf="en">⬇ PDF English</button><button class="btn" type="button" data-png>⬇ PNG</button><button class="btn" type="button" data-cp>⧉ Copy image</button><span class="sp"></span><span class="vr-st2"></span></div></div></div></div>`;
     document.body.appendChild(el);
-    const $ = s => el.querySelector(s), cv = $('canvas');
+    const $ = s => el.querySelector(s), cv = $('[data-p1]'), cv2 = $('[data-p2]');
     const fill = () => el.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; i.value = k === 'dur' ? (st.F.dur || '') : (st.F[k] || ''); if (k === 'dur') i.placeholder = duration(st.F.confirm, st.F.up, L[st.lang], st.lang) || 'e.g. 1 jam 4 menit'; });
-    const paint = () => el.querySelectorAll('.vr-seg button').forEach(b => b.setAttribute('aria-pressed', st.lang === b.dataset.v));
-    let t; const render = () => { clearTimeout(t); t = setTimeout(() => draw(cv, st.F, st), 60); };
+    const paint = () => { el.querySelectorAll('[data-g="lang"] button').forEach(b => b.setAttribute('aria-pressed', st.lang === b.dataset.v)); el.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', st.design === b.dataset.d)); };
+    let t; const render = () => { clearTimeout(t); t = setTimeout(() => { page1(cv, st.F, st); page2(cv2, st.F, st); }, 60); };
     const fname = () => 'RFO_' + String(st.F.cid || st.F.name || 'GlobalXtreme').replace(/[^\w-]+/g, '_').slice(0, 40);
-    const dl = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname() + '.' + ext; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+    const dl = (blob, ext, suf) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname() + (suf || '') + '.' + ext; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
     const setNote = (k, keepText) => { st.nk = k; st.res = k === 'res'; $('[data-note]').value = k; if (!keepText) st.F.note = k === 'custom' ? (st.F.note && !Object.keys(NOTE_TX.id).concat('res').some(x => [noteText(x, 'id'), noteText(x, 'en')].includes(st.F.note)) ? st.F.note : '') : noteText(k, st.lang); resUI(); };
     const doParse = (loud, tidy) => { const raw = $('.vr-paste').value, P = parse(raw); const nk = P.note != null ? noteKey(P.note) : (P.res ? 'res' : null), noteRaw = P.note; delete P.note; delete P.res;
       Object.keys(P).forEach(k => { if (P[k]) st.F[k] = P[k]; }); if (nk != null) { if (nk === 'custom') { st.F.note = noteRaw; setNote('custom', true); } else setNote(nk); }
@@ -194,18 +353,30 @@ Catatan: `;
     el.addEventListener('input', e => { const i = e.target.closest('[data-k]'); if (!i) return; if (i.dataset.k === 'cid') setTimeout(cidChk); st.F[i.dataset.k] = i.value; if (i.dataset.k === 'note' && !st.nk && i.value.trim()) { st.nk = 'custom'; $('[data-note]').value = 'custom'; } if (i.dataset.k !== 'dur') { const d = el.querySelector('[data-k="dur"]'); d.placeholder = duration(st.F.confirm, st.F.up, L[st.lang], st.lang) || 'e.g. 1 jam 4 menit'; } render(); });
     let pt; $('.vr-paste').addEventListener('input', () => { clearTimeout(pt); pt = setTimeout(() => doParse(false), 350); });
     $('.vr-paste').addEventListener('paste', () => setTimeout(() => { clearTimeout(pt); doParse(true, true); }, 0));
+    /* incident photo: file picker or paste an image anywhere in the window */
+    const photoUI = () => { const has = !!st.photo; $('[data-nophoto]').hidden = !has; $('.vr-ph').textContent = has ? '✓ ' + (st.photoName || 'Photo added') : 'No photo yet — you can also paste a photo (Ctrl/⌘+V) here.'; };
+    const usePhoto = f => { if (!f || !/^image\//.test(f.type)) return; const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { st.photo = im; st.photoName = f.name || 'Pasted photo'; photoUI(); render(); }; im.src = u; };
+    $('[data-photo]').addEventListener('change', e => { usePhoto(e.target.files[0]); e.target.value = ''; });
+    el.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); usePhoto(it.getAsFile()); } });
     el.addEventListener('click', async e => {
       if (e.target === el || e.target.closest('[data-x]')) return el.remove();
-      const sg = e.target.closest('.vr-seg button'); if (sg) { const was = st.lang; st.lang = sg.dataset.v; if (st.nk && st.nk !== 'custom' && st.F.note === noteText(st.nk, was)) st.F.note = noteText(st.nk, st.lang); paint(); fill(); resUI(); return render(); }
+      const dg = e.target.closest('[data-d]'); if (dg) { st.design = dg.dataset.d; paint(); return render(); }
+      const sg = e.target.closest('[data-g="lang"] button'); if (sg) { const was = st.lang; st.lang = sg.dataset.v; if (st.nk && st.nk !== 'custom' && st.F.note === noteText(st.nk, was)) st.F.note = noteText(st.nk, st.lang); paint(); fill(); resUI(); return render(); }
       if (e.target.closest('[data-parse]')) return doParse(true, true);
       if (e.target.closest('[data-clear]')) { $('.vr-paste').value = ''; st.F = { date: today() }; setNote(''); fill(); render(); $('.vr-paste').focus(); return; }
       if (e.target.closest('[data-tpl]')) { try { await navigator.clipboard.writeText(TEMPLATE); $('.vr-st').innerHTML = '<span class="ok">✓ Template copied — share it with the team</span>'; } catch (er) { $('.vr-paste').value = TEMPLATE; $('.vr-st').textContent = 'Copy blocked here — the template is in the box above'; } return; }
-      if (!e.target.closest('[data-pdf],[data-png],[data-cp]')) return; await draw(cv, st.F, st);
-      if (e.target.closest('[data-pdf]')) return dl(pdfBlob(cv), 'pdf');
-      if (e.target.closest('[data-png]')) return cv.toBlob(b => dl(b, 'png'), 'image/png');
-      if (e.target.closest('[data-cp]')) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(r => cv.toBlob(r, 'image/png')) })]); $('.vr-st2').textContent = 'Copied ✓'; } catch (er) { $('.vr-st2').textContent = 'Copy not supported here — use Download'; } }
+      if (e.target.closest('[data-nophoto]')) { st.photo = null; photoUI(); return render(); }
+      if (!e.target.closest('[data-pdf],[data-png],[data-cp]')) return;
+      if (!st.photo) { $('.vr-st2').textContent = '📷 Add the incident photo first'; return; } $('.vr-st2').textContent = ''; await page1(cv, st.F, st); await page2(cv2, st.F, st);
+      const pb = e.target.closest('[data-pdf]');
+      if (pb) {   // each language is its own 2-page PDF (letter + photo attachment)
+        const lang = pb.dataset.pdf, F2 = { ...st.F }; if (st.nk && st.nk !== 'custom' && st.F.note === noteText(st.nk, st.lang)) F2.note = noteText(st.nk, lang);
+        const o = { ...st, lang }, a = document.createElement('canvas'), b = document.createElement('canvas'); await page1(a, F2, o); await page2(b, F2, o);
+        const n = fname; return dl(pdfBlob(a, b), 'pdf', '_' + lang.toUpperCase()); }
+      if (e.target.closest('[data-png]')) return stack(cv, cv2).toBlob(b => dl(b, 'png'), 'image/png');
+      if (e.target.closest('[data-cp]')) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(r => stack(cv, cv2).toBlob(r, 'image/png')) })]); $('.vr-st2').textContent = 'Copied ✓'; } catch (er) { $('.vr-st2').textContent = 'Copy not supported here — use Download'; } }
     });
     fill(); paint(); resUI(); render();
   }
-  window.RFOReport = { open, parse, parseDT, duration, draw, pdfBlob, toTemplate, noteKey, maskId };
+  window.RFOReport = { open, parse, parseDT, duration, draw, drawPhoto, drawModern, drawPhotoModern, stack, pdfBlob, toTemplate, noteKey, maskId };
 })();

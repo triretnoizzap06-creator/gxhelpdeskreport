@@ -9,7 +9,7 @@
   const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
   const SEC = { DAILY: 'Daily', WEEKLY: 'Weekly', MONTHLY: 'Monthly', FERRE: "Pak Ferre's tasks", ONEOFF: 'One-off' };
   const ORDER = ['DAILY', 'WEEKLY', 'MONTHLY', 'FERRE', 'ONEOFF'];
-  const ST = { 'DONE': ['Done', 'd'], 'IN PROGRESS': ['In progress', 'p'], 'PLAN': ['Planned', 'l'], 'NOT STARTED': ['Not started', 'n'] };
+  const ST = { 'DONE': ['Done', 'd'], 'IN PROGRESS': ['In progress', 'p'], 'PLAN': ['Hold', 'l'], 'NOT STARTED': ['Not started', 'n'] };
   const COL = { d: '#16A34A', p: '#F59E0B', l: '#94A3B8', n: '#CBD5E1', x: '#E5484D' };
   const LINK = '<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
   const ymName = ym => { const [y, m] = ym.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };

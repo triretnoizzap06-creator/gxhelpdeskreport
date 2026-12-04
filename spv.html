@@ -52,7 +52,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .lk svg{width:11px;height:11px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2}
 .pri{font-size:11.5px;font-weight:700}.pri.High{color:var(--r)}.pri.Medium{color:var(--o)}.pri.Low{color:var(--gr)}
 .st{font-size:11.5px;font-weight:700;border:0;border-radius:99px;padding:4px 8px;cursor:pointer;appearance:none;-webkit-appearance:none;text-align:center}
-.st.DONE{background:var(--gbg);color:#15803D}.st.IN.PROGRESS,.st.INPROGRESS{background:var(--obg);color:#B45309}.st.PLAN{background:var(--bbg);color:#1D4ED8}.st.NOTSTARTED{background:var(--rbg);color:#B91C1C}
+.st.DONE{background:var(--gbg);color:#15803D}.st.IN.PROGRESS,.st.INPROGRESS{background:var(--obg);color:#B45309}.st.PLAN{background:#EEF0F4;color:#475569}.st.NOTSTARTED{background:var(--rbg);color:#B91C1C}
 .as{font-size:12px;font-weight:600;white-space:nowrap}.as.HD{color:#0E7490}.as.AM{color:#7C3AED}.as small{display:block;font-weight:500;color:var(--muted)}
 .tn{margin-top:6px;font-size:12px;background:#F0FDFA;border-left:3px solid #14B8A6;padding:5px 8px;border-radius:4px;color:#115E59;white-space:pre-line}
 .due{font-size:12px;white-space:nowrap}.due.late{color:var(--r);font-weight:700}
@@ -141,7 +141,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
       <button class="btn hidden" id="inv25Btn" title="Create the team monthly task: update INV VIP in Reminder Bill 25 per assignee">+ Task INV VIP (25th)</button>
       <span class="grow"></span>
       <select id="fAs" aria-label="Filter assign"><option value="">Personal + Team</option><option value="me">Personal only</option><option value="HD">Team Helpdesk only</option><option value="AM">Team AM only</option></select>
-      <select id="fSt" aria-label="Filter status"><option value="">All statuses</option><option>NOT STARTED</option><option>PLAN</option><option>IN PROGRESS</option><option>DONE</option><option value="OPEN">Not done</option></select>
+      <select id="fSt" aria-label="Filter status"><option value="">All statuses</option><option value="NOT STARTED">Not started</option><option value="PLAN">Hold</option><option value="IN PROGRESS">In progress</option><option value="DONE">Done</option><option value="OPEN">Not done</option></select>
       <input id="fQ" type="search" placeholder="Search tasks…" aria-label="Search tasks">
     </div>
     <div id="inbox"></div>
@@ -180,6 +180,7 @@ const API = '/api/todo';
 const SECTIONS = [['DAILY', 'Daily Task'], ['WEEKLY', 'Weekly Task'], ['MONTHLY', 'Monthly Task'], ['FERRE', "Pak Ferre's Tasks"], ['ONEOFF', 'One-time Task']];
 const secK = x => x.section;
 const STATUSES = ['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'];
+const STL = { 'NOT STARTED': 'Not started', 'PLAN': 'Hold', 'IN PROGRESS': 'In progress', 'DONE': 'Done' };   // 'Hold' is stored as PLAN (no database change needed)
 const PRIOS = ['High', 'Medium', 'Low'];
 const ROSTER = { HD: [['Kadek Arisita Dhyana Putri', 'Sita'], ['Gede Dimas Pery Narendra', 'Dimas'], ['Bayu Sukma Ramadhan', 'Bayu'], ['A.A Ngurah Kiyana Adhisa Oka Pertama', 'Oka'], ['Nilma Syahrani', 'Rani']],
                  AM: [['Ni Kadek Desi Mirayani', 'Desi'], ['Aulia Sevi Diana', 'Sevia'], ['Devin Bagaskara', 'Bagas']] };
@@ -459,7 +460,7 @@ function rowsHtml(rows, showSec) {
     ${rows.map(x => `<tr data-id="${esc(x.id)}"><td>${showSec ? `<span class="cat">${esc(SECN[secK(x)] || x.section)}</span>` : `<span class="cat ${esc(x.category)}">${esc(x.category || '—')}</span>`}</td>
       <td><div class="ti">${esc(x.title)}</div>${linkChips(x.links)}${x.team_note ? `<div class="tn"><b>${esc(nickOf(x.team_by) || 'Team')}:</b> ${rich(x.team_note)}</div>` : ''}</td>
       <td><span class="pri ${esc(x.priority)}">${esc(x.priority)}</span></td>
-      <td><select class="st ${stCls(x.status)}" data-st="${esc(x.id)}">${STATUSES.map(s => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td><select class="st ${stCls(x.status)}" data-st="${esc(x.id)}">${STATUSES.map(s => `<option value="${s}" ${s === x.status ? 'selected' : ''}>${STL[s]}</option>`).join('')}</select></td>
       <td>${asLabel(x)}</td><td class="hm"><span class="due ${x.due && x.due < today && x.status !== 'DONE' ? 'late' : ''}">${x.due ? new Date(x.due + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—'}</span></td>
       <td class="hm"><div class="rm">${rich(x.remarks)}</div></td></tr>`).join('')}</tbody></table>`;
 }
@@ -470,7 +471,7 @@ function renderTodo() {
   const n = mine.length, c = s => mine.filter(x => x.status === s).length, done = c('DONE'), pct = n ? Math.round(done / n * 100) : 0;
   const open = tm => teamT.filter(x => x.team === tm && x.status !== 'DONE').length;
   $('#kpis').innerHTML = `<div class="kpi"><span>Personal task</span><b>${n}</b></div><div class="kpi g"><span>Done</span><b>${done}</b><div class="pbar"><i style="width:${pct}%"></i></div></div>
-    <div class="kpi o"><span>In progress</span><b>${c('IN PROGRESS')}</b></div><div class="kpi r"><span>Not started / plan</span><b>${c('NOT STARTED') + c('PLAN')}</b></div>
+    <div class="kpi o"><span>In progress</span><b>${c('IN PROGRESS')}</b></div><div class="kpi r"><span>Not started / hold</span><b>${c('NOT STARTED') + c('PLAN')}</b></div>
     <div class="kpi"><span>Team HD · aktif</span><b>${open('HD')}</b></div><div class="kpi"><span>Team AM · aktif</span><b>${open('AM')}</b></div>`;
   const list = filtered(), v = $('#fAs').value;
   let html = '';
@@ -514,7 +515,7 @@ function taskModal(t) {
       <div class="f full"><label>Task</label><textarea data-f="title" rows="2">${esc(t.title)}</textarea></div>
       <div class="f full"><label>Links (title + full URL, opens in a new tab)</label><div id="lrows"></div><button class="btn sm" type="button" id="addL">+ Link</button></div>
       <div class="f"><label>Priority</label><select data-f="priority">${PRIOS.map(p => `<option ${p === t.priority ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
-      <div class="f"><label>Status</label><select data-f="status">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="f"><label>Status</label><select data-f="status">${STATUSES.map(s => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STL[s]}</option>`).join('')}</select></div>
       <div class="f"><label>Assign to</label><select data-f="as">${asOpts}</select></div>
       <div class="f"><label>Due date</label><input data-f="due" type="date" value="${esc(t.due || '')}"></div>
       <div class="f full"><label>Remarks / instructions</label><textarea data-f="remarks" rows="3">${esc(t.remarks)}</textarea></div>

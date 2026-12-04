@@ -39,7 +39,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .lk svg{width:11px;height:11px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2}
 .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
 .sb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
-.sb[aria-pressed="true"].NOTSTARTED{background:var(--rbg);border-color:#FCA5A5;color:#B91C1C}.sb[aria-pressed="true"].INPROGRESS{background:var(--obg);border-color:#FCD34D;color:#B45309}.sb[aria-pressed="true"].DONE{background:var(--gbg);border-color:#86EFAC;color:#15803D}.sb[aria-pressed="true"].PLAN{background:var(--bbg);color:#1D4ED8}
+.sb[aria-pressed="true"].PLAN{background:#EEF0F4;border-color:#CBD5E1;color:#475569}.sb[aria-pressed="true"].NOTSTARTED{background:var(--rbg);border-color:#FCA5A5;color:#B91C1C}.sb[aria-pressed="true"].INPROGRESS{background:var(--obg);border-color:#FCD34D;color:#B45309}.sb[aria-pressed="true"].DONE{background:var(--gbg);border-color:#86EFAC;color:#15803D}.sb[aria-pressed="true"].PLAN{background:var(--bbg);color:#1D4ED8}
 .note{flex:1;min-width:220px;display:flex;gap:6px}.note textarea{flex:1;border:1px solid #D2D2D7;border-radius:8px;padding:6px 9px;font-size:13px;resize:vertical;min-height:34px}
 .upd{font-size:11.5px;color:var(--muted);margin-top:6px}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted);font-size:14px}
@@ -256,7 +256,7 @@ body.tnp-on{overflow:hidden}
 .xcat{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--grbg);color:#3F3F46;white-space:nowrap}.xcat.VIP{background:#EDE9FE;color:#6D28D9}.xcat.General{background:var(--bbg);color:#1D4ED8}
 .xpri{font-size:11.5px;font-weight:700}.xpri.High{color:var(--r)}.xpri.Medium{color:var(--o)}.xpri.Low{color:#71717A}
 .xst{font-size:11.5px;font-weight:700;border:0;border-radius:99px;padding:4px 8px;cursor:pointer;appearance:none;-webkit-appearance:none;text-align:center;font-family:inherit}
-.xst.DONE{background:var(--gbg);color:#15803D}.xst.INPROGRESS{background:var(--obg);color:#B45309}.xst.NOTSTARTED{background:var(--rbg);color:#B91C1C}
+.xst.PLAN{background:#EEF0F4;color:#475569}.xst.DONE{background:var(--gbg);color:#15803D}.xst.INPROGRESS{background:var(--obg);color:#B45309}.xst.NOTSTARTED{background:var(--rbg);color:#B91C1C}
 .xas{font-size:12px;font-weight:600;white-space:nowrap}.xas small{display:block;font-weight:500;color:var(--muted)}
 .xtn{margin-top:6px;font-size:12px;background:#F0FDFA;border-left:3px solid #14B8A6;padding:5px 8px;border-radius:4px;color:#115E59;white-space:pre-line}
 .xdue{font-size:12px;white-space:nowrap}.xdue.late{color:var(--r);font-weight:700}
@@ -553,7 +553,7 @@ function taskEdit(t) {
 /* ===== Task overdue → Gentle Reminder dari SPV cat (otomatis untuk orangnya) ===== */
 const witaToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 function overdueOf(n) { if (!n) return []; const t0 = witaToday();
-  return [...TASKS.map(t => ({ ...t, src: 'spv' })), ...((BD.data && BD.data.tasks) || []).map(t => ({ ...t, src: 'team' }))].filter(t => t.assignee === n && t.due && t.due < t0 && t.status !== 'DONE')
+  return [...TASKS.map(t => ({ ...t, src: 'spv' })), ...((BD.data && BD.data.tasks) || []).map(t => ({ ...t, src: 'team' }))].filter(t => t.assignee === n && t.due && t.due < t0 && t.status !== 'DONE' && t.status !== 'PLAN')   // on Hold = paused, no whip
     .sort((a, b) => a.due.localeCompare(b.due)); }
 /* Grey British-shorthair cat (yellow bell collar) — walks along the reminder banner and cracks a whip */
 function greyCat(withWhip) { return `<svg class="gcat" viewBox="0 0 140 110" aria-hidden="true">
@@ -697,7 +697,7 @@ function render() {
         ${L.length ? xTable(L) : '<div class="xempty">No tasks yet.</div>'}</div>`; }).join('');
   renderBoard(); renderBell();
 }
-const STS = [['NOT STARTED', 'Not started'], ['IN PROGRESS', 'In progress'], ['DONE', 'Done']];
+const STS = [['NOT STARTED', 'Not started'], ['PLAN', 'Hold'], ['IN PROGRESS', 'In progress'], ['DONE', 'Done']];   // 'Hold' is stored as PLAN
 const stSel = (t, attr) => `<select class="xst ${String(t.status).replace(/\s/g, '')}" ${attr}="${esc(t.id)}" aria-label="Status">${STS.map(([s, l]) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 const dueH = t => t.due ? `<span class="xdue ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">${fmtD(t.due)}</span>` : '<span class="xdue" style="color:var(--muted)">—</span>';
 const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); return L.length ? `<div class="lks">${L.map(l => `<a class="lk" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" title="${esc(l.url)}">${LINKSVG}${esc(l.label || new URL(l.url).hostname)}</a>`).join('')}</div>` : ''; };
@@ -1596,7 +1596,7 @@ function frame(t) {
   ofFx(t);
   start(); }
 /* ---------- Grey office cat: walks to whoever has overdue tasks, cracks the whip, and shows the reminder details above their head ---------- */
-function odList(p) { if (!p || p.name === 'SPV') return []; if (p.tm === TEAM) return overdueOf(p.name); const t0 = witaToday(); return (p.tasks || []).filter(t => t.assignee === p.name && t.due && t.due < t0 && t.status !== 'DONE').sort((a, b) => a.due.localeCompare(b.due)); }
+function odList(p) { if (!p || p.name === 'SPV') return []; if (p.tm === TEAM) return overdueOf(p.name); const t0 = witaToday(); return (p.tasks || []).filter(t => t.assignee === p.name && t.due && t.due < t0 && t.status !== 'DONE' && t.status !== 'PLAN').sort((a, b) => a.due.localeCompare(b.due)); }
 const live0 = () => !OF.paused && !RM.matches;
 function catHunt(c) { const L = OF.L, T = OF.W.filter(w => !w.away && (w.state === 'seat' || !live0()) && odList(w.p).length); if (!T.length) return false;
   c.ti = ((c.ti || 0) + 1) % T.length; const w = T[c.ti], [hx, hy] = w.p.homeCell, from = [Math.floor(c.x), Math.floor(c.y)];

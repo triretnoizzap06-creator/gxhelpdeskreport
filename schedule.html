@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift Schedule — GX CS Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#F5F5F7;--card:#fff;--ink:#1D1D1F;--muted:#6E6E73;--line:#E5E5EA;--y:#F5C518;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top img{height:26px}.sp{flex:1}
+.clk{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;color:inherit;white-space:nowrap}
+.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.hero{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.hero .ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#FFC93C,#F5A70A);font-size:24px;flex:none}
+.hero h1{margin:0;font-size:24px;letter-spacing:-.01em}.hero p{margin:3px 0 0;color:var(--muted);font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 16px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.bar h2{margin:0;font-size:16px}.rng{font-size:13px;color:var(--muted);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:#fff;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;font-size:12.5px;width:100%}
+th,td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:700}th span{font-size:13px;color:var(--ink)}
+th.we span,th.we{color:#B91C1C}
+td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:#fff;z-index:1;padding-right:12px;min-width:92px}
+.today{background:#FFF8DB}td.who.today{background:#fff}
+.c{display:inline-block;min-width:30px;border-radius:6px;padding:2px 5px;font-weight:700;font-size:12px}.c.none{color:#C7C7CC}
+.m td,.m th{padding:4px 2px}.m .c{min-width:26px;font-size:11px;padding:2px 3px}
+.leg{font-size:11.5px;color:var(--muted);margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 14px}.leg i{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.grp b.t{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.row{display:flex;align-items:flex-start;gap:8px;margin:5px 0;font-size:13px}.row .c{flex:none}.row small{color:var(--muted)}
+.empty{color:var(--muted);font-size:13.5px;padding:14px 4px}
+.foot{font-size:12px;color:var(--muted);margin-top:4px}
+@media (max-width:640px){.clk{display:none}main{padding:16px}.hero h1{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="top"><a href="/"><img src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="clk" id="clk"></div><a class="btn" href="/shift-sync" title="SPV: bring the latest schedule in from CSO Workspace">↻ Sync</a><a class="btn" href="/">Home</a></header>
+<main>
+  <div class="hero"><div class="ic">📅</div><div><h1>Shift Schedule</h1><p>Helpdesk &amp; Account Manager · synced from CSO Workspace</p></div></div>
+
+  <section class="card"><div class="bar"><h2>On shift today</h2><span class="rng" id="todayL"></span></div><div class="now" id="now"></div></section>
+
+  <section class="card">
+    <div class="bar"><h2 id="ttl">This week</h2><span class="rng" id="rng"></span><span class="sp"></span>
+      <span class="seg"><button type="button" data-v="week" aria-pressed="true">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button></span>
+      <button class="btn" type="button" data-nav="-1" aria-label="Previous">‹</button><button class="btn" type="button" data-nav="0">Today</button><button class="btn" type="button" data-nav="1" aria-label="Next">›</button></div>
+    <div id="body"><div class="empty">Loading schedule…</div></div>
+    <div class="leg" id="leg"></div>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+<script>
+{
+  const $ = s => document.querySelector(s), TZ = 'Asia/Makassar';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+  const fmt = (d, o) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { ...o, timeZone: 'UTC' });
+  const addD = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  let S = null, view = 'week', off = 0;
+  try { S = JSON.parse(localStorage.getItem('gx-shift-cache') || 'null'); } catch (e) {}
+  try { if (sessionStorage.getItem('gx-shift-view') === 'month') view = 'month'; } catch (e) {}
+
+  const days = () => { const t = today();
+    if (view === 'week') { const mon = addD(t, -((new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7) + off * 7); return Array.from({ length: 7 }, (_, i) => addD(mon, i)); }
+    const b = new Date(t.slice(0, 7) + '-01T00:00:00Z'); b.setUTCMonth(b.getUTCMonth() + off); const y = b.getUTCFullYear(), m = b.getUTCMonth(), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m, i + 1)).toISOString().slice(0, 10)); };
+  const people = (team, D) => { const by = {}; D.forEach(d => { const m = S.months[d.slice(0, 7)]; ((m && m[team]) || []).forEach(p => { (by[p.name] = by[p.name] || { nick: p.nick, days: {} }).days[d] = (p.days || {})[d]; }); }); return Object.entries(by); };
+  const pill = (c, used) => { if (!c) return '<span class="c none">—</span>'; used && used.add(c); const x = (S.codes || {})[c] || {};
+    return `<span class="c" style="background:${esc(x.bg || '#EEE')};color:${esc(x.fg || '#111')}" title="${esc((x.label || c) + (x.time && x.time !== '—' ? ' · ' + x.time : ''))}">${esc(c)}</span>`; };
+  const TEAMS = [['HD', 'Helpdesk'], ['AM', 'Account Manager']];
+
+  function renderNow() { const t = today(); $('#todayL').textContent = fmt(t, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    if (!S || !S.months || !S.months[t.slice(0, 7)]) { $('#now').innerHTML = '<div class="empty">No schedule for this month yet.</div>'; return; }
+    const C = S.codes || {}, isOff = c => { const x = C[c] || {}; return !c || /off|libur|cuti|leave/i.test((x.type || '') + ' ' + (x.label || '')) || /^(OFF|L|C|CT)$/i.test(c); };
+    $('#now').innerHTML = TEAMS.map(([k, title]) => { const P = people(k, [t]);
+      const on = P.filter(([, p]) => !isOff(p.days[t])).sort((a, b) => String(a[1].days[t]).localeCompare(String(b[1].days[t]))), out = P.filter(([, p]) => isOff(p.days[t]));
+      return `<div class="grp"><b class="t">${title}</b>${on.length ? on.map(([n, p]) => { const x = C[p.days[t]] || {}; return `<div class="row">${pill(p.days[t])}<span><b>${esc(p.nick || n.split(' ')[0])}</b> <small>${esc([x.label, x.time && x.time !== '—' ? x.time : ''].filter(Boolean).join(' · '))}</small></span></div>`; }).join('') : '<div class="empty" style="padding:4px 0">Nobody on shift.</div>'}
+        ${out.length ? `<div class="row" style="margin-top:8px"><small>Off / leave: ${out.map(([n, p]) => esc(p.nick || n.split(' ')[0]) + (p.days[t] ? ' (' + esc(p.days[t]) + ')' : '')).join(', ')}</small></div>` : ''}</div>`; }).join(''); }
+
+  function render() {
+    document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
+    const D = days(), t0 = today();
+    $('#ttl').textContent = view === 'week' ? (off ? 'Week' : 'This week') : fmt(D[0], { month: 'long', year: 'numeric' });
+    $('#rng').textContent = view === 'week' ? fmt(D[0], { day: '2-digit', month: 'short' }) + ' – ' + fmt(D[6], { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    renderNow();
+    if (!S || !S.months || !Object.keys(S.months).length) { $('#body').innerHTML = '<div class="empty">No schedule synced yet. SPV: tap ↻ Sync to bring it in from CSO Workspace.</div>'; $('#leg').innerHTML = ''; return; }
+    const used = new Set(), C = S.codes || {};
+    $('#body').innerHTML = TEAMS.map(([k, title]) => { const P = people(k, D);
+      if (!P.length) return `<h3>${title}</h3><div class="empty">No schedule for this ${view}.</div>`;
+      return `<h3>${title}</h3><div class="wrap"><table class="${view === 'month' ? 'm' : ''}"><thead><tr><th class="who">Name</th>${D.map(d => { const wd = new Date(d + 'T00:00:00Z').getUTCDay(); return `<th class="${d === t0 ? 'today ' : ''}${wd === 0 || wd === 6 ? 'we' : ''}">${fmt(d, { weekday: view === 'week' ? 'short' : 'narrow' })}<br><span>${+d.slice(8)}</span></th>`; }).join('')}</tr></thead>
+        <tbody>${P.map(([n, p]) => `<tr><td class="who" title="${esc(n)}">${esc(p.nick || n.split(' ')[0])}</td>${D.map(d => `<td class="${d === t0 ? 'today' : ''}">${pill(p.days[d], used)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }).join('');
+    $('#leg').innerHTML = [...used].sort().map(c => { const x = C[c] || {}; return `<i>${pill(c)}${esc(x.label || '')}${x.time && x.time !== '—' ? ' ' + esc(x.time) : ''}</i>`; }).join('');
+    $('#foot').textContent = S.updatedAt ? 'Last synced ' + new Date(S.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ }) + ' WITA · months: ' + Object.keys(S.months).sort().join(', ') : '';
+  }
+  async function load() { try { const r = await fetch('/api/todo?shift=1', { cache: 'no-store' }); if (r.ok) { S = (await r.json()).shift; try { localStorage.setItem('gx-shift-cache', JSON.stringify(S)); } catch (e) {} } } catch (e) {} render(); }
+  document.addEventListener('click', e => { const v = e.target.closest('[data-v]'), n = e.target.closest('[data-nav]');
+    if (v) { view = v.dataset.v; off = 0; try { sessionStorage.setItem('gx-shift-view', view); } catch (er) {} render(); }
+    if (n) { off = n.dataset.nav === '0' ? 0 : off + +n.dataset.nav; render(); } });
+  const tick = () => { $('#clk').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '') + ' WITA'; };
+  tick(); setInterval(tick, 15000); render(); load(); setInterval(load, 10 * 60e3);
+}
+</script>
+</body>
+</html>

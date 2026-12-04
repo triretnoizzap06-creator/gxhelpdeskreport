@@ -23,6 +23,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .banner{border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:16px;line-height:1.5}.banner.w{background:var(--obg);color:#92400E}.banner.e{background:var(--rbg);color:#991B1B}.banner.i{background:var(--bbg);color:#1E3A8A}
 .hidden{display:none!important}
+.rx-top .grow,.rx-h .grow,.rx-f .grow{flex:1}
+.rx-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rx-yrs{display:inline-flex;gap:4px}.rx-yrs .btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.rx-yt{font-size:13px;font-weight:700;color:var(--muted)}.rx-yt b{color:var(--ink)}
+.rx-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-bottom:14px}
+.rx-m{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit}.rx-m b{display:block;font-size:13px}.rx-m span{display:block;font-size:12.5px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}.rx-m small{color:var(--muted);font-size:11px}
+.rx-m.empty0 span{color:#C7C7CC;font-weight:600}.rx-m[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.rx-m.fut{opacity:.55}
+.rx-ed{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.rx-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.rx-h h3{margin:0;font-size:17px}
+.rx-t{width:100%;border-collapse:collapse;font-size:13.5px}.rx-t th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 6px;border-bottom:1px solid var(--line)}
+.rx-t td{padding:4px 4px;border-bottom:1px solid #F2F2F4;vertical-align:middle}.rx-t input{width:100%;border:1px solid transparent;border-radius:8px;padding:7px 8px;font:inherit;background:transparent}.rx-t input:hover{border-color:var(--line)}.rx-t input:focus{border-color:var(--ink);outline:0;background:#fff}
+.rx-t .n{text-align:right;width:170px}.rx-t .n input{text-align:right;font-variant-numeric:tabular-nums}.rx-t .x{width:34px;text-align:center}.rx-t .x button{border:0;background:none;color:#A1A1AA;cursor:pointer;font-size:15px}
+.rx-t tfoot td{font-weight:800;font-size:15px;padding:10px 12px;border:0}.rx-t tfoot .n{text-align:right;font-variant-numeric:tabular-nums}
+.rx-paste{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:13px/1.45 ui-monospace,Menlo,monospace;margin-top:8px}
+.rx-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.rx-st{font-size:12px;color:var(--muted)}
+
 /* ---------- to-do ---------- */
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .bar select,.bar input{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;font-size:13px}
@@ -59,6 +73,9 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .empty{padding:22px 16px;color:var(--muted);font-size:13px}
 /* ---------- modal ---------- */
 .md{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.cpbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 10px;font-size:13px;font-weight:600}.cpbar select{border:1px solid #E5E5EA;border-radius:8px;padding:5px 8px;margin-left:6px}
+.cpl{max-height:52vh;overflow:auto;border:1px solid #E5E5EA;border-radius:12px;padding:6px 12px}.cpg{padding:6px 0;border-bottom:1px solid #F2F2F4}.cpg:last-child{border:0}
+.cph,.cpi{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;padding:4px 0;cursor:pointer}.cph small,.cpi small{color:#6E6E73;font-weight:500}.cpi{padding-left:22px}.cpi.dup{opacity:.5}.cpl+.cpi{padding-left:0}
 .mdb{width:100%;max-width:680px;background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.25)}
 .mdb h3{margin:0 0 14px;font-size:17px}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fg .full{grid-column:1/-1}
@@ -122,7 +139,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <header class="top">
   <a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a>
   <h1>Helpdesk Management</h1>
-  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="links" aria-pressed="false">Links</button></div>
+  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="react" aria-pressed="false">Recap Reactivation</button><button data-tab="links" aria-pressed="false">Links</button></div>
   <div class="sp"></div>
   <span id="saveState" style="font-size:12px;color:var(--muted)"></span>
   <a class="btn" href="/api/login?logout=1">Logout</a>
@@ -136,7 +153,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
     <div class="bar">
       <select id="month" aria-label="Month"></select>
       <button class="btn pri" id="addBtn">+ Task</button>
-      <button class="btn" id="copyBtn" title="Copy the routine tasks (Daily, Monthly & Pak Ferre) from the previous month (status reset). Weekly & one-time tasks are not copied.">Copy routine tasks from last month</button>
+      <button class="btn" id="copyBtn" title="Pick tasks from an earlier month and copy them into this month (status resets to Not started)">📋 Copy from last month</button>
       <button class="btn y hidden" id="importBtn">Import Monthly Tracker</button>
       <button class="btn hidden" id="inv25Btn" title="Create the team monthly task: update INV VIP in Reminder Bill 25 per assignee">+ Task INV VIP (25th)</button>
       <span class="grow"></span>
@@ -159,6 +176,14 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
       <div class="h1nav" id="h1nav"></div>
       <div id="h1page"></div>
     </div>
+  </section>
+
+  <!-- ================= RECAP REACTIVATION ================= -->
+  <section id="tab-react" class="hidden">
+    <div class="rx-top"><div class="h2t" style="margin:0">Recap Reactivation</div><span class="rx-yrs" id="rxYears"></span><span class="grow"></span><span id="rxYearTot" class="rx-yt"></span>
+      <button class="btn sm" data-rx-copy="y">🔗 Copy year link</button><a class="btn sm" id="rxOpenY" target="_blank" rel="noopener">Open viewer ↗</a></div>
+    <div class="rx-months" id="rxMonths"></div>
+    <div class="rx-ed" id="rxEd"></div>
   </section>
 
   <!-- ================= LINKS ================= -->
@@ -441,7 +466,7 @@ function fillMonths() {
   $('#importBtn').classList.toggle('hidden', !(ST.mode === 'online' && miss.length));
   $('#importBtn').textContent = 'Import Monthly Tracker (' + miss.map(m => ymLabel(m).replace(/ \d{4}$/, '').slice(0, 3)).join(', ') + ' 2026)';
   $('#inv25Btn').classList.toggle('hidden', !(ST.month >= '2026-11' && ST.mode !== 'error' && (inv25Missing().length || inv25Legacy().length)));
-  $('#copyBtn').classList.toggle('hidden', ST.tasks.length > 0);
+  $('#copyBtn').classList.toggle('hidden', !ST.months.some(m => m < ST.month));
 }
 const asKey = t => t.team ? (t.assignee ? `${t.team}:${t.assignee}` : `${t.team}:*`) : '';
 function asLabel(t) {
@@ -551,13 +576,35 @@ $('#secs').addEventListener('click', e => {
 $('#addBtn').onclick = () => taskModal({ month: ST.month, section: 'ONEOFF', category: 'General', title: '', links: [], priority: 'Medium', status: 'NOT STARTED', remarks: '', team: null, assignee: '', due: null, sort: ST.tasks.length });
 $('#month').onchange = e => { ST.month = e.target.value; try { sessionStorage.setItem('gx-spv-month', ST.month); } catch (er) {} loadMonth(); };
 ['#fAs', '#fSt'].forEach(s => $(s).onchange = renderTodo); $('#fQ').oninput = renderTodo;
-$('#copyBtn').onclick = async () => {
-  const from = ST.months.filter(m => m < ST.month).sort().pop() || ymPrev(ST.month);
-  if (!confirm(`Copy the routine tasks (Daily, Monthly & Pak Ferre) from ${ymLabel(from)} to ${ymLabel(ST.month)}? Status resets to NOT STARTED.\n\nWeekly & one-time tasks are not copied — add them per month as needed.`)) return;
+$('#copyBtn').onclick = () => copyModal(ST.months.filter(m => m < ST.month).sort().pop() || ymPrev(ST.month));
+async function copyModal(from) {
   if (ST.mode === 'preview') { toast('Preview mode — cannot copy'); return; }
-  const r = await api('', { method: 'POST', body: JSON.stringify({ copy: { from, to: ST.month } }) });
-  if (r.status === 200) { toast(`${r.j.copied} routine tasks copied ✓`); loadMonth(); } else banner('e', errText(r));
-};
+  const r = await api('?month=' + from); if (r.status !== 200) { banner('e', errText(r)); return; }
+  const src = (r.j.tasks || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0)), key = t => t.section + '|' + String(t.title).trim().toLowerCase();
+  const have = new Set(ST.tasks.map(key)), ROUT = ['DAILY', 'MONTHLY', 'FERRE'];
+  const el = document.createElement('div'); el.className = 'md';
+  const opts = ST.months.filter(m => m < ST.month).sort().reverse().map(m => `<option value="${m}" ${m === from ? 'selected' : ''}>${ymLabel(m)}</option>`).join('');
+  const groups = SECTIONS.map(([k, name]) => { const L = src.filter(t => (t.section || 'ONEOFF') === k); if (!L.length) return '';
+    return `<div class="cpg"><label class="cph"><input type="checkbox" data-all="${k}"> <b>${esc(name)}</b> <small>${L.length}</small>${ROUT.includes(k) ? ' <span class="rtag">Routine</span>' : ''}</label>
+      ${L.map(t => { const dup = have.has(key(t)); return `<label class="cpi${dup ? ' dup' : ''}"><input type="checkbox" data-sec="${k}" value="${esc(t.id)}" ${dup ? 'disabled' : ROUT.includes(k) ? 'checked' : ''}> <span>${esc(t.title)}${t.team ? ` <small>· ${esc(TEAMNAME[t.team] || t.team)}${t.assignee && t.assignee !== '*' ? ' — ' + esc(nickOf(t.assignee)) : ''}</small>` : ''}${dup ? ' <small>· already in this month</small>' : ''}</span></label>`; }).join('')}</div>`; }).join('');
+  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>📋 Copy tasks to ${ymLabel(ST.month)}</h3>
+    <div class="cpbar"><label>From <select id="cpFrom">${opts}</select></label><span class="sp" style="flex:1"></span><button type="button" class="btn sm" data-q="rout">Routine only</button><button type="button" class="btn sm" data-q="all">All</button><button type="button" class="btn sm" data-q="none">None</button></div>
+    <div class="cpl">${groups || '<p style="color:#6E6E73">No tasks in that month.</p>'}</div>
+    <label class="cpi" style="margin-top:10px"><input type="checkbox" id="cpClr"> <span>Clear remarks (start the notes fresh)</span></label>
+    <p style="font-size:12.5px;color:#6E6E73;margin:8px 0 0">Status resets to <b>Not started</b>; due dates move to the same day in ${ymLabel(ST.month)}. Tasks already in this month are skipped.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn y" id="cpGo"></button></div></div>`;
+  document.body.appendChild(el);
+  const boxes = () => [...el.querySelectorAll('input[data-sec]:not(:disabled)')];
+  const sync = () => { const n = boxes().filter(b => b.checked).length; el.querySelector('#cpGo').textContent = `Copy ${n} task${n === 1 ? '' : 's'}`; el.querySelector('#cpGo').disabled = !n;
+    el.querySelectorAll('[data-all]').forEach(a => { const B = boxes().filter(b => b.dataset.sec === a.dataset.all); a.checked = B.length > 0 && B.every(b => b.checked); a.indeterminate = B.some(b => b.checked) && !a.checked; a.disabled = !B.length; }); };
+  el.addEventListener('change', e => { if (e.target.dataset.all) boxes().filter(b => b.dataset.sec === e.target.dataset.all).forEach(b => b.checked = e.target.checked); if (e.target.id === 'cpFrom') { el.remove(); copyModal(e.target.value); return; } sync(); });
+  el.addEventListener('click', async e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
+    const q = e.target.closest('[data-q]'); if (q) { boxes().forEach(b => b.checked = q.dataset.q === 'all' || (q.dataset.q === 'rout' && ROUT.includes(b.dataset.sec))); sync(); }
+    if (e.target.id === 'cpGo') { const ids = boxes().filter(b => b.checked).map(b => b.value); e.target.disabled = true; e.target.textContent = 'Copying…';
+      const w = await api('', { method: 'POST', body: JSON.stringify({ copy: { from: el.querySelector('#cpFrom').value, to: ST.month, ids, clearRemarks: el.querySelector('#cpClr').checked } }) });
+      if (w.status === 200) { el.remove(); toast(`${w.j.copied} task${w.j.copied === 1 ? '' : 's'} copied ✓${w.j.skipped ? ' · ' + w.j.skipped + ' skipped' : ''}`); loadMonth(); } else { banner('e', errText(w)); sync(); } } });
+  sync();
+}
 $('#importBtn').onclick = async () => {
   const miss = Object.keys(SEEDS).filter(m => !ST.months.includes(m)); if (!miss.length) return;
   const n = miss.reduce((a, m) => a + SEEDS[m].length, 0);
@@ -753,10 +800,77 @@ $('#tab-h1').addEventListener('click', async e => {
   if (e.target.closest('[data-mr-h1edit]')) { MR.h1edit = !MR.h1edit; return openReport('h1-2026'); }
 });
 
+/* ======================= RECAP REACTIVATION =======================
+   Per year one doc "react-YYYY" { year, months: { '05': { rows:[{acc,desc,total}] } } }.
+   SPV fills each month here; /reactivation?y=YYYY(&m=MM) is the read-only viewer (no login). */
+const RX = { year: 0, mon: '', doc: {}, rev: {}, dirty: false };
+const RX_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], RX_MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const rp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+const rxNum = v => { const s = String(v == null ? '' : v).replace(/rp\.?/i, '').trim(); if (!s) return 0; const neg = /^-/.test(s); const d = s.replace(/[.,](\d{1,2})$/, '').replace(/\D/g, ''); return (neg ? -1 : 1) * (+d || 0); };
+const rxUrl = (y, m) => new URL('/reactivation?y=' + y + (m ? '&m=' + m : ''), location.href).href;
+const rxNowY = () => new Date(Date.now() + 8 * 36e5).getUTCFullYear(), rxNowM = () => String(new Date(Date.now() + 8 * 36e5).getUTCMonth() + 1).padStart(2, '0');
+async function rxLoad(y) {
+  if (RX.doc[y]) return RX.doc[y];
+  if (ST.mode === 'preview') { try { RX.doc[y] = JSON.parse(localStorage.getItem('gx-preview-react-' + y) || 'null'); } catch (e) {} }
+  else { const g = await api('?doc=react-' + y); if (g.status === 200) { RX.doc[y] = g.j.data; RX.rev[y] = g.j.revision; } else RX.rev[y] = null; }
+  RX.doc[y] = RX.doc[y] && RX.doc[y].months ? RX.doc[y] : { year: y, months: {} }; return RX.doc[y];
+}
+async function rxSave(y) {
+  const D = RX.doc[y]; D.year = y; D.updatedAt = new Date().toISOString();
+  const real = r => String(r.acc || '').trim() || String(r.desc || '').trim() || +r.total;
+  Object.keys(D.months).forEach(k => { const M = D.months[k]; if (k !== RX.mon || !RX.dirty) M.rows = (M.rows || []).filter(real); if (!M.rows.length && k !== RX.mon) delete D.months[k]; });
+  const send = { ...D, months: Object.fromEntries(Object.entries(D.months).map(([k, M]) => [k, { rows: M.rows.filter(real) }]).filter(([, M]) => M.rows.length)) };
+  if (ST.mode === 'preview') { try { localStorage.setItem('gx-preview-react-' + y, JSON.stringify(send)); } catch (e) {} return true; }
+  for (let i = 0; i < 2; i++) {
+    const r = await api('', { method: 'POST', body: JSON.stringify({ doc: 'react-' + y, data: send, revision: RX.rev[y] ?? null }) });
+    if (r.status === 200) { RX.rev[y] = r.j.revision; return true; }
+    if (r.status === 409) { const g = await api('?doc=react-' + y); if (g.status === 200) { const srv = g.j.data || { months: {} }; srv.months = { ...(srv.months || {}), [RX.mon]: D.months[RX.mon] }; RX.doc[y] = srv; RX.rev[y] = g.j.revision; continue; } }
+    banner('e', errText(r)); return false; }
+  return false;
+}
+const rxTot = m => ((m && m.rows) || []).reduce((a, r) => a + (+r.total || 0), 0);
+function rxRender() {
+  const y = RX.year, D = RX.doc[y] || { months: {} }, ny = rxNowY(), years = []; for (let k = 2026; k <= Math.max(ny + 1, 2027); k++) years.push(k);
+  $('#rxYears').innerHTML = years.map(k => `<button class="btn sm" data-rx-y="${k}" aria-pressed="${k === y}">${k}</button>`).join('');
+  const yt = Object.values(D.months).reduce((a, m) => a + rxTot(m), 0);
+  $('#rxYearTot').innerHTML = yt ? `Total ${y}: <b>${rp(yt)}</b>` : ''; $('#rxOpenY').href = '/reactivation?y=' + y;
+  $('#rxMonths').innerHTML = RX_MON.map((n, i) => { const k = String(i + 1).padStart(2, '0'), m = D.months[k], t = rxTot(m), fut = y > ny || (y === ny && k > rxNowM());
+    return `<button class="rx-m${t ? '' : ' empty0'}${fut ? ' fut' : ''}" data-rx-m="${k}" aria-pressed="${k === RX.mon}"><b>${n} ${y}</b><span>${t ? rp(t) : '—'}</span><small>${m && m.rows && m.rows.length ? m.rows.length + ' account' + (m.rows.length > 1 ? 's' : '') : 'Not filled'}</small></button>`; }).join('');
+  const k = RX.mon, M = D.months[k] = D.months[k] || { rows: [] }; if (!M.rows.length) M.rows.push({ acc: '', desc: '', total: 0 });
+  const mi = +k - 1;
+  $('#rxEd').innerHTML = `<div class="rx-h"><h3>${RX_MONL[mi]} ${y}</h3><span class="grow"></span><button class="btn sm" data-rx-copy="m">🔗 Copy month link</button><a class="btn sm" href="/reactivation?y=${y}&m=${k}" target="_blank" rel="noopener">Open viewer ↗</a></div>
+    <table class="rx-t"><thead><tr><th style="width:34px">No.</th><th>Account / Partner</th><th>Description</th><th class="n">Total (Rp)</th><th class="x"></th></tr></thead>
+    <tbody>${M.rows.map((r, i) => `<tr data-i="${i}"><td style="color:var(--muted);font-size:12px;text-align:center">${i + 1}</td><td><input data-f="acc" value="${esc(r.acc)}" placeholder="e.g. Maxindo"></td><td><input data-f="desc" value="${esc(r.desc)}" placeholder="e.g. Batch 1"></td><td class="n"><input data-f="total" inputmode="numeric" value="${r.total ? Math.round(r.total).toLocaleString('id-ID') : ''}" placeholder="0"></td><td class="x"><button type="button" data-rx-del="${i}" aria-label="Remove row">✕</button></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td></td><td colspan="2">Grand Total</td><td class="n" id="rxGT">${rp(rxTot(M))}</td><td></td></tr></tfoot></table>
+    <div class="rx-f"><button class="btn sm" type="button" data-rx-add>+ Row</button><button class="btn sm" type="button" data-rx-paste>📋 Paste from sheet</button><span class="grow"></span><span class="rx-st" id="rxSt">${RX.dirty ? 'Unsaved changes' : (D.updatedAt ? 'Saved · ' + new Date(D.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')}</span><button class="btn y" type="button" data-rx-save>Save &amp; update viewer</button></div>
+    <div id="rxPasteBox" class="hidden"><textarea class="rx-paste" id="rxPasteTx" placeholder="Copy the rows from Google Sheets / Excel and paste here.&#10;Columns: Account ⇥ Description ⇥ Total   (or Account ⇥ Total)"></textarea><div class="rx-f" style="margin-top:6px"><button class="btn sm" type="button" data-rx-pastego="add">Add rows</button><button class="btn sm" type="button" data-rx-pastego="replace">Replace all rows</button></div></div>`;
+}
+async function rxOpen(y, k) { if (RX.dirty && !confirm('Discard unsaved changes for ' + RX_MONL[+RX.mon - 1] + '?')) return; RX.dirty = false;
+  RX.year = y; RX.mon = k || RX.mon || rxNowM(); $('#rxEd').innerHTML = '<div class="empty">Loading…</div>'; await rxLoad(y); rxRender(); }
+$('#tab-react').addEventListener('input', e => { const inp = e.target.closest('input[data-f]'); if (!inp) return; const i = +inp.closest('tr').dataset.i, R = RX.doc[RX.year].months[RX.mon].rows[i];
+  R[inp.dataset.f] = inp.dataset.f === 'total' ? rxNum(inp.value) : inp.value; RX.dirty = true; $('#rxGT').textContent = rp(rxTot(RX.doc[RX.year].months[RX.mon])); $('#rxSt').textContent = 'Unsaved changes'; });
+$('#tab-react').addEventListener('focusout', e => { const inp = e.target.closest('input[data-f="total"]'); if (inp) { const v = rxNum(inp.value); inp.value = v ? v.toLocaleString('id-ID') : ''; } });
+$('#tab-react').addEventListener('click', async e => {
+  const yb = e.target.closest('[data-rx-y]'); if (yb) return rxOpen(+yb.dataset.rxY, RX.mon);
+  const mb = e.target.closest('[data-rx-m]'); if (mb) return rxOpen(RX.year, mb.dataset.rxM);
+  const M = RX.doc[RX.year] && RX.doc[RX.year].months[RX.mon];
+  if (e.target.closest('[data-rx-add]')) { M.rows.push({ acc: '', desc: '', total: 0 }); RX.dirty = true; rxRender(); const L = $$('#rxEd tbody input[data-f="acc"]'); L[L.length - 1].focus(); return; }
+  const d = e.target.closest('[data-rx-del]'); if (d) { M.rows.splice(+d.dataset.rxDel, 1); RX.dirty = true; rxRender(); return; }
+  if (e.target.closest('[data-rx-paste]')) { $('#rxPasteBox').classList.toggle('hidden'); $('#rxPasteTx').focus(); return; }
+  const pg = e.target.closest('[data-rx-pastego]'); if (pg) {
+    const rows = $('#rxPasteTx').value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(c => c.some(Boolean))
+      .filter(c => !/^(account|grand total|total)$/i.test(c[0])).map(c => c.length >= 3 ? { acc: c[0], desc: c.slice(1, -1).join(' '), total: rxNum(c[c.length - 1]) } : { acc: c[0], desc: '', total: rxNum(c[1]) });
+    if (!rows.length) return toast('Nothing to paste'); M.rows = (pg.dataset.rxPastego === 'replace' ? [] : M.rows.filter(r => r.acc || r.desc || r.total)).concat(rows); RX.dirty = true; rxRender(); toast(rows.length + ' rows added — check, then Save'); return; }
+  if (e.target.closest('[data-rx-save]')) { M.rows = M.rows.filter(r => String(r.acc).trim() || String(r.desc).trim() || r.total).map(r => ({ acc: String(r.acc).trim().slice(0, 80), desc: String(r.desc).trim().slice(0, 120), total: +r.total || 0 }));
+    if (!M.rows.length) delete RX.doc[RX.year].months[RX.mon];
+    const ok = await rxSave(RX.year); if (ok) { RX.dirty = false; toast('Saved ✓ — viewer link updated'); } rxRender(); return; }
+  const c = e.target.closest('[data-rx-copy]'); if (c) { const u = c.dataset.rxCopy === 'm' ? rxUrl(RX.year, RX.mon) : rxUrl(RX.year); try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓'); } catch (er) { prompt('Copy viewer link:', u); } }
+});
+
 /* ======================= LINKS ======================= */
 const QL = {
   tools: [['📊', 'Helpdesk Report', 'Aftersales', '/helpdesk-report'], ['⭐', 'Helpdesk Performance Report', 'Best Employee', '/helpdesk-performance'], ['👥', 'Helpdesk Employee Directory', 'Helpdesk', '/helpdesk-directory']],
-  team: [['📈', 'Management Report', 'Link viewer H2 2026 (tanpa login)', '/management-report?r=h2-2026'], ['🎧', 'Dashboard Helpdesk', 'To-Do List Helpdesk Customer Support', '/dashboard-helpdesk'], ['💼', 'Dashboard Account Manager', 'To-Do List Account Manager VIP', '/dashboard-am'], ['📚', 'Knowledge Base', 'Helpdesk & Account Manager', '/knowledge-base'], ['🏠', 'Dashboard utama', 'All Report CS', '/']],
+  team: [['📈', 'Management Report', 'Link viewer H2 2026 (tanpa login)', '/management-report?r=h2-2026'], ['💰', 'Recap Reactivation', 'Link viewer per year / month (tanpa login)', '/reactivation?y=' + rxNowY()], ['🎧', 'Dashboard Helpdesk', 'To-Do List Helpdesk Customer Support', '/dashboard-helpdesk'], ['💼', 'Dashboard Account Manager', 'To-Do List Account Manager VIP', '/dashboard-am'], ['📚', 'Knowledge Base', 'Helpdesk & Account Manager', '/knowledge-base'], ['🏠', 'Dashboard utama', 'All Report CS', '/']],
   src: [['📗', 'Monthly Tracker - Putri.xlsx', 'Google Drive', 'https://docs.google.com/spreadsheets/d/1RcMydkdifDAad3iEy9eD-gv37rN-4VId/edit?gid=1379858779#gid=1379858779'],
     ['🗂', 'CSO Workspace', 'Detail observation', 'https://cso-workspace.vercel.app']],
 };
@@ -765,10 +879,10 @@ $('#qlTools').innerHTML = QL.tools.map(qlc).join(''); $('#qlTeam').innerHTML = Q
 
 /* ======================= tabs ======================= */
 let HT_SYNC = false;
-function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); }
+function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'react', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); }
 $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
-const HT = { '#todo': 'todo', '#h1': 'h1', '#links': 'links' };
-if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'links') showTab(k); } catch (e) {} }
+const HT = { '#todo': 'todo', '#h1': 'h1', '#react': 'react', '#links': 'links' };
+if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'react' || k === 'links') showTab(k); } catch (e) {} }
 addEventListener('hashchange', () => { if (HT[location.hash]) showTab(HT[location.hash]); });
 HT_SYNC = true;
 /* anggota tim yang di-custom di Dashboard Helpdesk/AM (👥 Team) dipakai juga untuk assign task di sini */
@@ -819,7 +933,7 @@ $('#inbox').addEventListener('click', e => {
 $('#inbox').addEventListener('change', e => { if (e.target.id === 'iDone') { INB.showDone = e.target.checked; renderInbox(); } });
 loadInbox(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]')) loadInbox(); }, 90000);
 </script>
-<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap';</script><script src="rte.js"></script>
+<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap,#tab-react';</script><script src="rte.js"></script>
 <script src="season.js"></script>
 </body>
 </html>

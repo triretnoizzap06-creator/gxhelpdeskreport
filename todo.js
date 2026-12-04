@@ -33,7 +33,7 @@ const RECURRING = ['DAILY', 'MONTHLY', 'FERRE'];   // Weekly is not routine — 
 const TEAMS = ['HD', 'AM'];
 const PUBLIC_DOCS = ['knowledge-base', 'team-tools'];
 /* Snapshot Management Report (mr-h2-2026, mr-h1-2026, …) dibaca lewat link viewer tanpa login */
-const isPublicDoc = k => PUBLIC_DOCS.includes(k) || (typeof k === 'string' && /^mr-[a-z0-9-]{3,30}$/.test(k));
+const isPublicDoc = k => PUBLIC_DOCS.includes(k) || (typeof k === 'string' && (/^mr-[a-z0-9-]{3,30}$/.test(k) || /^react-\d{4}$/.test(k)));   // react-YYYY = Recap Reactivation viewer
 /* due date ikut bergeser 1 bulan saat task rutin disalin (tgl 31 → akhir bulan) */
 const shiftDue = (d, to) => {
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
@@ -291,10 +291,9 @@ export default async function handler(req, res) {
       if (!months.length) return json(res, { error: 'no-data', detail: 'Tidak ada data jadwal.' }, 400);
       const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 80), nick: str(p && p.nick, 30), days }; };
       const codes = {}; Object.entries(b.codes || {}).slice(0, 80).forEach(([k, v]) => { codes[str(k, 8)] = { label: str(v && v.label, 40), time: str(v && v.time, 20), type: str(v && v.type, 10), bg: /^#[0-9a-f]{3,8}$/i.test(v && v.bg) ? v.bg : '', fg: /^#[0-9a-f]{3,8}$/i.test(v && v.fg) ? v.fg : '' }; });
-      await saveDoc(KEY, d => { d.months = d.months || {};
+      await saveDoc(KEY, d => { d.months = {};   // keep only the active month(s) just synced
         months.forEach(m => { d.months[m.month] = { HD: (m.teams && Array.isArray(m.teams.HD) ? m.teams.HD : []).slice(0, 40).map(person), AM: (m.teams && Array.isArray(m.teams.AM) ? m.teams.AM : []).slice(0, 40).map(person), syncedAt: now }; });
-        Object.keys(d.months).sort().slice(0, -4).forEach(k => delete d.months[k]);   // keep the last 4 months
-        d.codes = { ...(d.codes || {}), ...codes }; d.updatedAt = now; });
+        d.codes = codes; d.updatedAt = now; });
       return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
     }
     if (q.get('vip') != null) {
@@ -386,8 +385,10 @@ export default async function handler(req, res) {
         if (!okMonth(from) || !okMonth(to) || from === to) return json(res, { error: 'bad-month' }, 400);
         /* bulan tujuan boleh sudah berisi task (mis. task bulanan yang dibuat duluan) — task dengan section + judul sama tidak disalin dua kali */
         const exist = must(await db().from('gx_tasks').select('section,title').eq('month', to)) || [], has = new Set(exist.map(t => t.section + '|' + String(t.title).trim().toLowerCase()));
-        const src = must(await db().from('gx_tasks').select('*').eq('month', from).in('section', RECURRING));
-        const rows = (src || []).filter(t => !has.has(t.section + '|' + String(t.title).trim().toLowerCase())).map(t => ({ ...clean({ ...t, month: to, status: 'NOT STARTED', due: shiftDue(t.due, to) }), team_note: '', team_by: '' }));
+        /* ids = tasks picked in the "Copy from last month" dialog (any section); without ids only the routine sections are copied */
+        const ids = Array.isArray(b.copy.ids) ? b.copy.ids.map(String).filter(Boolean).slice(0, 300) : null;
+        const src = ids ? (ids.length ? must(await db().from('gx_tasks').select('*').eq('month', from).in('id', ids)) : []) : must(await db().from('gx_tasks').select('*').eq('month', from).in('section', RECURRING));
+        const rows = (src || []).filter(t => !has.has(t.section + '|' + String(t.title).trim().toLowerCase())).map(t => ({ ...clean({ ...t, month: to, status: 'NOT STARTED', due: shiftDue(t.due, to), remarks: b.copy.clearRemarks ? '' : t.remarks }), team_note: '', team_by: '' }));
         if (rows.length) must(await db().from('gx_tasks').insert(rows));
         return json(res, { ok: true, copied: rows.length, skipped: (src || []).length - rows.length });
       }

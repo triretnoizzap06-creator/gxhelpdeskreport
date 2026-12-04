@@ -22,7 +22,7 @@ code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
 <body>
 <main>
   <h1>📅 Shift Sync</h1>
-  <p class="sub">Brings the Helpdesk &amp; Account Manager shift schedule from CSO Workspace into the team dashboards. No password or token is stored — it runs in your own logged-in browser.</p>
+  <p class="sub">Brings the active month's Helpdesk &amp; Account Manager shift schedule from CSO Workspace into the team dashboards. No password or token is stored — it runs in your own logged-in browser.</p>
 
   <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="last"></div><div id="res"></div></div>
 
@@ -36,7 +36,7 @@ code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
     <ol>
       <li>Keep this dashboard logged in as SPV.</li>
       <li>Open <a class="btn" href="https://cso-workspace.dps.globalxtreme.net/?tab=publik" target="_blank" rel="noopener">CSO Workspace ↗</a> (logged in).</li>
-      <li>Click the <b>GX Shift Sync</b> bookmark on that page. This tab opens and saves the schedule for this month and next month automatically.</li>
+      <li>Click the <b>GX Shift Sync</b> bookmark on that page. This tab opens and saves the schedule of the active month automatically.</li>
     </ol></div>
 </main>
 <script>
@@ -50,7 +50,7 @@ const tok=JSON.parse(localStorage.getItem('sb-cso-workspace-auth-token')||'null'
 const src=[...document.scripts].map(s=>s.src).concat([...document.querySelectorAll('link[rel=modulepreload]')].map(l=>l.href)).filter(Boolean);let key='';
 for(const u of src){const t=await(await fetch(u)).text();const m=t.match(/["'\`](eyJ[\\w-]{10,}\\.[\\w-]{10,}\\.[\\w-]{10,})["'\`]/);if(m){key=m[1];break;}}
 const H={apikey:key,Authorization:'Bearer '+tok.access_token};const g=async q=>{const r=await fetch('/supabase/rest/v1/'+q,{headers:H});if(!r.ok)throw new Error('read failed ('+r.status+')');return r.json();};
-const now=new Date(Date.now()+8*36e5),months=[0,1].map(k=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+k,1)).toISOString().slice(0,7));
+const now=new Date(Date.now()+8*36e5),months=[0].map(k=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+k,1)).toISOString().slice(0,7));
 const ag=await g('agents?select=id,name,nickname,sub_division,active&sub_division=in.(helpdesk,account_manager)&active=eq.true&order=name.asc');
 const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg');const out=[];
 for(const m of months){const[y,mm]=m.split('-').map(Number),last=new Date(Date.UTC(y,mm,0)).getUTCDate();
@@ -73,7 +73,7 @@ addEventListener('message',e=>{if(e.origin==='${ME}'&&e.data==='gx-shift-ok')cle
     const d = e.data; st.textContent = 'Saving…';
     const r = await fetch('/api/todo?shift=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ months: d.months, codes: d.codes }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { st.innerHTML = '<span class="ok">✓ Schedule synced</span> — the Helpdesk & AM dashboards show it now.';
+    if (r.ok) { st.innerHTML = '<span class="ok">✓ Schedule synced</span> — the <a href="/schedule">Shift Schedule</a> page shows it now.';
       res.innerHTML = `<table><tr><th>Month</th><th>Helpdesk</th><th>Account Manager</th></tr>${d.months.map(m => `<tr><td>${esc(m.month)}</td><td>${m.teams.HD.length} people</td><td>${m.teams.AM.length} people</td></tr>`).join('')}</table>`; showLast(); }
     else st.innerHTML = r.status === 401 ? '<span class="bad">Log in as SPV on this dashboard first, then click the bookmark again.</span>' : `<span class="bad">Could not save (${esc(j.detail || j.error || r.status)}).</span>`;
     busy = false;

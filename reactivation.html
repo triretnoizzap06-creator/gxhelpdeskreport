@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recap Reactivation · GX CS</title>
+<link rel="icon" href="mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F5F7;--card:#FFFFFF;--ink:#1D1D1F;--muted:#6E6E73;--line:#E5E5EA;--soft:#F4F4F5;--y:#F5C518;--y2:#F5A70A;--ych:#FFF6D1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0B0D;--card:#161618;--ink:#F5F5F7;--muted:#98989D;--line:#2C2C2E;--soft:#1F1F22;--ych:#2B2410;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B0B0D;--card:#161618;--ink:#F5F5F7;--muted:#98989D;--line:#2C2C2E;--soft:#1F1F22;--ych:#2B2410;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1040px;margin:0 auto;padding:22px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}.top img{height:22px}.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:600 13px/1 inherit;cursor:pointer;text-decoration:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}.chips a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;text-decoration:none}.chips a[aria-current="page"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 30px 26px;margin-bottom:16px}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,24,.35),transparent 70%)}
+.kick{font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hero h1{font-family:Montserrat,Inter,sans-serif;font-weight:900;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:8px 0 0;letter-spacing:-.01em}
+.hero h1 mark{background:var(--y);color:#111;padding:0 8px;border-radius:6px}
+.big{margin-top:22px;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;position:relative;z-index:1}
+.big b{font-family:Montserrat,Inter,sans-serif;font-weight:900;font-size:clamp(30px,6vw,52px);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.big span{color:var(--muted);font-size:13.5px;font-weight:600;padding-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-bottom:16px}
+.card h2{margin:0 0 14px;font-size:15px;font-weight:800}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;height:200px;padding-top:24px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;text-decoration:none;color:inherit;position:relative}
+.bar i{display:block;width:100%;max-width:46px;border-radius:8px 8px 3px 3px;background:var(--y);min-height:3px;transition:filter .15s}.bar:hover i{filter:brightness(.92)}.bar.z i{background:var(--line)}
+.bar em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);position:absolute;white-space:nowrap;transform:translateY(-18px)}
+.bar small{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:6px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.mc{display:block;border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:inherit;background:var(--card)}.mc:hover{border-color:var(--ink)}
+.mc .kick{font-size:10.5px}.mc b{display:block;font-size:20px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}.mc small{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;padding:10px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.no{width:44px;color:var(--muted);font-size:12.5px;font-weight:700}
+td.acc b{display:block;font-weight:700}td.acc small{color:var(--muted);font-size:12.5px}
+.share{height:5px;border-radius:9px;background:var(--soft);margin-top:7px;max-width:260px;overflow:hidden}.share i{display:block;height:100%;background:var(--y)}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.n{font-weight:700}
+tfoot td{border:0;padding-top:16px;font-weight:900;font-size:17px}tfoot td.n{font-size:19px}
+tfoot tr td{background:var(--ych)}tfoot tr td:first-child{border-radius:12px 0 0 12px}tfoot tr td:last-child{border-radius:0 12px 12px 0}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;color:var(--muted);font-size:14px}
+.foot{color:var(--muted);font-size:12px;margin-top:18px;text-align:center}
+@media (max-width:640px){.hero{padding:22px 18px}.card{padding:16px 14px}.bars{gap:4px;height:160px}.bar em{display:none}td,th{padding:10px 6px}table{font-size:13.5px}.share{max-width:none}}
+@media print{body{background:#fff}.top .btn,.chips{display:none}.card,.hero{break-inside:avoid;border-color:#ddd}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><img src="wordmark.png" alt="GlobalXtreme" id="wm"><span class="sp"></span><button class="btn" type="button" onclick="print()">⬇ Save as PDF</button></div>
+  <nav class="chips" id="chips"></nav>
+  <div id="out"><div class="msg">Loading…</div></div>
+  <p class="foot" id="foot"></p>
+</main>
+<script>
+/* Recap Reactivation viewer (no login) — reads doc "react-YYYY" that the SPV fills in Helpdesk Management. */
+(function () {
+  try { if (matchMedia('(prefers-color-scheme: dark)').matches) document.getElementById('wm').src = 'wordmark-white.png'; } catch (e) {}
+  const p = new URLSearchParams(location.search), now = new Date(Date.now() + 8 * 36e5);
+  const y = /^\d{4}$/.test(p.get('y') || '') ? +p.get('y') : now.getUTCFullYear(), m = /^(0[1-9]|1[0-2])$/.test(p.get('m') || '') ? p.get('m') : '';
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rp = n => 'Rp ' + Math.round(+n || 0).toLocaleString('id-ID');
+  const short = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' M' : n >= 1e6 ? Math.round(n / 1e6) + ' jt' : n >= 1e3 ? Math.round(n / 1e3) + ' rb' : String(n);
+  const out = document.getElementById('out'), chips = document.getElementById('chips');
+  const tot = M => ((M && M.rows) || []).reduce((a, r) => a + (+r.total || 0), 0);
+  const link = k => '?y=' + y + (k ? '&m=' + k : '');
+  function show(D) {
+    const months = D.months || {}; Object.values(months).forEach(M => { M.rows = (M.rows || []).filter(r => String(r.acc || '').trim() || +r.total); }); const keys = Object.keys(months).filter(k => months[k].rows.length).sort();
+    chips.innerHTML = `<a href="${link('')}" ${m ? '' : 'aria-current="page"'}>${y} overview</a>` + keys.map(k => `<a href="${link(k)}" ${k === m ? 'aria-current="page"' : ''}>${MON[+k - 1].slice(0, 3)}</a>`).join('');
+    if (D.updatedAt) document.getElementById('foot').textContent = 'Updated ' + new Date(D.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) + ' WITA · Customer Service Division';
+    if (m) {
+      const M = months[m], t = tot(M); document.title = 'Recap Reactivation ' + MON[+m - 1] + ' ' + y + ' · GX CS';
+      if (!M || !(M.rows || []).length) { out.innerHTML = `<div class="msg">No reactivation recap for ${MON[+m - 1]} ${y} yet.</div>`; return; }
+      const max = Math.max(...M.rows.map(r => +r.total || 0), 1);
+      out.innerHTML = `<section class="hero"><div class="kick">Achievement Reactivation · Periode</div><h1>${MON[+m - 1]} <mark>${y}</mark></h1>
+        <div class="big"><b>${rp(t)}</b><span>${M.rows.length} account${M.rows.length > 1 ? 's' : ''} reactivated</span></div></section>
+        <section class="card"><h2>Reactivation recap</h2><div style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Account</th><th class="n">Total</th></tr></thead>
+        <tbody>${M.rows.map((r, i) => `<tr><td class="no">${i + 1}</td><td class="acc"><b>${esc(r.acc || '—')}</b>${r.desc ? `<small>${esc(r.desc)}</small>` : ''}<div class="share"><i style="width:${Math.max(2, (+r.total || 0) / max * 100)}%"></i></div></td><td class="n">${rp(r.total)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td></td><td>Grand Total</td><td class="n">${rp(t)}</td></tr></tfoot></table></div></section>`;
+      return;
+    }
+    document.title = 'Recap Reactivation ' + y + ' · GX CS';
+    const T = keys.reduce((a, k) => a + tot(months[k]), 0), all = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')), max = Math.max(...all.map(k => tot(months[k])), 1);
+    if (!keys.length) { out.innerHTML = `<div class="msg">No reactivation recap for ${y} yet.</div>`; return; }
+    const best = keys.reduce((a, k) => tot(months[k]) > tot(months[a]) ? k : a, keys[0]);
+    out.innerHTML = `<section class="hero"><div class="kick">Report summary · ${y}</div><h1>Achievement <mark>Reactivation</mark></h1>
+      <div class="big"><b>${rp(T)}</b><span>${keys.length} month${keys.length > 1 ? 's' : ''} · best month ${MON[+best - 1]} (${rp(tot(months[best]))})</span></div></section>
+      <section class="card"><h2>Per month</h2><div class="bars">${all.map(k => { const t = tot(months[k]); return `<a class="bar${t ? '' : ' z'}" ${t ? `href="${link(k)}"` : ''} title="${MON[+k - 1]} ${y}: ${rp(t)}">${t ? `<em style="bottom:${t / max * 100}%">${short(t)}</em>` : ''}<i style="height:${t ? Math.max(3, t / max * 100) : 2}%"></i><small>${MON[+k - 1].slice(0, 3)}</small></a>`; }).join('')}</div></section>
+      <section class="mgrid">${keys.map(k => `<a class="mc" href="${link(k)}"><div class="kick">Periode ${MON[+k - 1]} ${y}</div><b>${rp(tot(months[k]))}</b><small>${(months[k].rows || []).length} accounts · view detail →</small></a>`).join('')}</section>`;
+  }
+  fetch('/api/todo?doc=react-' + y, { cache: 'no-store' }).then(async res => {
+    let j = null; try { j = await res.json(); } catch (e) {}
+    if (res.status === 200 && j && j.data) return show(j.data);
+    if (j) return show({ months: {} });
+    throw new Error('no-api');
+  }).catch(() => { let D = null; try { D = JSON.parse(localStorage.getItem('gx-preview-react-' + y) || 'null'); } catch (e) {} show(D || { months: {} }); });
+})();
+</script>
+</body>
+</html>

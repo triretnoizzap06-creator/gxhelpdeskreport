@@ -85,6 +85,14 @@
       "use": "@vercel/static"
     },
     {
+      "src": "reactivation.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "schedule.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "shift-sync.html",
       "use": "@vercel/static"
     },
@@ -181,6 +189,14 @@
     {
       "src": "/dashboard-vip/?",
       "dest": "/vip.html"
+    },
+    {
+      "src": "/reactivation/?",
+      "dest": "/reactivation.html"
+    },
+    {
+      "src": "/schedule/?",
+      "dest": "/schedule.html"
     },
     {
       "src": "/shift-sync/?",

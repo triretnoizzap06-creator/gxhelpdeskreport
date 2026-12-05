@@ -954,7 +954,7 @@ $('#inbox').addEventListener('click', e => {
 $('#inbox').addEventListener('change', e => { if (e.target.id === 'iDone') { INB.showDone = e.target.checked; renderInbox(); } });
 loadInbox(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]')) loadInbox(); }, 90000);
 </script>
-<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap,#tab-react,.cr-md';</script><script src="rte.js"></script>
+<script>window.RTE_SEL='textarea:not([data-f="title"])';window.RTE_SKIP='#h1wrap,#tab-react';</script><script src="rte.js"></script>
 <script src="season.js"></script>
 <script src="gx-bell.js"></script>
 </body>

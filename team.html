@@ -104,6 +104,10 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .qn header{display:flex;gap:6px;align-items:flex-start;margin-bottom:10px}.qn .qh{flex:1;min-width:0}.qn .qh b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em;line-height:1.3;color:var(--ink)}
 .qn .qh small{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:12px;color:var(--muted)}
 .qn .qa{display:flex;gap:2px;opacity:.6}.qn:hover .qa{opacity:1}.qn .qa button{border:0;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer;font-size:12.5px;width:28px;height:28px;border-radius:50%}.qn .qa button:hover{background:rgba(118,118,128,.22)}
+.qn.pinned{border-color:rgba(245,197,24,.7);box-shadow:0 0 0 1px rgba(245,197,24,.5),0 8px 24px rgba(0,0,0,.06)}.qn .qpinb{font-size:12px;margin-right:4px}
+.qn .qa button.on{background:rgba(245,197,24,.3)}.qn .qgrip{display:none;cursor:grab;touch-action:none}[data-sort] .qn .qgrip{display:inline-block}
+[data-sort] .qn{touch-action:pan-y;user-select:none;-webkit-user-select:none}.qn.qdrag{position:relative;z-index:30;cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:none;opacity:.96}
+body.qsorting{cursor:grabbing}.tn-hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .qn .qt{font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:rgba(118,118,128,.1);border-radius:16px 16px 16px 6px;padding:10px 12px}
 .qn footer{display:flex;justify-content:flex-end;margin-top:10px}.qn .qc{background:rgba(10,132,255,.12);color:#0A64C8;border-radius:99px;padding:1px 8px;font-weight:600;font-size:11.5px}
 .qcopy{display:inline-flex;align-items:center;gap:6px;border:0;background:#0A84FF;color:#fff;border-radius:999px;padding:7px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;cursor:pointer;transition:filter .15s,transform .1s}
@@ -247,6 +251,13 @@ body.tnp-on{overflow:hidden}
 .bp-e{padding:24px;text-align:center;color:var(--muted);font-size:13px}.bell .bdg[hidden],.bellp[hidden]{display:none}
 
 /* To-do tables (same look as the personal To-Do List) */
+.hov{border-color:rgba(10,132,255,.35)}.hov .xsec-h{border-bottom-color:#0A84FF}.hov-sub{flex-basis:100%;font-size:12px;color:var(--muted);font-weight:500}
+.hov-it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:1px solid var(--line)}.hov-it:first-of-type{border-top:0}
+.hov-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#E0EDFF;color:#0A64C8;font-weight:800}
+.hov-b{flex:1;min-width:0}.hov-m{font-size:13px}.hov-m span{color:var(--muted);font-size:12px;margin-left:4px}
+.hov-t{font-size:13.5px;line-height:1.5;white-space:pre-wrap;margin-top:4px;max-height:7.5em;overflow:auto}
+.hov-a{display:flex;flex-direction:column;gap:6px;flex:none}
+@media (max-width:640px){.hov-it{flex-wrap:wrap}.hov-a{flex-direction:row;width:100%;justify-content:flex-end}}
 .xsec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
 .xsec-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--y);flex-wrap:wrap}.xsec-h h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.xsec-h .cnt{font-size:12px;color:var(--muted);font-weight:600}
 .xwrap{overflow-x:auto}.xt{width:100%;border-collapse:collapse;font-size:13px}
@@ -296,6 +307,7 @@ body.tnp-on{overflow:hidden}
   <div id="banner"></div><div id="sched"></div>
   <div class="kpis" id="kpis"></div>
   <div class="bar" id="filter"></div>
+  <div id="handover"></div>
   <div id="list"></div>
   <section class="board" id="board"><div class="tools-h"><h2>Tasks from teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks &amp; notes show up in the 🔔 at the top.</span><button class="btn" id="nAdd" type="button">✉ Write note</button><button class="btn pri" id="btAdd" type="button">+ New task</button></div>
     <div class="xsec"><div class="xsec-h"><h2>Team tasks</h2><span class="cnt" id="btCnt"></span></div><div id="btList"></div></div></section>
@@ -626,7 +638,27 @@ function notifItems() {
   }
   return out;
 }
+/* 🤝 Handover for You — titipan / mention dari Today's update teman, tampil di atas Daily Task milik yang di-@mention.
+   Hilang setelah ditandai ✓ Done (atau otomatis setelah 7 hari). */
+function renderHandover() {
+  const el = $('#handover'); if (!el) return; const who = ME && ME !== 'SPV' ? ME : null;
+  if (!who) { el.innerHTML = ''; return; }
+  const lim = Date.now() - 7 * 864e5, L = (((BD.data || {}).eos) || []).filter(r => (r.to || []).includes(who) && !(r.ack && r.ack[who]) && Date.parse(r.at || 0) > lim)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (!L.length) { el.innerHTML = ''; return; }
+  const tm = t => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) + ' WITA';
+  el.innerHTML = `<div class="xsec hov"><div class="xsec-h"><h2>🤝 Handover for You</h2><span class="cnt">${L.length} titipan</span><span class="hov-sub">Kamu di-@mention di Today's update teman — tandai ✓ kalau sudah ditangani</span></div>
+    ${L.map(r => { const c = (r.comments || []).length; return `<div class="hov-it"><span class="hov-av">${esc(nick(r.by).slice(0, 1).toUpperCase())}</span><div class="hov-b"><div class="hov-m"><b>${esc(nick(r.by))}</b> <span>${tm(r.at)}</span></div>
+      <div class="hov-t">${atHi(r.text)}</div></div><div class="hov-a"><button type="button" class="btn sm" data-hov-open="${esc(r.id)}">💬 Reply${c ? ' · ' + c : ''}</button><button type="button" class="btn sm pri" data-hov-done="${esc(r.id)}">✓ Done</button></div></div>`; }).join('')}</div>`;
+}
+$('#handover').addEventListener('click', async e => {
+  const o = e.target.closest('[data-hov-open]'), d = e.target.closest('[data-hov-done]'), id = (o || d || {}).dataset; if (!id) return;
+  const r = (((BD.data || {}).eos) || []).find(x => x.id === (o ? o.dataset.hovOpen : d.dataset.hovDone)); if (!r) return;
+  if (o) return eosView(r);
+  if (await bop({ op: 'eos.ack', id: r.id }, true)) { renderHandover(); toast('✓ Marked done — ' + nick(r.by) + ' can see it'); }
+});
 function renderBell() {
+  renderHandover();
   const b = $('#bell'), P = $('#bellP'); if (!b || !LOADED.t || !LOADED.b) return;
   const L = notifItems(), seen = seenSet(), un = L.filter(x => !seen.has(x.id)).length, od = L.filter(x => x.cls === 'r').length;
   const bd = b.querySelector('.bdg'); bd.hidden = !un; bd.textContent = un > 9 ? '9+' : un; b.classList.toggle('ring', !!un);
@@ -779,6 +811,7 @@ function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?bo
   else if (b.op === 'note.del') D.notes = D.notes.filter(y => y.id !== b.id);
   else if (b.op === 'eos.add') (D.eos = D.eos || []).unshift({ id, by: b.by, at: now, date: b.date, shift: b.shift, text: b.text, to: b.to || [], all: !!b.all, seen: false });
   else if (b.op === 'eos.del') D.eos = (D.eos || []).filter(y => y.id !== b.id);
+  else if (b.op === 'eos.ack') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.ack = { ...(x.ack || {}) }; if (b.undo) delete x.ack[b.by || ME]; else x.ack[b.by || ME] = now; } }
   else if (b.op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply) (x.comments = x.comments || []).push({ id, by: 'SPV', at: now, text: b.reply }); } }
   else if (b.op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id); if (x) (x.comments = x.comments || []).push({ id, by: b.by, at: now, text: b.text }); }
   try { localStorage.setItem(PKEY, JSON.stringify(D)); } catch (e) {}
@@ -877,7 +910,7 @@ function eosView(r0) {
   const draw = () => { const r = ((BD.data || {}).eos || []).find(x => x.id === r0.id) || r0, mine = r.by === ME, C = r.comments || [];
     el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:560px"><h3>📝 Daily update · ${esc(nick(r.by))}</h3>
       <div class="vmeta"><span class="tag acc">${esc(fmtD(r.date))}</span><span class="tag">${fmtT(r.at)}</span>${r.all ? '<span class="tag">👥 Whole team</span>' : ''}${(r.to || []).map(n => `<span class="tag">@${esc(nick(n))}</span>`).join('')}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div>
-      <div class="vbox">${atHi(r.text)}</div>${r.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(r.spvReply)}</div>` : ''}
+      <div class="vbox">${atHi(r.text)}</div>${r.ack && Object.keys(r.ack).length ? `<div style="margin-top:8px;font-size:12.5px;color:#15803D;font-weight:600">✓ Handover done by ${Object.keys(r.ack).map(n => esc(nick(n))).join(', ')}</div>` : ''}${r.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(r.spvReply)}</div>` : ''}
       <div class="f" style="margin-top:12px"><label>💬 Comments (${C.length})</label>
         ${C.map(c => `<div style="padding:8px 10px;border-radius:10px;background:${c.by === 'SPV' ? '#FFFBEB' : '#F7F7F9'};margin-bottom:6px;font-size:13px"><b>${c.by === 'SPV' ? '⭐ Putri Izza' : esc(nick(c.by))}</b> <span style="color:var(--muted);font-size:11.5px">${fmtT(c.at)}</span><div style="white-space:pre-line;margin-top:2px">${atHi(c.text)}</div></div>`).join('') || '<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">No comments yet.</div>'}
         ${ME || AUTH.spv ? `<div style="display:flex;gap:8px;align-items:flex-end"><textarea data-plain rows="2" maxlength="2000" placeholder="Write a comment…" style="flex:1"></textarea><button type="button" class="btn pri" data-ecmt>Send</button></div>` : ''}</div>
@@ -976,7 +1009,8 @@ const DKEY = 'gx-preview-desk-' + TEAM;
 const slug = n => String(n).toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const initials = n => String(n).replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
 const deskOf = n => DK.data.desks[n] || { tpls: [] };
-const COLORS = ['#CFFAFE', '#EDE9FE', '#FEF3C7', '#DCFCE7', '#FFE4E6', '#DBEAFE', '#FCE7F3', '#E0F2FE'];
+const COLORS = ['#CFFAFE', '#EDE9FE', '#FEF3C7', '#DCFCE7', '#FFE4E6', '#DBEAFE', '#FCE7F3', '#E0F2FE', '#FFEDD5', '#ECFCCB', '#CCFBF1', '#E0E7FF', '#FAE8FF', '#FEE2E2', '#F5F5F4', '#FEF9C3',
+  '#FDE047', '#86EFAC', '#5EEAD4', '#93C5FD', '#C4B5FD', '#F9A8D4', '#FDBA74', '#FCA5A5', '#A5B4FC', '#67E8F9', '#BEF264', '#D6D3D1'];
 const dColor = n => deskOf(n).color || COLORS[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 const avatar = (n, big) => { const d = deskOf(n), src = d.photo || 'photo-' + slug(n) + '.jpg';
   return `<span class="av ${big ? 'big' : ''}">${esc(initials(n))}<img src="${esc(src)}" alt="" onerror="this.remove()"></span>`; };
@@ -994,6 +1028,8 @@ function localDesk(b) {
   else if (b.op === 'tpl.upd') { const y = me.tpls.find(z => z.id === b.id); if (y) Object.assign(y, { title: b.title, cat: b.cat, text: b.text, updated_at: now }); }
   else if (b.op === 'tpl.del') me.tpls = me.tpls.filter(z => z.id !== b.id);
   else if (b.op === 'tpl.use') { const y = me.tpls.find(z => z.id === b.id); if (y) y.uses = (y.uses || 0) + 1; }
+  else if (b.op === 'tpl.pin') { const y = me.tpls.find(z => z.id === b.id); if (y) y.pin = !!b.pin; }
+  else if (b.op === 'tpl.order') me.tpls.forEach(t => { const i = b.ids.indexOf(t.id); t.ord = i >= 0 ? i : 1000 + (t.ord || 0); });
   try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { toast('Preview storage full'); }
 }
 async function dop(b, quiet) {
@@ -1004,9 +1040,11 @@ async function dop(b, quiet) {
   if (!quiet) toast((r && r.j && (r.j.detail || r.j.error)) || 'Save failed'); return false;
 }
 /* ---------- Templates board (gaya sticky notes — semua template terlihat sekaligus) ---------- */
+/* urutan template: 📌 pinned dulu → urutan manual (tekan & geser) → paling sering di-copy */
+const tplSort = (a, b) => (!!b.t.pin - !!a.t.pin) || ((a.t.ord ?? 1e9) - (b.t.ord ?? 1e9)) || (b.t.uses || 0) - (a.t.uses || 0) || String(b.t.updated_at || '').localeCompare(String(a.t.updated_at || ''));
 const TB = { who: '', q: '' };   // '' = closed: templates open only after clicking a person (or searching)
 function tplCards(L, q, showOwner) {
-  return L.length ? L.map(({ t, f }) => `<article class="qn" data-qn="${esc(t.id)}" data-own="${esc(f)}"><header><div class="qh"><b>${esc(t.title)}</b><small>${t.cat ? `<span class="qc">${esc(t.cat)}</span>` : ''}${showOwner ? esc(f === 'SPV' ? 'Putri' : nick(f)) : ''}${t.uses ? ` · copied ${t.uses}×` : ''}</small></div>${canDesk(f) ? `<span class="qa"><button type="button" data-qed title="Edit" aria-label="Edit">✎</button><button type="button" data-qdel title="Delete" aria-label="Delete">🗑</button></span>` : ''}</header>
+  return L.length ? L.map(({ t, f }) => `<article class="qn${t.pin ? ' pinned' : ''}" data-qn="${esc(t.id)}" data-own="${esc(f)}"><header><div class="qh"><b>${t.pin ? '<span class="qpinb" title="Pinned">📌</span>' : ''}${esc(t.title)}</b><small>${t.cat ? `<span class="qc">${esc(t.cat)}</span>` : ''}${showOwner ? esc(f === 'SPV' ? 'Putri' : nick(f)) : ''}${t.uses ? ` · copied ${t.uses}×` : ''}</small></div>${canDesk(f) ? `<span class="qa"><button type="button" data-qgrip class="qgrip" title="Drag to reorder" aria-label="Drag to reorder">⠿</button><button type="button" data-qpin class="${t.pin ? 'on' : ''}" title="${t.pin ? 'Unpin' : 'Pin to top'}" aria-label="${t.pin ? 'Unpin' : 'Pin to top'}" aria-pressed="${!!t.pin}">📌</button><button type="button" data-qed title="Edit" aria-label="Edit">✎</button><button type="button" data-qdel title="Delete" aria-label="Delete">🗑</button></span>` : ''}</header>
       <div class="qt">${waRich(t.text)}</div><footer><button type="button" class="qcopy" data-qcopy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button></footer></article>`).join('')
     : `<div class="empty" style="grid-column:1/-1">${q ? 'No template matches.' : 'No templates yet — click <b>+ New note</b> to add your quick replies.'}</div>`;
 }
@@ -1017,7 +1055,7 @@ function renderTboard() {
   const q = TB.q.toLowerCase(), L = [];
   el.innerHTML = ''; if (TNP.open) renderTnp(); return;   // templates open in their own page (like a Notes folder), never inline on the dashboard
   R.forEach(([f]) => { if (!q && TB.who !== '*' && TB.who !== f) return; (deskOf(f).tpls || []).forEach(t => { if (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q)) L.push({ t, f }); }); });
-  L.sort((a, b) => (b.t.uses || 0) - (a.t.uses || 0) || String(b.t.updated_at || '').localeCompare(String(a.t.updated_at || '')));
+  L.sort(tplSort);
   el.innerHTML = tplCards(L, q, TB.who === '*' || q);
 }
 $('#tbWho').addEventListener('click', e => { const b = e.target.closest('[data-tbw]'); if (b) openTnp(b.dataset.tbw); });
@@ -1033,15 +1071,42 @@ function renderTnp() {
   let el = document.getElementById('tnp'); if (!el) { el = document.createElement('div'); el.id = 'tnp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); document.body.classList.add('tnp-on'); bindTnp(el); }
   const R = tnpPeople(), q = TNP.q.toLowerCase(), L = [];
   R.forEach(([f]) => { if (TNP.who !== '*' && TNP.who !== f) return; (deskOf(f).tpls || []).forEach(t => { if (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q)) L.push({ t, f }); }); });
-  L.sort((a, b) => (b.t.uses || 0) - (a.t.uses || 0) || String(b.t.updated_at || '').localeCompare(String(a.t.updated_at || '')));
+  L.sort(tplSort);
   const own = TNP.who !== '*' ? TNP.who : null, canAdd = own ? canDesk(own) : !!ME && canDesk(ME);
   el.innerHTML = `<div class="tn-top"><button class="tn-back" type="button" data-tnclose>‹ Dashboard</button><span class="sp"></span>${canAdd ? `<button class="tn-act" type="button" data-tnnew title="New template">＋ New</button>` : ''}</div>
     <div class="tn-head"><h1>${esc(tnpName(TNP.who))}</h1><div class="tn-sub">${L.length} template${L.length === 1 ? '' : 's'}</div>
       <div class="tn-folders">${R.map(([f, k]) => `<button type="button" class="tn-f" data-tnwho="${esc(f)}" aria-pressed="${TNP.who === f}">${esc(f === '*' ? 'Everyone' : f === 'SPV' ? 'Putri' : k)}</button>`).join('')}</div>
-      <label class="tn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="tnq" type="search" placeholder="Search" value="${esc(TNP.q)}"></label></div>
-    <div class="tn-grid"><div class="ios-grid">${tplCards(L, q, TNP.who === '*' || q)}</div></div>`;
+      <label class="tn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="tnq" type="search" placeholder="Search" value="${esc(TNP.q)}"></label>
+      ${own && canDesk(own) && !q && L.length > 1 ? '<div class="tn-hint">Tekan & tahan template lalu geser untuk mengatur urutan · 📌 untuk pin di paling atas</div>' : ''}</div>
+    <div class="tn-grid"><div class="ios-grid"${own && canDesk(own) && !q ? ` data-sort="${esc(own)}"` : ''}>${tplCards(L, q, TNP.who === '*' || q)}</div></div>`;
+}
+/* Tekan & geser (long press ~0,35 detik, atau tarik ikon ⠿ di HP) untuk mengubah urutan template milik sendiri */
+function bindTplSort(root) {
+  let st = null;
+  const clear = () => { if (st) { clearTimeout(st.tm); if (st.card) { st.card.classList.remove('qdrag'); st.card.style.transform = ''; } document.body.classList.remove('qsorting'); } st = null; };
+  root.addEventListener('pointerdown', e => {
+    const grid = e.target.closest('[data-sort]'), card = e.target.closest('.qn'); if (!grid || !card || e.button > 0) return;
+    const handle = e.target.closest('[data-qgrip]'); if (!handle && e.target.closest('button,a,input,textarea')) return;
+    st = { grid, card, x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
+    const go = () => { if (!st) return; st.on = true; card.classList.add('qdrag'); document.body.classList.add('qsorting'); try { card.setPointerCapture(st.id); } catch (er) {} if (navigator.vibrate) navigator.vibrate(15); };
+    if (handle) { e.preventDefault(); go(); } else st.tm = setTimeout(go, 350);
+  });
+  root.addEventListener('pointermove', e => { if (!st) return;
+    if (!st.on) { if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 8) clear(); return; }
+    e.preventDefault(); st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
+    st.card.style.pointerEvents = 'none'; const over = document.elementFromPoint(e.clientX, e.clientY); st.card.style.pointerEvents = '';
+    const tgt = over && over.closest('.qn'); if (!tgt || tgt === st.card || tgt.parentNode !== st.grid) return;
+    const r = tgt.getBoundingClientRect(), after = (e.clientY > r.top + r.height / 2) || (e.clientY > r.top && e.clientX > r.left + r.width / 2 && e.clientY < r.bottom);
+    const before = st.card.getBoundingClientRect(); st.grid.insertBefore(st.card, after ? tgt.nextSibling : tgt);
+    const now = st.card.getBoundingClientRect(); st.x += now.left - before.left; st.y += now.top - before.top; st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
+  });
+  const end = async () => { if (!st) return; const was = st.on, grid = st.grid; clear(); if (!was) return;
+    const ids = [...grid.querySelectorAll('.qn')].map(c => c.dataset.qn); await dop({ op: 'tpl.order', name: grid.dataset.sort, ids }, true); toast('Order saved ✓'); };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', () => clear());
+  root.addEventListener('click', e => { if (document.body.classList.contains('qsorting')) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function bindTnp(el) {
+  bindTplSort(el);
   el.addEventListener('input', e => { if (e.target.matches('.tnq')) { TNP.q = e.target.value; const pos = e.target.selectionStart; renderTnp(); const i = el.querySelector('.tnq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } } });
   el.addEventListener('click', async e => {
     if (e.target.closest('[data-tnclose]')) return closeTnp();
@@ -1049,6 +1114,7 @@ function bindTnp(el) {
     if (e.target.closest('[data-tnnew]')) { const own = TNP.who !== '*' ? TNP.who : ME; if (!own) return needLogin(); return tplModal(null, own); }
     const c = e.target.closest('[data-qn]'); if (!c) return; const f = c.dataset.own, t = (deskOf(f).tpls || []).find(x => x.id === c.dataset.qn); if (!t) return;
     if (e.target.closest('[data-qcopy]')) { const tx = fillVars(t.text, f), bt = e.target.closest('[data-qcopy]'); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
+    if (e.target.closest('[data-qpin]')) return (pn => dop({ op: 'tpl.pin', name: f, id: t.id, pin: pn }, true).then(ok => ok && toast(pn ? '📌 Pinned to top' : 'Unpinned')))(!t.pin);
     if (e.target.closest('[data-qed]')) return tplModal(t, f);
     if (e.target.closest('[data-qdel]') && confirm('Delete template "' + t.title + '"?')) return dop({ op: 'tpl.del', name: f, id: t.id });
   });
@@ -1058,11 +1124,17 @@ $('#tbQ').addEventListener('input', e => { const v = e.target.value; if (v.trim(
 $('#tbNew').onclick = () => { const own = ME; if (!own) return needLogin(); if (!canDesk(own)) { toast('You can only add templates to your own desk'); return; } tplModal(null, own); };
 $('#tboard').addEventListener('click', async e => { const c = e.target.closest('[data-qn]'); if (!c) return; const f = c.dataset.own, t = (deskOf(f).tpls || []).find(x => x.id === c.dataset.qn); if (!t) return;
   if (e.target.closest('[data-qcopy]')) { const tx = fillVars(t.text, f), bt = e.target.closest('[data-qcopy]'); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
+  if (e.target.closest('[data-qpin]')) return (pn => dop({ op: 'tpl.pin', name: f, id: t.id, pin: pn }, true).then(ok => ok && toast(pn ? '📌 Pinned to top' : 'Unpinned')))(!t.pin);
   if (e.target.closest('[data-qed]')) return tplModal(t, f);
   if (e.target.closest('[data-qdel]') && confirm('Delete template "' + t.title + '"?')) return dop({ op: 'tpl.del', name: f, id: t.id }); });
 /* ---------- Animated office desk (SVG) — properti dipilih tiap orang di ✎ Profile ---------- */
 const PROPS = [['window', '🪟 Window'], ['clock', '🕒 Clock'], ['shelf', '📚 Shelf'], ['lamp', '💡 Lamp'], ['coffee', '☕ Coffee'], ['plant', '🌿 Plant'], ['headset', '🎧 Headset'], ['cat', '🐱 Cat'], ['frame', '🖼 Photo frame'], ['sticky', '🗒 Sticky notes'], ['books', '📘 Books'], ['trophy', '🏆 Trophy'], ['duck', '🐤 Rubber duck']];
-const DESKS = [['oak', 'Oak', '#C89B6D'], ['walnut', 'Walnut', '#8B5E3C'], ['white', 'White', '#F4F4F5'], ['black', 'Black', '#3F3F46'], ['pink', 'Pink', '#F6C6CF']], CHAIRS = ['#3F3F46', '#1D4ED8', '#B91C1C', '#15803D', '#F5C518', '#7C3AED', '#F472B6'];
+const DESKS = [['oak', 'Oak', '#C89B6D'], ['maple', 'Maple', '#E8C9A0'], ['walnut', 'Walnut', '#8B5E3C'], ['cherry', 'Cherry', '#A0522D'], ['white', 'White', '#F4F4F5'], ['grey', 'Grey', '#A1A1AA'], ['black', 'Black', '#3F3F46'],
+  ['pink', 'Pink', '#F6C6CF'], ['lilac', 'Lilac', '#D8C8F0'], ['sky', 'Sky', '#BFDBFE'], ['mint', 'Mint', '#B8E6D2'], ['sage', 'Sage', '#A3B899'], ['sunny', 'Sunny', '#FDE68A'], ['coral', 'Coral', '#FCA5A5'], ['navy', 'Navy', '#1E3A8A']],
+  CHAIRS = ['#3F3F46', '#0F172A', '#E5E7EB', '#1D4ED8', '#0EA5E9', '#6366F1', '#7C3AED', '#B91C1C', '#E11D48', '#F472B6', '#F97316', '#F5C518', '#84CC16', '#15803D', '#14B8A6', '#A16207'];
+/* warna meja Virtual Office: [atas, sisi] */
+const DKC = { oak: ['#C89B6D', '#94693F'], maple: ['#E8C9A0', '#C39E70'], walnut: ['#8B5E3C', '#5C3B22'], cherry: ['#A0522D', '#6E3720'], white: ['#F4F4F5', '#D4D4D8'], grey: ['#A1A1AA', '#71717A'], black: ['#3F3F46', '#27272A'],
+  pink: ['#F6C6CF', '#D99AA6'], lilac: ['#D8C8F0', '#AE9BD1'], sky: ['#BFDBFE', '#8DB7EA'], mint: ['#B8E6D2', '#86C3A8'], sage: ['#A3B899', '#7C9170'], sunny: ['#FDE68A', '#E0BE4F'], coral: ['#FCA5A5', '#E07B7B'], navy: ['#1E3A8A', '#132560'] };
 const DEF_PROPS = TEAM === 'AM' ? ['window', 'clock', 'shelf', 'coffee', 'plant'] : ['window', 'clock', 'coffee', 'plant', 'headset'];
 let SCN = 0;
 function deskScene(n, o = {}) {
@@ -1251,10 +1323,30 @@ async function loadOther() {
 const ownDesk = n => TEAM === 'HD' || n !== 'SPV' ? deskOf(n) : (OF.other.desks.SPV || {});
 /* status: break/meeting kadaluarsa 4 jam · izin/sick/cuti berlaku sampai akhir hari itu */
 const PRES = { work: ['💻', 'Locked in'], break: ['☕', 'On break'], meet: ['📅', 'In a meeting'], izin: ['📝', 'Excused'], sick: ['🤒', 'Sick'], cuti: ['🏝', 'On leave'] }, AWAY = new Set(['izin', 'sick', 'cuti']);
+/* Jadwal shift (Shift Schedule, sinkron dari CSO Workspace): di luar jam shift → kursi kosong & tanpa aktivitas, realtime per menit */
+const PRES_X = { off: ['🌙', 'Off shift'] }; AWAY.add('off');
+const SHF = { d: null }; try { SHF.d = JSON.parse(localStorage.getItem('gx-shift-cache') || 'null'); } catch (e) {}
+async function loadShiftOF() { try { const r = await fetch('/api/todo?shift=1', { cache: 'no-store' }); if (r.ok) { SHF.d = (await r.json()).shift; try { localStorage.setItem('gx-shift-cache', JSON.stringify(SHF.d)); } catch (e) {} } } catch (e) {} }
+const nmz = v => String(v || '').toLowerCase().replace(/[^a-z]/g, '');
+function nickFor(name) { const a = CFG.roster.find(r => r[0] === name); if (a) return a[1]; const b = (OF.other.roster || []).find(r => (r.name || r[0]) === name); return b ? (b.nick || b[1] || '') : ''; }
+/* true = sedang shift, false = di luar shift / libur, null = tidak ada data jadwal (dianggap kerja seperti biasa) */
+function onShift(name) {
+  const S = SHF.d; if (!S || !S.months || !name || name === 'SPV') return null;
+  const now = new Date(Date.now() + 8 * 36e5), day = k => new Date(now.getTime() + k * 864e5).toISOString().slice(0, 10), mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const who = d => { const M = S.months[d.slice(0, 7)]; if (!M) return undefined; const all = [...(M.HD || []), ...(M.AM || [])], n = nmz(name), k = nmz(nickFor(name));
+    return all.find(x => nmz(x.name) === n) || (k ? all.find(x => nmz(x.nick) === k) : null) || null; };
+  const span = c => { const x = (S.codes || {})[c]; if (!c || !x || /off/i.test(x.type || '')) return null; const m = String(x.time || '').match(/(\d{1,2})[:.](\d{2})\s*[–—-]\s*(\d{1,2})[:.](\d{2})/); if (!m) return null;
+    return [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]]; };
+  const p0 = who(day(0)); if (p0 === undefined) return null; if (!p0) return null;
+  const t = span((p0.days || {})[day(0)]); if (t && (t[0] < t[1] ? mins >= t[0] && mins < t[1] : mins >= t[0])) return true;
+  const p1 = who(day(-1)), y = p1 && span((p1.days || {})[day(-1)]); if (y && y[0] > y[1] && mins < y[1]) return true;   // shift malam kemarin (mis. 22:00–07:00)
+  return false;
+}
 function presenceOf(name) {
-  const a = (BD.data.presence || {})[name], b = OF.other.presence[name], x = !a ? b : !b ? a : (a.at > b.at ? a : b); if (!x || !PRES[x.s]) return 'work';
-  if (AWAY.has(x.s)) return new Date(x.at).toDateString() === new Date().toDateString() ? x.s : 'work';
-  return Date.now() - Date.parse(x.at) < 4 * 3600e3 ? x.s : 'work';
+  const a = (BD.data.presence || {})[name], b = OF.other.presence[name], x = !a ? b : !b ? a : (a.at > b.at ? a : b);
+  let m = 'work'; if (x && PRES[x.s]) { if (AWAY.has(x.s)) m = new Date(x.at).toDateString() === new Date().toDateString() ? x.s : 'work'; else m = Date.now() - Date.parse(x.at) < 4 * 3600e3 ? x.s : 'work'; }
+  if (AWAY.has(m)) return m;                       // izin / sick / cuti tetap tampil
+  return onShift(name) === false ? 'off' : m;      // di luar jam shift → kursi kosong
 }
 async function setPresence(name, tm, s) {   // diri sendiri, atau siapa saja kalau SPV
   const self = name === ME, bt = name === 'SPV' ? TEAM : (tm || TEAM);
@@ -1320,9 +1412,9 @@ function layout() {
   const station = (p, dx, dy, ring) => { const s = stat(p), c = p.name === 'SPV' ? '#D97706' : s.late ? '#E03131' : s.open ? '#E8590C' : '#2F9E44';
     F.push(flat(dx - .35, dy - 1.4, 2.7, 2.55, c + '14', 0, c, 2.6));
     const P = new Set(p.props || (p.tm === 'AM' ? ['coffee', 'plant'] : ['coffee', 'plant', 'headset']));
-    const chc = p.ch || '#3F3F46', DKC = { oak: ['#C89B6D', '#94693F'], walnut: ['#8B5E3C', '#5C3B22'], white: ['#F4F4F5', '#D4D4D8'], black: ['#3F3F46', '#27272A'], pink: ['#F6C6CF', '#D99AA6'] }[p.dk || 'oak'] || ['#C89B6D', '#94693F'];
+    const chc = p.ch || '#3F3F46', DKCc = DKC[p.dk || 'oak'] || DKC.oak;
     add(dx + .7, dy - .95, .6, .18, box(dx + .7, dy - .95, .6, .14, 26, chc, 10) + box(dx + .72, dy - .78, .56, .5, 4, shade(chc, .12), 10) + box(dx + .95, dy - .6, .1, .1, 10, '#71717A'), ` data-od="${esc(p.name)}" data-tm="${p.tm}"`);
-    let top = box(dx, dy, 2, .9, 4, DKC[0], 22) + box(dx + .05, dy + .1, .12, .7, 22, DKC[1]) + box(dx + 1.83, dy + .1, .12, .7, 22, DKC[1]) + box(dx + .1, dy + .72, 1.8, .08, 16, shade(DKC[1], -.1), 4);
+    let top = box(dx, dy, 2, .9, 4, DKCc[0], 22) + box(dx + .05, dy + .1, .12, .7, 22, DKCc[1]) + box(dx + 1.83, dy + .1, .12, .7, 22, DKCc[1]) + box(dx + .1, dy + .72, 1.8, .08, 16, shade(DKCc[1], -.1), 4);
     const sc = p.sc || '2';
     if (sc === 'laptop') top += box(dx + .15, dy + .35, .55, .4, 1.5, '#A1A1AA', 26) + box(dx + .15, dy + .3, .55, .05, 9, '#52525B', 27.5);
     else top += box(dx + .08, dy + .2, .62, .07, 13, '#27272A', 29) + box(dx + .36, dy + .27, .08, .08, 3, '#3F3F46', 26) + (sc === '2' ? box(dx + 1.3, dy + .2, .62, .07, 13, '#27272A', 29) + box(dx + 1.58, dy + .27, .08, .08, 3, '#3F3F46', 26) : '');
@@ -1444,7 +1536,6 @@ function build3d(L) {
   new THREE.TextureLoader().load('gx-logo.png', t => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.9, .67), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.rotation.y = Math.PI / 2; m.position.set(.05, 1.75, 3.8); R.add(m); });
   R.add(bx(.04, .06, 4.2, '#F5C518', .04, 1.25, 3.8));
   /* meja kerja */
-  const DKC = { oak: ['#C89B6D', '#94693F'], walnut: ['#8B5E3C', '#5C3B22'], white: ['#F4F4F5', '#D4D4D8'], black: ['#3F3F46', '#27272A'], pink: ['#F6C6CF', '#D99AA6'] };
   O3.desks = [];
   L.people.forEach(p => { const dx = p.home[0] - 1, dy = p.home[1] + .55, D = new THREE.Group(), c = DKC[p.dk || (p.name === 'SPV' ? 'walnut' : 'oak')] || DKC.oak, P = new Set(p.props || (p.tm === 'AM' ? ['coffee', 'plant'] : ['coffee', 'plant', 'headset']));
     D.add(bx(2, .07, .9, c[0], dx + 1, .76, dy + .45)); [[.08, .1], [1.92, .1], [.08, .8], [1.92, .8]].forEach(([a, b]) => D.add(bx(.07, .72, .07, c[1], dx + a, .36, dy + b))); D.add(bx(1.8, .45, .04, c[1], dx + 1, .5, dy + .86));
@@ -1507,7 +1598,7 @@ function renderOffice3D(L) {
   const old = new Map(OF.W.map(w => [w.p.tm + '|' + w.p.name, w])); OF.W = [];
   L.people.forEach(p => { const me = (p.name === ME && (p.tm === (AUTH.mem ? AUTH.mem.team : TEAM))) || (p.name === 'SPV' && ME === 'SPV'), o = old.get(p.tm + '|' + p.name), obj = avatar3(p, me);
     const w = { p, obj, x: p.home[0], y: p.home[1], q: [], state: 'seat', sit: true, mode: 'work', wait: 0, face: 1, rot: Math.PI, me };
-    if (o && o.mode !== 'work') { w.mode = o.mode; w.x = o.x; w.y = o.y; w.sit = o.sit; w.state = o.state; w.dest = o.dest; w.q = o.q || []; }
+    if (o && o.mode !== 'work' && !AWAY.has(o.mode)) { w.mode = o.mode; w.x = o.x; w.y = o.y; w.sit = o.sit; w.state = o.state; w.dest = o.dest; w.q = o.q || []; }
     O3.root.add(obj); OF.W.push(w); syncPresence(w); });
   if (!OF.cat) OF.cat = { x: 9.5, y: L.corY + .5, q: [], wait: 2 };
   const cg = new THREE.Group(); cg.add(sph(.15, '#B9BDC2', 0, .15, 0, 1.5, .8, 1)); cg.add(sph(.11, '#C9CDD1', .2, .29, 0)); [-.055, .055].forEach(z => { const e = new THREE.Mesh(new THREE.ConeGeometry(.035, .08, 4), mat('#B9BDC2')); e.position.set(.22, .4, z); cg.add(e); cg.add(sph(.018, '#9CCB3B', .3, .31, z * .7)); });
@@ -1520,7 +1611,7 @@ function place3d(w) {
   if (w.q && w.q.length) { const [tx, ty] = w.q[0], dx = tx - w.x, dy = ty - w.y; if (Math.abs(dx) + Math.abs(dy) > .01) w.rot = Math.atan2(dx, dy); } else if (w.sit && w.state === 'seat') w.rot = 0;
   o.rotation.y = w.rot != null ? w.rot : 0; if (ud.legs) { ud.legs.visible = !w.sit && !w.away; ud.up.visible = !w.away; ud.up.position.y = w.sit ? -.04 : 0; } }
 function bubble3d(w, e) { const b = w.obj && w.obj.userData.bub; if (!b) return; if (!e) { b.visible = false; return; } if (b.material.map) b.material.map.dispose(); b.material.map = emojiTex(e); b.material.needsUpdate = true; b.visible = true; }
-function labels3d() { OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? PRES[ps][0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', t = ic + w.p.nk + '' + (AWAY.has(ps) ? ' · ' + PRES[ps][1] : n);
+function labels3d() { OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? (PRES[ps] || PRES_X[ps])[0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', t = ic + w.p.nk + '' + (AWAY.has(ps) ? ' · ' + (PRES[ps] || PRES_X[ps])[1] : n);
   const s = w.obj && w.obj.userData.lab; if (!s || s.userData.t === t + w.me) return; s.userData.t = t + w.me; if (s.material.map) s.material.map.dispose(); const tx = labelTex(t, w.me); s.material.map = tx; s.material.needsUpdate = true; s.scale.set(tx.userData.w / 48 * .3, .3, 1); }); }
 function tick3d(t, dt) {
   if (!O3.ren || !O3.vis) return; const T = t / 1000;
@@ -1561,14 +1652,14 @@ function renderOffice2D() {
   L.people.forEach(p => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'wkr'); g.dataset.od = p.name; g.dataset.tm = p.name === 'SPV' ? TEAM : p.tm;
     g.innerHTML = `<g class="flip">${avatarSvg(p)}</g><g class="lab"></g>`; const o = old.get(p.tm + '|' + p.name);
     const w = { p, g, x: p.home[0], y: p.home[1], q: [], state: 'seat', sit: true, mode: 'work', wait: 0, face: 1 };
-    if (o && o.mode !== 'work') { w.mode = o.mode; w.x = o.x; w.y = o.y; w.sit = o.sit; w.state = o.state; w.dest = o.dest; }
+    if (o && o.mode !== 'work' && !AWAY.has(o.mode)) { w.mode = o.mode; w.x = o.x; w.y = o.y; w.sit = o.sit; w.state = o.state; w.dest = o.dest; }
     OF.W.push(w); layer.appendChild(g); syncPresence(w); });
   if (!OF.cat) OF.cat = { x: 9.5, y: L.corY + .5, q: [], wait: 2 };
   { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'cat'); g.innerHTML = '<g transform="scale(1.6)"><g class="flip"><ellipse cx="0" cy="0" rx="10" ry="3.2" fill="#000" opacity=".15"/><path class="ctail" d="M8 -7q8 -2 7 -12" stroke="#A9AEB4" stroke-width="2.8" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-6.5" rx="10" ry="6" fill="#B9BDC2"/><path d="M-1 -11q1.5 4 0 8M3 -11q1.5 4 0 8" stroke="#9EA3A9" stroke-width=".9" fill="none"/><circle cx="-8.5" cy="-12" r="5.4" fill="#C9CDD1"/><path d="M-13.4 -15l1-5.5 3.6 3.4zM-7.6 -15.8l1.6-5 2.4 4.4z" fill="#B9BDC2"/><circle cx="-10.6" cy="-12.6" r="1.15" fill="#9CCB3B"/><circle cx="-6.8" cy="-12.6" r="1.15" fill="#9CCB3B"/><circle cx="-8.6" cy="-7.2" r="1.5" fill="#E9E44B" stroke="#C9C22E" stroke-width=".5"/></g></g>'; layer.appendChild(g); OF.cat.g = g; }
   applyView();
   drawLabels(); OF.W.forEach(place); place(OF.cat); start(); renderPresenceBar();
 }
-function drawLabels() { if (OF.is3d) return labels3d(); OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? PRES[ps][0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', t = ic + w.p.nk + '' + (AWAY.has(ps) ? ' · ' + PRES[ps][1] : n), wd = t.length * 5.6 + 14;
+function drawLabels() { if (OF.is3d) return labels3d(); OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? (PRES[ps] || PRES_X[ps])[0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', t = ic + w.p.nk + '' + (AWAY.has(ps) ? ' · ' + (PRES[ps] || PRES_X[ps])[1] : n), wd = t.length * 5.6 + 14;
   w.g.querySelector('.lab').innerHTML = `<rect x="${-wd / 2}" y="-92" width="${wd}" height="15" rx="7.5" fill="${w.p.name === ME && w.p.tm === TEAM || (w.p.name === 'SPV' && ME === 'SPV') ? '#F5C518' : '#1D1D1F'}" opacity=".88"/><text x="0" y="-81.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="${w.p.name === ME && w.p.tm === TEAM || (w.p.name === 'SPV' && ME === 'SPV') ? '#1D1D1F' : '#fff'}" font-family="system-ui,sans-serif">${esc(t)}</text><g class="bub"></g>`; }); }
 function syncPresence(w) {   // break → sofa, meeting → kursi meeting, work → kembali ke meja
   const m = presenceOf(w.p.name), L = OF.L; if (m === w.mode || (m === 'work' && w.mode === 'manual')) return; const wasAway = AWAY.has(w.mode); w.mode = m;
@@ -1652,6 +1743,9 @@ function ofFx(t) {
     const p = ofScr(c.x, c.y, 22, .55); if (p) { wp.style.display = ''; wp.firstChild.style.transform = c.face === -1 ? 'scaleX(-1)' : ''; wp.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-12%,-82%) scale(${(OF.is3d ? 1 : Math.max(.8, Math.min(1.8, (OF.view && OF.view.s || 1) * .8)))},${OF.is3d ? 1 : Math.max(.8, Math.min(1.8, (OF.view && OF.view.s || 1) * .8))})`; } else wp.style.display = 'none'; }
   else if (wp) wp.remove(); }
 function start() { if (!OF.raf) OF.raf = requestAnimationFrame(frame); }
+/* realtime: cek jam shift tiap menit, jadwal di-refresh tiap 10 menit */
+setInterval(() => { if (!OF.W.length) return; OF.W.forEach(w => syncPresence(w)); drawLabels(); renderPresenceBar(); }, 60000);
+loadShiftOF().then(() => { if (OF.W.length) { OF.W.forEach(w => syncPresence(w)); drawLabels(); } }); setInterval(loadShiftOF, 10 * 60e3);
 /* ---------- zoom & geser (tombol, Ctrl/⌘ + scroll, pinch, drag) ---------- */
 function applyView() { const v = OF.view, b = OF.vb0, svg = $('#ofc svg'); if (!v || !b || !svg) return; v.s = Math.max(1, Math.min(4, v.s));
   const w = b[2] / v.s, h = b[3] / v.s; v.cx = Math.max(b[0] + w / 2, Math.min(b[0] + b[2] - w / 2, v.cx)); v.cy = Math.max(b[1] + h / 2, Math.min(b[1] + b[3] - h / 2, v.cy));

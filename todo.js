@@ -213,6 +213,9 @@ export default async function handler(req, res) {
         else if (op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id), text = str(b.text, 2000).trim(), by = nm(b.by);
           if (!x) err = 'Update tidak ditemukan.'; else if (!text) err = 'Komentar kosong.'; else if (!by) err = 'Pilih nama kamu dulu.';
           else { x.comments = (Array.isArray(x.comments) ? x.comments : []).concat({ id: randomUUID(), by, at: now, text }).slice(-60); if (by === 'SPV') x.seen = true; } }
+        /* yang di-@mention menandai titipan / handover sudah ditangani → hilang dari "Handover for You" di dashboard-nya */
+        else if (op === 'eos.ack') { const x = (D.eos || []).find(y => y.id === b.id), by = nm(b.by);
+          if (!x) err = 'Update tidak ditemukan.'; else if (!by || !(x.to || []).includes(by)) err = 'Hanya yang di-mention yang bisa menandai.'; else x.ack = { ...(x.ack && typeof x.ack === 'object' ? x.ack : {}), [by]: b.undo ? undefined : now }; }
         else if (op === 'eos.del') { const x = (D.eos || []).find(y => y.id === b.id); if (x && (spv || x.by === nm(b.by))) D.eos = D.eos.filter(y => y.id !== b.id); }
         else if (op === 'presence') { const who = forWho || nm(b.by), st = String(b.status || ''); if (!who) err = 'Nama wajib.'; else if (!/^(work|break|meet|izin|sick|cuti)$/.test(st)) err = 'Status tidak valid.';
           else { D.presence[who] = { s: st, at: now, by: forWho ? 'SPV' : who }; for (const k of Object.keys(D.presence)) if (Date.now() - Date.parse(D.presence[k].at) > 864e5) delete D.presence[k]; } }   // status Virtual Office
@@ -269,12 +272,14 @@ export default async function handler(req, res) {
         if (op === 'photo') { const ph = String(b.photo || ''); if (ph && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph)) err = 'Format foto tidak valid.'; else if (ph.length > 150000) err = 'Foto terlalu besar.'; else me.photo = ph; }
         else if (op === 'profile') { me.tagline = str(b.tagline, 80); me.emoji = str(b.emoji, 8); me.color = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : (me.color || '');
           if (Array.isArray(b.props)) me.props = [...new Set(b.props.map(String).filter(x => /^(window|clock|shelf|lamp|coffee|plant|headset|cat|frame|sticky|books|trophy|duck)$/.test(x)))];
-          const pick = (v, re) => re.test(String(v || '')) ? String(v) : undefined; const st = { dk: pick(b.dk, /^(oak|walnut|white|black|pink)$/), ch: pick(b.ch, /^#[0-9a-f]{6}$/i), sc: pick(b.sc, /^(1|2|laptop)$/), sh: pick(b.sh, /^#[0-9a-f]{6}$/i) };
+          const pick = (v, re) => re.test(String(v || '')) ? String(v) : undefined; const st = { dk: pick(b.dk, /^(oak|maple|walnut|cherry|white|grey|black|pink|lilac|sky|mint|sage|sunny|coral|navy)$/), ch: pick(b.ch, /^#[0-9a-f]{6}$/i), sc: pick(b.sc, /^(1|2|laptop)$/), sh: pick(b.sh, /^#[0-9a-f]{6}$/i) };
           for (const k in st) if (st[k] !== undefined) me[k] = st[k]; }
         else if (op === 'tpl.add') { const x = tplIn(b); if (!x.title || !x.text.trim()) err = 'Judul & isi template wajib.'; else if (me.tpls.length >= 200) err = 'Maks. 200 template per orang.'; else me.tpls.unshift({ id: randomUUID(), ...x, at: now, updated_at: now, uses: 0 }); }
         else if (op === 'tpl.upd') { const y = me.tpls.find(z => z.id === b.id); if (!y) err = 'Template tidak ditemukan.'; else { const x = tplIn(b); if (!x.title || !x.text.trim()) err = 'Judul & isi template wajib.'; else Object.assign(y, x, { updated_at: now }); } }
         else if (op === 'tpl.del') me.tpls = me.tpls.filter(z => z.id !== b.id);
         else if (op === 'tpl.use') { const y = me.tpls.find(z => z.id === b.id); if (y) y.uses = (y.uses || 0) + 1; }
+        else if (op === 'tpl.pin') { const y = me.tpls.find(z => z.id === b.id); if (!y) err = 'Template tidak ditemukan.'; else y.pin = !!b.pin; }
+        else if (op === 'tpl.order') { const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 300); me.tpls.forEach(t => { const i = ids.indexOf(t.id); t.ord = i >= 0 ? i : 1000 + (t.ord || 0); }); }   /* urutan manual (tekan & geser) */
         else return json(res, { error: 'bad-op' }, 400);
         if (err) return json(res, { error: 'invalid', detail: err }, 400);
         if (Object.keys(D.desks).length > 60) return json(res, { error: 'invalid', detail: 'Terlalu banyak desk.' }, 400);

@@ -1,9 +1,11 @@
-/* Change Requests board (GX Connect tickets for the software team).
-   GXCR.mount(el, { spv: true })            → Helpdesk Management tab: add / edit / status / images / comments
-   GXCR.mount(el, { key: '…' })             → /tickets viewer: read + comment only
-   Data: /api/todo?cr=1 (GET board, POST ops), images: /api/todo?cr=1&img=<id>. */
+/* Improvement boards (GX Connect Improvement · TMRW Labs Improvement) — tickets for the software team.
+   GXCR.mount(el, { spv: true, board: 'gx'|'tmrw' })   → Helpdesk Management: add / edit / status / priority / images / comments
+   GXCR.mount(el, { key: '…', board })                 → /tickets viewer: read + comment only
+   Data: /api/todo?cr=<board> (GET board, POST ops), images: /api/todo?cr=<board>&img=<id>. */
 (function () {
-  const ST = [['PROGRESS', 'In progress', '#B45309', '#FEF3C7'], ['PLAN', 'Plan', '#1D4ED8', '#DBEAFE'], ['SOLVED', 'Solved', '#15803D', '#DCFCE7']];
+  const ST = [['PROGRESS', 'In Progress', '#B45309', '#FEF3C7'], ['NOT_STARTED', 'Not Started', '#B91C1C', '#FEE2E2'], ['HOLD', 'Hold', '#4B5563', '#E5E7EB'], ['DONE', 'Done', '#15803D', '#DCFCE7']];
+  const PR = [['HIGH', 'High', '#B91C1C', '#FEE2E2'], ['NORMAL', 'Normal', '#1D4ED8', '#DBEAFE'], ['LOW', 'Low', '#4B5563', '#F3F4F6']], PRL = Object.fromEntries(PR.map(p => [p[0], p]));
+  const normS = s => s === 'SOLVED' ? 'DONE' : s === 'PLAN' ? 'NOT_STARTED' : s;
   const STL = Object.fromEntries(ST.map(s => [s[0], s]));
   const css = `.cr,.cr-md,.cr-toast{--c-ink:#1D1D1F;--c-mut:#6E6E73;--c-line:#E5E5EA;--c-card:#fff;--c-soft:#F4F4F5}.cr-md button{font-family:inherit}
 .cr{color:var(--c-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -44,7 +46,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : '';
   const fmtS = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Makassar' }) : '';
-  const pill = s => { const x = STL[s] || STL.PLAN; return `<span class="cr-pill" style="color:${x[2]};background:${x[3]}">${x[1]}</span>`; };
+  const ppill = p => { const x = PRL[p] || PRL.NORMAL; return `<span class="cr-pill" style="color:${x[2]};background:${x[3]};font-weight:700">${x[1]}</span>`; };
+  const pill = s => { const x = STL[normS(s)] || STL.NOT_STARTED; return `<span class="cr-pill" style="color:${x[2]};background:${x[3]}">${x[1]}</span>`; };
   const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   function toast(m) { const t = document.createElement('div'); t.className = 'cr-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
   /* resize an image file / blob to JPEG (max 1600px) before upload */
@@ -52,29 +55,29 @@
 
   function mount(root, opt) {
     if (!document.getElementById('cr-css')) { const st = document.createElement('style'); st.id = 'cr-css'; st.textContent = css; document.head.appendChild(st); }
-    const SPV = !!opt.spv, KEY = opt.key || '', Q = KEY ? '&k=' + encodeURIComponent(KEY) : '';
+    const SPV = !!opt.spv, KEY = opt.key || '', BID = opt.board === 'tmrw' ? 'tmrw' : 'gx', Q = (KEY ? '&k=' + encodeURIComponent(KEY) : ''), CRQ = '/api/todo?cr=' + BID;
     const S = { board: null, f: 'ALL', q: '', open: null, imgs: {} };
-    let seenAt = ''; try { seenAt = localStorage.getItem('gx-cr-seen-' + (SPV ? 'spv' : 'v')) || ''; } catch (e) {}
+    let seenAt = ''; try { seenAt = localStorage.getItem('gx-cr-seen-' + BID + (SPV ? '-spv' : '-v')) || ''; } catch (e) {}
     root.classList.add('cr'); root.innerHTML = '<div class="cr-empty">Loading tickets…</div>';
-    const api = async (body) => { const r = await fetch('/api/todo?cr=1' + Q, body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ('Error ' + r.status)); return j; };
-    const img = async id => { if (S.imgs[id]) return S.imgs[id]; const r = await fetch('/api/todo?cr=1&img=' + encodeURIComponent(id) + Q, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); return (S.imgs[id] = j.data || ''); };
+    const api = async (body) => { const r = await fetch(CRQ + Q, body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ('Error ' + r.status)); return j; };
+    const img = async id => { if (S.imgs[id]) return S.imgs[id]; const r = await fetch(CRQ + '&img=' + encodeURIComponent(id) + Q, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); return (S.imgs[id] = j.data || ''); };
     const lastAct = t => (t.comments || []).reduce((a, c) => c.at > a ? c.at : a, t.updated_at || t.at || '');
     const isNew = t => (t.comments || []).some(c => c.src !== 'gdoc' && c.at > seenAt && (SPV ? !c.spv : c.spv));
     function list() {
-      const B = S.board || { tickets: [] }, T = B.tickets || [], q = S.q.toLowerCase();
+      const B = S.board || { tickets: [] }, T = (B.tickets || []).map(t => (t.status = normS(t.status), t)), q = S.q.toLowerCase(), PO = { HIGH: 0, NORMAL: 1, LOW: 2 };
       const cnt = k => T.filter(t => t.status === k).length;
       const pass = t => (S.f === 'ALL' || t.status === S.f) && (!q || (t.title + ' ' + t.body + ' ' + (t.comments || []).map(c => c.text).join(' ')).toLowerCase().includes(q) || String(t.no) === q.replace('#', ''));
-      const groups = ST.map(([k, lab, fg]) => { const L = T.filter(t => t.status === k && pass(t)).sort((a, b) => k === 'SOLVED' ? String(lastAct(b)).localeCompare(String(lastAct(a))) : a.no - b.no); if (!L.length) return '';
+      const groups = ST.map(([k, lab, fg]) => { const L = T.filter(t => t.status === k && pass(t)).sort((a, b) => k === 'DONE' ? String(lastAct(b)).localeCompare(String(lastAct(a))) : (PO[a.priority] ?? 1) - (PO[b.priority] ?? 1) || a.no - b.no); if (!L.length) return '';
         return `<section class="cr-grp"><div class="cr-gh"><span style="width:9px;height:9px;border-radius:50%;background:${fg}"></span>${lab} · ${L.length}</div><div class="cr-list">${L.map(t => { const c = (t.comments || []), lc = c[c.length - 1];
           return `<button class="cr-row" type="button" data-t="${esc(t.id)}"><span class="cr-no">#${t.no}</span><span><div class="cr-tt">${esc(t.title)}${isNew(t) ? '<span class="cr-new">NEW</span>' : ''}</div><div class="cr-pv">${esc(lc ? lc.by + ': ' + lc.text : String(t.body || '').split('\n').find(Boolean) || '')}</div></span>
-            <span class="cr-meta">${(t.imgs || []).length ? '🖼 ' + t.imgs.length : ''}${c.length ? '<span>💬 ' + c.length + '</span>' : ''}<span>${fmtS(lastAct(t))}</span>${pill(t.status)}</span></button>`; }).join('')}</div></section>`; }).join('');
-      root.innerHTML = `<div class="cr-hd"><div><h2>${esc(B.title || 'Change Requests')}</h2><p>${esc(B.to ? 'To: ' + B.to : '')}${B.to ? ' · ' : ''}${T.length} tickets${SPV ? '' : ' · you can read and comment'}</p></div><span class="cr-sp"></span>
-        ${SPV ? `<button class="cr-b" type="button" data-cr-link>🔗 Copy viewer link</button><a class="cr-b" data-cr-open target="_blank" rel="noopener" href="/tickets?k=${esc(B.key || '')}">Open viewer ↗</a><button class="cr-b pri" type="button" data-cr-add>+ New request</button>` : ''}</div>
+            <span class="cr-meta">${(t.imgs || []).length ? '🖼 ' + t.imgs.length : ''}${c.length ? '<span>💬 ' + c.length + '</span>' : ''}<span>${fmtS(lastAct(t))}</span>${t.priority === 'HIGH' ? ppill('HIGH') : ''}${pill(t.status)}</span></button>`; }).join('')}</div></section>`; }).join('');
+      root.innerHTML = `<div class="cr-hd"><div><h2>${esc(B.title || 'Improvement')}</h2><p>${esc(B.to ? 'To: ' + B.to : '')}${B.to ? ' · ' : ''}${T.length} tickets${SPV ? '' : ' · you can read and comment'}</p></div><span class="cr-sp"></span>
+        ${SPV ? `<button class="cr-b" type="button" data-cr-link>🔗 Copy viewer link</button><a class="cr-b" data-cr-open target="_blank" rel="noopener" href="/tickets?b=${BID}&k=${esc(B.key || '')}">Open viewer ↗</a><button class="cr-b pri" type="button" data-cr-add>+ New request</button>` : ''}</div>
         <div class="cr-bar">${[['ALL', 'All', T.length], ...ST.map(s => [s[0], s[1], cnt(s[0])])].map(([k, l, n]) => `<button class="cr-chip" type="button" data-f="${k}" aria-pressed="${S.f === k}">${l}<b>${n}</b></button>`).join('')}<span class="cr-sp"></span><input class="cr-q" type="search" placeholder="Search tickets…" value="${esc(S.q)}" aria-label="Search tickets"></div>
         ${groups || '<div class="cr-list"><div class="cr-empty">No tickets match.</div></div>'}`;
     }
     async function load() { try { const j = await api(); S.board = j.board; list(); if (S.open) detail(S.open, true); } catch (e) { root.innerHTML = `<div class="cr-empty">${esc(e.message)}</div>`; } }
-    function markSeen() { try { const t = new Date().toISOString(); localStorage.setItem('gx-cr-seen-' + (SPV ? 'spv' : 'v'), t); } catch (e) {} }
+    function markSeen() { try { const t = new Date().toISOString(); localStorage.setItem('gx-cr-seen-' + BID + (SPV ? '-spv' : '-v'), t); } catch (e) {} }
 
     let MD = null;
     function detail(id, keep) {
@@ -82,9 +85,10 @@
       S.open = id; const draft = keep && MD ? (MD.querySelector('[data-cbox]') || {}).value : '';
       if (!MD) { MD = document.createElement('div'); MD.className = 'cr-md'; document.body.appendChild(MD); MD.addEventListener('click', onMd); MD.addEventListener('paste', onPaste); }
       let name = ''; try { name = localStorage.getItem('gx-cr-name') || ''; } catch (e) {}
-      MD.innerHTML = `<div class="cr-mb" role="dialog" aria-modal="true" aria-label="Ticket #${t.no}"><div class="cr-mh"><span class="cr-no" style="padding-top:5px">#${t.no}</span><h3>${esc(t.title)}</h3>${pill(t.status)}<button class="cr-x" type="button" data-close aria-label="Close">✕</button></div>
+      MD.innerHTML = `<div class="cr-mb" role="dialog" aria-modal="true" aria-label="Ticket #${t.no}"><div class="cr-mh"><span class="cr-no" style="padding-top:5px">#${t.no}</span><h3>${esc(t.title)}</h3>${ppill(t.priority)}${pill(t.status)}<button class="cr-x" type="button" data-close aria-label="Close">✕</button></div>
         <div style="font-size:12px;color:#8E8E93">Created ${fmt(t.at)}${t.solvedAt ? ' · solved ' + fmt(t.solvedAt) : ''}</div>
-        ${SPV ? `<div class="cr-lab">Status</div><div class="cr-seg">${ST.map(([k, l, fg, bg]) => `<button type="button" data-st="${k}" style="${t.status === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div>
+        ${SPV ? `<div class="cr-row2" style="gap:18px;align-items:flex-end"><div><div class="cr-lab">Status</div><div class="cr-seg">${['NOT_STARTED', 'HOLD', 'PROGRESS', 'DONE'].map(x => STL[x]).map(([k, l, fg, bg]) => `<button type="button" data-st="${k}" style="${normS(t.status) === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div></div>
+          <div><div class="cr-lab">Priority</div><div class="cr-seg">${PR.map(([k, l, fg, bg]) => `<button type="button" data-pr="${k}" style="${(t.priority || 'NORMAL') === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div></div></div>
           <div class="cr-lab">Title</div><input class="cr-in" data-ti value="${esc(t.title)}" maxlength="200">
           <div class="cr-lab">Details (current · request · purpose)</div><textarea class="cr-ta" data-bo maxlength="8000">${esc(t.body)}</textarea>
           <div class="cr-row2" style="margin-top:8px"><button class="cr-b dk sm" type="button" data-save>Save changes</button><span class="cr-sp"></span><button class="cr-b sm red" type="button" data-del>Delete ticket</button></div>`
@@ -107,6 +111,7 @@
       const t = (S.board.tickets || []).find(x => x.id === S.open); if (!t) return;
       const go = async (body, msg) => { try { const j = await api(body); S.board = j.board; list(); detail(t.id, true); if (msg) toast(msg); return true; } catch (er) { toast(er.message); return false; } };
       const st = e.target.closest('[data-st]'); if (st) return go({ op: 'ticket.upd', id: t.id, status: st.dataset.st }, 'Status → ' + STL[st.dataset.st][1]);
+      const pr = e.target.closest('[data-pr]'); if (pr) return go({ op: 'ticket.upd', id: t.id, priority: pr.dataset.pr }, 'Priority → ' + PRL[pr.dataset.pr][1]);
       if (e.target.closest('[data-save]')) return go({ op: 'ticket.upd', id: t.id, title: MD.querySelector('[data-ti]').value, body: MD.querySelector('[data-bo]').value }, 'Saved ✓');
       if (e.target.closest('[data-del]')) { if (confirm('Delete ticket #' + t.no + ' "' + t.title + '"? This cannot be undone.')) { await go({ op: 'ticket.del', id: t.id }, 'Ticket deleted'); MD && MD.remove(); MD = null; S.open = null; } return; }
       const ri = e.target.closest('[data-rmimg]'); if (ri) { e.stopPropagation(); return go({ op: 'ticket.upd', id: t.id, imgs: (t.imgs || []).filter(x => x !== ri.dataset.rmimg) }, 'Screenshot removed'); }
@@ -123,9 +128,9 @@
     root.addEventListener('click', async e => {
       const f = e.target.closest('[data-f]'); if (f) { S.f = f.dataset.f; list(); return; }
       const r = e.target.closest('[data-t]'); if (r) { detail(r.dataset.t); return; }
-      if (e.target.closest('[data-cr-link]')) { const u = new URL('/tickets?k=' + (S.board.key || ''), location.href).href; try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓ — send it to the software team'); } catch (er) { prompt('Viewer link:', u); } return; }
+      if (e.target.closest('[data-cr-link]')) { const u = new URL('/tickets?b=' + BID + '&k=' + (S.board.key || ''), location.href).href; try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓ — send it to the software team'); } catch (er) { prompt('Viewer link:', u); } return; }
       if (e.target.closest('[data-cr-add]')) { const title = prompt('New request — short title (e.g. "Export Excel - add CID column"):'); if (!title || !title.trim()) return;
-        try { const j = await api({ op: 'ticket.add', title: title.trim(), status: 'PLAN', body: 'Current:\n\nRequest:\n\nPurpose:' }); S.board = j.board; list(); detail(j.item.id); toast('Request #' + j.item.no + ' created — add details & screenshots'); } catch (er) { toast(er.message); } }
+        try { const j = await api({ op: 'ticket.add', title: title.trim(), status: 'NOT_STARTED', priority: 'NORMAL', body: 'Current:\n\nRequest:\n\nPurpose:' }); S.board = j.board; list(); detail(j.item.id); toast('Request #' + j.item.no + ' created — add details & screenshots'); } catch (er) { toast(er.message); } }
     });
     load(); setInterval(() => { if (!document.hidden && !MD) load(); }, 60000); setTimeout(markSeen, 4000);
     return { reload: load };

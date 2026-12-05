@@ -25,6 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 .banner{border-radius:12px;padding:11px 14px;font-size:13px;margin-bottom:16px;line-height:1.5}.banner.w{background:var(--obg);color:#92400E}.banner.e{background:var(--rbg);color:#991B1B}.banner.i{background:var(--bbg);color:#1E3A8A}
 .hidden{display:none!important}
+.crsw{display:inline-flex;gap:4px;background:#ECECF0;border-radius:12px;padding:4px;margin-bottom:16px;max-width:100%;overflow-x:auto}.crsw button{border:0;background:none;border-radius:9px;padding:8px 14px;font:600 13.5px/1 inherit;cursor:pointer;white-space:nowrap;color:#6E6E73}.crsw button[aria-pressed="true"]{background:#fff;color:#1D1D1F;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .rx-top .grow,.rx-h .grow,.rx-f .grow{flex:1}
 .rx-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}.rx-yrs{display:inline-flex;gap:4px}.rx-yrs .btn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.rx-yt{font-size:13px;font-weight:700;color:var(--muted)}.rx-yt b{color:var(--ink)}
 .rx-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-bottom:14px}
@@ -142,7 +143,7 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 <header class="top">
   <a href="/"><img class="logo" src="wordmark.png" alt="GlobalXtreme"></a>
   <h1>Helpdesk Management</h1>
-  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="react" aria-pressed="false">Recap Reactivation</button><button data-tab="cr" aria-pressed="false">Change Requests <span class="ibadge hidden" id="crBadge"></span></button><button data-tab="links" aria-pressed="false">Links</button></div>
+  <div class="tabs" role="tablist"><button data-tab="todo" aria-pressed="true">Personal To-Do List <span class="ibadge hidden" id="iBadge"></span></button><button data-tab="h1" aria-pressed="false">Management Report</button><button data-tab="react" aria-pressed="false">Recap Reactivation</button><button data-tab="cr" aria-pressed="false">Improvements</button><button data-tab="links" aria-pressed="false">Links</button></div>
   <div class="sp"></div>
   <span id="saveState" style="font-size:12px;color:var(--muted)"></span>
   <div id="gxBell"></div>
@@ -192,7 +193,10 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
   </section>
 
   <!-- ================= CHANGE REQUESTS (GX Connect → software team) ================= -->
-  <section id="tab-cr" class="hidden"><div id="crRoot"></div></section>
+  <section id="tab-cr" class="hidden">
+    <div class="crsw" role="tablist" aria-label="Improvement boards"><button type="button" data-crb="gx" aria-pressed="true">GX Connect Improvement</button><button type="button" data-crb="tmrw" aria-pressed="false">TMRW Labs Improvement</button></div>
+    <div id="crRoot-gx"></div><div id="crRoot-tmrw" class="hidden"></div>
+  </section>
 
   <!-- ================= LINKS ================= -->
   <section id="tab-links" class="hidden">
@@ -876,6 +880,14 @@ $('#tab-react').addEventListener('click', async e => {
   const c = e.target.closest('[data-rx-copy]'); if (c) { const u = c.dataset.rxCopy === 'm' ? rxUrl(RX.year, RX.mon) : rxUrl(RX.year); try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓'); } catch (er) { prompt('Copy viewer link:', u); } }
 });
 
+/* Improvement boards: GX Connect · TMRW Labs (cr.js) — one tab, switch between boards */
+window.__crM = {};
+function crBoard(b) { window.__crB = b; $$('[data-crb]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.crb === b)));
+  ['gx', 'tmrw'].forEach(x => $('#crRoot-' + x).classList.toggle('hidden', x !== b));
+  if (!window.__crM[b] && window.GXCR) window.__crM[b] = GXCR.mount($('#crRoot-' + b), { spv: true, board: b });
+  const h = b === 'tmrw' ? '#cr-tmrw' : '#cr'; if (location.hash !== h) history.replaceState(null, '', h); }
+document.addEventListener('click', e => { const x = e.target.closest('[data-crb]'); if (x) crBoard(x.dataset.crb); });
+
 /* ======================= LINKS ======================= */
 const QL = {
   tools: [['📊', 'Helpdesk Report', 'Aftersales', '/helpdesk-report'], ['⭐', 'Helpdesk Performance Report', 'Best Employee', '/helpdesk-performance'], ['👥', 'Helpdesk Employee Directory', 'Helpdesk', '/helpdesk-directory']],
@@ -888,9 +900,9 @@ $('#qlTools').innerHTML = QL.tools.map(qlc).join(''); $('#qlTeam').innerHTML = Q
 
 /* ======================= tabs ======================= */
 let HT_SYNC = false;
-function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'react', 'cr', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); if (k === 'cr' && !window.__crM && window.GXCR) window.__crM = GXCR.mount($('#crRoot'), { spv: true }); }
+function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'h1', 'react', 'cr', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); if (k === 'cr') crBoard(location.hash === '#cr-tmrw' ? 'tmrw' : (window.__crB || 'gx')); }
 $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
-const HT = { '#todo': 'todo', '#h1': 'h1', '#react': 'react', '#cr': 'cr', '#links': 'links' };
+const HT = { '#todo': 'todo', '#h1': 'h1', '#react': 'react', '#cr': 'cr', '#cr-tmrw': 'cr', '#links': 'links' };
 if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'react' || k === 'cr' || k === 'links') showTab(k); } catch (e) {} }
 addEventListener('hashchange', () => { if (HT[location.hash]) showTab(HT[location.hash]); });
 HT_SYNC = true;

@@ -306,18 +306,22 @@ export default async function handler(req, res) {
        doc cr-board { key, title, to, tickets:[{id,no,status,title,body,imgs[],comments[]}] }, images in cr-img-<id>.
        SPV edits everything; whoever holds the viewer key (?k=) can read and comment only. */
     if (q.get('cr') != null) {
-      const CRK = 'cr-board', spv = authed(req), k = String(q.get('k') || '');
+      const BID = q.get('cr') === 'tmrw' ? 'tmrw' : 'gx', CRK = BID === 'tmrw' ? 'cr-board-tmrw' : 'cr-board', spv = authed(req), k = String(q.get('k') || '');
+      const DEF_T = { gx: 'GX Connect Improvement', tmrw: 'TMRW Labs Improvement' }[BID];
+      /* statuses follow the to-do list: Not Started / In Progress / Hold / Done (old SOLVED → DONE, PLAN → NOT_STARTED) */
+      const ST4 = ['NOT_STARTED', 'PROGRESS', 'HOLD', 'DONE'], PRI = ['HIGH', 'NORMAL', 'LOW'];
+      const normT = t => { if (t.status === 'SOLVED') t.status = 'DONE'; if (t.status === 'PLAN') t.status = 'NOT_STARTED'; if (!ST4.includes(t.status)) t.status = 'NOT_STARTED'; if (!PRI.includes(t.priority)) t.priority = 'NORMAL'; return t; };
       const { d: CB } = await docOf(CRK); const hasKey = !!(CB && CB.key && k && k.length >= 16 && k === CB.key);
       if (!spv && !hasKey) return json(res, { error: 'no-access', detail: 'Link viewer tidak valid.' }, 403);
-      const pub = D => { const o = { ...D, tickets: D.tickets || [] }; if (!spv) delete o.key; return o; };
+      const pub = D => { const o = { ...D, board: BID, title: (D && D.title) || DEF_T, tickets: ((D && D.tickets) || []).map(normT) }; if (!spv) delete o.key; return o; };
       if (req.method === 'GET') {
         const img = q.get('img');
         if (img) { if (!/^i[a-z0-9]{1,20}$/.test(img) || (!spv && !(CB.tickets || []).some(t => (t.imgs || []).includes(img)))) return json(res, { error: 'not-found' }, 404);
           const { d } = await docOf('cr-img-' + img); if (!d || !d.data) return json(res, { error: 'not-found' }, 404); res.setHeader('cache-control', 'private, max-age=86400'); return json(res, { data: d.data, w: d.w, h: d.h }); }
-        return json(res, { board: CB && CB.tickets ? pub(CB) : { title: 'Change Requests', tickets: [] }, spv });
+        return json(res, { board: pub(CB || {}), spv });
       }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
-      const b = await readJson(req), op = b.op, now = new Date().toISOString(), ST3 = ['PLAN', 'PROGRESS', 'SOLVED'];
+      const b = await readJson(req), op = b.op, now = new Date().toISOString();
       if (op !== 'comment' && !spv) return json(res, { error: 'spv-login-required', detail: 'Viewer hanya bisa menambah komentar.' }, 401);
       if (op === 'img.add') {   // SPV uploads a screenshot (already resized in the browser)
         const data = String(b.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 1600000) return json(res, { error: 'bad-image', detail: 'Gambar tidak valid / terlalu besar.' }, 400);
@@ -326,7 +330,7 @@ export default async function handler(req, res) {
       }
       let err = '', out = null;
       await saveDoc(CRK, D => {
-        D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = 'Change Requests';
+        D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = DEF_T; D.tickets.forEach(normT);
         const T = D.tickets.find(t => t.id === b.id);
         const imgs = a => (Array.isArray(a) ? a : []).filter(x => /^i[a-z0-9]{1,20}$/.test(x)).slice(0, 20);
         if (op === 'comment') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; } const text = str(b.text, 3000).trim(), by = spv ? 'Putri Izza' : str(b.by, 60).trim();
@@ -334,10 +338,11 @@ export default async function handler(req, res) {
           (T.comments = T.comments || []).push(out = { id: 'm' + randomUUID().replace(/-/g, '').slice(0, 10), by, text, at: now, spv: !!spv }); T.comments = T.comments.slice(-200); T.updated_at = now; }
         else if (op === 'ticket.add') { const title = str(b.title, 200).trim(); if (!title) { err = 'Judul wajib diisi.'; return false; }
           const no = D.tickets.reduce((a, t) => Math.max(a, +t.no || 0), 0) + 1;
-          D.tickets.push(out = { id: 'c' + randomUUID().replace(/-/g, '').slice(0, 10), no, status: ST3.includes(b.status) ? b.status : 'PLAN', title, body: str(b.body, 8000), imgs: imgs(b.imgs), comments: [], at: now, updated_at: now }); }
+          D.tickets.push(out = { id: 'c' + randomUUID().replace(/-/g, '').slice(0, 10), no, status: ST4.includes(b.status) ? b.status : 'NOT_STARTED', priority: PRI.includes(b.priority) ? b.priority : 'NORMAL', title, body: str(b.body, 8000), imgs: imgs(b.imgs), comments: [], at: now, updated_at: now }); }
         else if (op === 'ticket.upd') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; }
           if (b.title != null && str(b.title, 200).trim()) T.title = str(b.title, 200).trim(); if (b.body != null) T.body = str(b.body, 8000);
-          if (ST3.includes(b.status) && b.status !== T.status) { T.status = b.status; T.statusAt = now; if (b.status === 'SOLVED') T.solvedAt = now; }
+          if (ST4.includes(b.status) && b.status !== T.status) { T.status = b.status; T.statusAt = now; if (b.status === 'DONE') T.solvedAt = now; }
+          if (PRI.includes(b.priority)) T.priority = b.priority;
           if (b.imgs != null) T.imgs = imgs(b.imgs); T.updated_at = now; out = T; }
         else if (op === 'ticket.del') { D.tickets = D.tickets.filter(t => t.id !== b.id); }
         else if (op === 'cmt.del') { if (T) T.comments = (T.comments || []).filter(c => c.id !== b.cid); }

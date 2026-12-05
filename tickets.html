@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Change Requests · GX CS</title>
+<title>Improvement · GX CS</title>
 <link rel="icon" href="mark.png">
 <style>
 :root{--bg:#F5F5F7}
@@ -16,15 +16,17 @@ main{max-width:1000px;margin:0 auto;padding:22px 16px 60px}
 </style>
 </head>
 <body>
-<header class="top"><img src="wordmark.png" alt="GlobalXtreme"><span>Customer Service · Change Requests</span></header>
+<header class="top"><img src="wordmark.png" alt="GlobalXtreme"><span>Customer Service · Improvement tickets</span></header>
 <main><div id="cr"></div></main>
 <script src="cr.js"></script>
 <script>
 /* Viewer for the software team: read the tickets and comment on progress. Access = the key in the link (?k=…). */
 (function () {
   const k = new URLSearchParams(location.search).get('k') || '';
-  if (!/^[a-z0-9]{16,40}$/i.test(k)) { document.getElementById('cr').innerHTML = '<div class="msg">This link is not valid. Ask Putri Izza for the change-request viewer link.</div>'; return; }
-  GXCR.mount(document.getElementById('cr'), { key: k });
+  if (!/^[a-z0-9]{16,40}$/i.test(k)) { document.getElementById('cr').innerHTML = '<div class="msg">This link is not valid. Ask Putri Izza for the viewer link.</div>'; return; }
+  const b = new URLSearchParams(location.search).get('b') === 'tmrw' ? 'tmrw' : 'gx';
+  document.title = (b === 'tmrw' ? 'TMRW Labs' : 'GX Connect') + ' Improvement · GX CS';
+  GXCR.mount(document.getElementById('cr'), { key: k, board: b });
 })();
 </script>
 </body>

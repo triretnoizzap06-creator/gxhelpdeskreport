@@ -112,17 +112,21 @@
       if (e.target === MD || e.target.closest('[data-close]')) { MD.remove(); MD = null; S.open = null; return; }
       const zi = e.target.closest('.cr-im img'); if (zi && !e.target.closest('[data-rmimg]')) { const z = document.createElement('div'); z.className = 'cr-zoom'; z.innerHTML = `<img alt="Screenshot" src="${zi.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
       const t = (S.board.tickets || []).find(x => x.id === S.open); if (!t) return;
-      const go = async (body, msg) => { try { const j = await api(body); S.board = j.board; list(); detail(t.id, true); if (msg) toast(msg); return true; } catch (er) { toast(er.message); return false; } };
-      const st = e.target.closest('[data-st]'); if (st) return go({ op: 'ticket.upd', id: t.id, status: st.dataset.st }, 'Status → ' + STL[st.dataset.st][1]);
-      const pr = e.target.closest('[data-pr]'); if (pr) return go({ op: 'ticket.upd', id: t.id, priority: pr.dataset.pr }, 'Priority → ' + PRL[pr.dataset.pr][1]);
-      if (e.target.closest('[data-save]')) return go({ op: 'ticket.upd', id: t.id, title: MD.querySelector('[data-ti]').value, body: MD.querySelector('[data-bo]').value }, 'Saved ✓');
+      /* optimistic: tampilan langsung berubah, simpan di belakang; kalau gagal dikembalikan */
+      const go = async (body, msg, local) => { const snap = local ? JSON.stringify(S.board) : null;
+        if (local) { local(t); list(); if (MD) detail(t.id, true); if (msg) toast(msg); }
+        try { const j = await api(body); S.board = j.board; list(); if (MD && S.open && !(MD.contains(document.activeElement) && document.activeElement.matches('input,textarea,[contenteditable]'))) detail(S.open, true); if (msg && !local) toast(msg); return true; }
+        catch (er) { if (snap) { S.board = JSON.parse(snap); list(); if (MD && S.open) detail(S.open, true); } toast('Not saved — ' + er.message); return false; } };
+      const st = e.target.closest('[data-st]'); if (st) return go({ op: 'ticket.upd', id: t.id, status: st.dataset.st }, 'Status → ' + STL[st.dataset.st][1], x => { x.status = st.dataset.st; });
+      const pr = e.target.closest('[data-pr]'); if (pr) return go({ op: 'ticket.upd', id: t.id, priority: pr.dataset.pr }, 'Priority → ' + PRL[pr.dataset.pr][1], x => { x.priority = pr.dataset.pr; });
+      if (e.target.closest('[data-save]')) { const ti = MD.querySelector('[data-ti]').value, bo = MD.querySelector('[data-bo]').value; return go({ op: 'ticket.upd', id: t.id, title: ti, body: bo }, 'Saved ✓', x => { if (ti.trim()) x.title = ti.trim(); x.body = bo; }); }
       if (e.target.closest('[data-del]')) { if (confirm('Delete ticket "' + t.title + '"? This cannot be undone.')) { await go({ op: 'ticket.del', id: t.id }, 'Ticket deleted'); MD && MD.remove(); MD = null; S.open = null; } return; }
-      const ri = e.target.closest('[data-rmimg]'); if (ri) { e.stopPropagation(); return go({ op: 'ticket.upd', id: t.id, imgs: (t.imgs || []).filter(x => x !== ri.dataset.rmimg) }, 'Screenshot removed'); }
-      const rc = e.target.closest('[data-rmc]'); if (rc) { if (confirm('Delete this comment?')) go({ op: 'cmt.del', id: t.id, cid: rc.dataset.rmc }); return; }
+      const ri = e.target.closest('[data-rmimg]'); if (ri) { e.stopPropagation(); const L2 = (t.imgs || []).filter(x => x !== ri.dataset.rmimg); return go({ op: 'ticket.upd', id: t.id, imgs: L2 }, 'Screenshot removed', x => { x.imgs = L2; }); }
+      const rc = e.target.closest('[data-rmc]'); if (rc) { if (confirm('Delete this comment?')) go({ op: 'cmt.del', id: t.id, cid: rc.dataset.rmc }, '', x => { x.comments = (x.comments || []).filter(c => c.id !== rc.dataset.rmc); }); return; }
       if (e.target.closest('[data-send]')) { const tx = MD.querySelector('[data-cbox]').value.trim(), nm = SPV ? 'Putri Izza' : (MD.querySelector('[data-nm]').value || '').trim();
         if (!nm) { toast('Please write your name first'); MD.querySelector('[data-nm]').focus(); return; } if (!tx) return;
         if (!SPV) try { localStorage.setItem('gx-cr-name', nm); } catch (er) {}
-        MD.querySelector('[data-cbox]').value = ''; if (!(await go({ op: 'comment', id: t.id, by: nm, text: tx }, 'Comment sent ✓'))) MD.querySelector('[data-cbox]').value = tx; }
+        MD.querySelector('[data-cbox]').value = ''; if (!(await go({ op: 'comment', id: t.id, by: nm, text: tx }, 'Comment sent ✓', x => { (x.comments = x.comments || []).push({ id: 'tmp' + Date.now(), by: nm, text: tx, at: new Date().toISOString(), spv: SPV }); }))) { const cb = MD && MD.querySelector('[data-cbox]'); if (cb) cb.value = tx; } }
     }
     root.addEventListener('change', e => { if (e.target.matches('[data-file]')) upload([...e.target.files]); });
     document.addEventListener('change', e => { if (MD && MD.contains(e.target) && e.target.matches('[data-file]')) upload([...e.target.files]); });

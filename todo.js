@@ -115,10 +115,10 @@ const SCHED = 'team-roster-schedule';
 const readSchedule = async () => { const { d } = await docOf(SCHED); return { list: Array.isArray(d.list) ? d.list : [], done: Array.isArray(d.done) ? d.done : [] }; };
 const saveSchedule = sc => saveDoc(SCHED, d => { d.list = sc.list; d.done = (sc.done || d.done || []).slice(0, 50); });
 const todayWita = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-async function runSchedule() {
-  const sc = await readSchedule(), due = sc.list.filter(x => x.at <= todayWita()); if (!due.length) return;
+async function runSchedule(sc0) {
+  const sc = sc0 || await readSchedule(), due = sc.list.filter(x => x.at <= todayWita()); if (!due.length) return false;
   for (const x of due) { try { await rosterMove(x.team, x.name, x.to === 'ARCHIVE' ? null : x.to, x.reason, 'SPV (jadwal ' + x.at + ')'); } catch (e) { continue; } sc.done.unshift({ ...x, ranAt: new Date().toISOString() }); }
-  sc.list = sc.list.filter(x => !due.includes(x)); await saveSchedule(sc);
+  sc.list = sc.list.filter(x => !due.includes(x)); await saveSchedule(sc); return true;
 }
 
 export default async function handler(req, res) {
@@ -132,8 +132,8 @@ export default async function handler(req, res) {
       if (!TEAMS.includes(team)) return json(res, { error: 'bad-team' }, 400);
       if (req.method === 'GET') {
         const since = new Date(Date.now() - 62 * 864e5).toISOString();
-        const rows = must(await db().from('gx_tasks').select(TEAM_COLS).eq('team', team).or(`status.neq.DONE,updated_at.gte.${since}`).order('due', { ascending: true, nullsFirst: false }).order('updated_at', { ascending: false }).limit(300));
-        return json(res, { tasks: await withTimes(rows || []) });
+        const [rq, tm] = await Promise.all([db().from('gx_tasks').select(TEAM_COLS).eq('team', team).or(`status.neq.DONE,updated_at.gte.${since}`).order('due', { ascending: true, nullsFirst: false }).order('updated_at', { ascending: false }).limit(300), dueTimes()]);
+        const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; }); return json(res, { tasks: rows });
       }
       if (req.method === 'PATCH') {
         const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);
@@ -154,7 +154,7 @@ export default async function handler(req, res) {
       const key = 'team-board-' + team.toLowerCase();
       const read = async () => { const row = must(await db().from('gx_docs').select('data,revision').eq('key', key).maybeSingle()); const d = (row && row.data) || {};
         return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], eos: Array.isArray(d.eos) ? d.eos : [], presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
-      if (req.method === 'GET') { await runSchedule(); const r = await read(), sc = await readSchedule(); return json(res, { board: r.data, revision: r.revision, canRoster: authed(req) || teamAuthed(req), schedule: sc.list.filter(x => x.team === team || x.to === team) }); }
+      if (req.method === 'GET') { let [sc, r] = await Promise.all([readSchedule(), read()]); if (await runSchedule(sc)) [sc, r] = await Promise.all([readSchedule(), read()]); return json(res, { board: r.data, revision: r.revision, canRoster: authed(req) || teamAuthed(req), schedule: sc.list.filter(x => x.team === team || x.to === team) }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), op = str(b.op, 20), now = new Date().toISOString();
       const nm = v => str(v, 60).replace(/\s+/g, ' ').trim(), spv = authed(req), mem = memberOf(req);
@@ -333,8 +333,8 @@ export default async function handler(req, res) {
         const id = 'i' + randomUUID().replace(/-/g, '').slice(0, 12);
         await saveDoc('cr-img-' + id, d => { d.data = data; d.w = +b.w || 0; d.h = +b.h || 0; d.at = now; }); return json(res, { ok: true, id });
       }
-      let err = '', out = null;
-      await saveDoc(CRK, D => {
+      let err = '', out = null, NB = null;
+      await saveDoc(CRK, D => { NB = D;
         D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = DEF_T; D.tickets.forEach(normT);
         const T = D.tickets.find(t => t.id === b.id);
         const imgs = a => (Array.isArray(a) ? a : []).filter(x => /^i[a-z0-9]{1,20}$/.test(x)).slice(0, 20);
@@ -356,7 +356,7 @@ export default async function handler(req, res) {
         D.updatedAt = now;
       });
       if (err) return json(res, { error: 'bad-request', detail: err }, 400);
-      const { d: NB } = await docOf(CRK); return json(res, { ok: true, item: out, board: pub(NB) });
+      return json(res, { ok: true, item: out, board: pub(NB) });
     }
     if (q.get('vip') != null) {
       if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'team-login-required' }, 401);
@@ -419,15 +419,17 @@ export default async function handler(req, res) {
       const from = q.get('from'), to = q.get('to');
       if (okMonth(from) && okMonth(to)) {
         if (from > to) return json(res, { error: 'bad-month' }, 400);
-        const rows = must(await db().from('gx_tasks').select('*').gte('month', from).lte('month', to).order('month').order('section').order('sort').order('created_at').limit(3000));
-        return json(res, { tasks: await withTimes(rows || []) });
+        const [rq, tm] = await Promise.all([db().from('gx_tasks').select('*').gte('month', from).lte('month', to).order('month').order('section').order('sort').order('created_at').limit(3000), dueTimes()]);
+        const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; }); return json(res, { tasks: rows });
       }
       const month = q.get('month');
-      const mrows = must(await db().from('gx_tasks').select('month').limit(5000));
-      const months = [...new Set((mrows || []).map(r => r.month))].sort();
+      /* parallel: daftar bulan, task bulan ini & jam due dibaca sekaligus (lebih cepat) */
+      const [mq, rq, tm] = await Promise.all([db().from('gx_tasks').select('month').limit(5000),
+        okMonth(month) ? db().from('gx_tasks').select('*').eq('month', month).order('section').order('sort').order('created_at') : Promise.resolve({ data: [] }), dueTimes()]);
+      const months = [...new Set((must(mq) || []).map(r => r.month))].sort();
       if (!okMonth(month)) return json(res, { tasks: [], months });
-      const rows = must(await db().from('gx_tasks').select('*').eq('month', month).order('section').order('sort').order('created_at'));
-      return json(res, { tasks: await withTimes(rows || []), months });
+      const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; });
+      return json(res, { tasks: rows, months });
     }
     if (req.method === 'DELETE') {
       const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);

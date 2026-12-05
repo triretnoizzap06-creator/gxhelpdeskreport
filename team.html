@@ -797,7 +797,7 @@ function applyRoster() {
   $('#me').innerHTML = '<option value="">— select your name —</option>' + CFG.roster.map(([f, k]) => `<option value="${esc(f)}" ${f === ME ? 'selected' : ''}>${esc(k)}</option>`).join('') + `<option value="SPV" ${ME === 'SPV' ? 'selected' : ''}>⭐ Putri Izza</option>`;
   if (typeof renderDesks === 'function') renderDesks();
 }
-function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?board
+function localOp(b, noStore) {   // preview tanpa server: logika sama dengan /api/todo?board (noStore = dipakai untuk tampilan instan saat online)
   const D = BD.data, now = new Date().toISOString(), id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   if (!D.roster) D.roster = DEF_ROSTER.slice();
   if (b.op === 'roster.add') { if (D.roster.some(x => x.name.toLowerCase() === b.name.toLowerCase())) return 'Name already exists.'; D.roster.push({ name: b.name, nick: b.nick || b.name.split(' ')[0] }); }
@@ -814,7 +814,7 @@ function localOp(b) {   // preview tanpa server: logika sama dengan /api/todo?bo
   else if (b.op === 'eos.ack') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.ack = { ...(x.ack || {}) }; if (b.undo) delete x.ack[b.by || ME]; else x.ack[b.by || ME] = now; } }
   else if (b.op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; if (b.reply) (x.comments = x.comments || []).push({ id, by: 'SPV', at: now, text: b.reply }); } }
   else if (b.op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id); if (x) (x.comments = x.comments || []).push({ id, by: b.by, at: now, text: b.text }); }
-  try { localStorage.setItem(PKEY, JSON.stringify(D)); } catch (e) {}
+  if (!noStore) try { localStorage.setItem(PKEY, JSON.stringify(D)); } catch (e) {}
   return null;
 }
 async function loadBoard() {
@@ -828,7 +828,16 @@ async function bop(b, quiet) {
   if (needMe && !ME) { needLogin(); return false; }
   b.by = b.as || ME; delete b.as;
   if (!BD.online) { const err = localOp(b); if (err) { toast(err); return false; } applyRoster(); render(); if (!quiet) toast('Preview — saved in this browser only'); return true; }
-  const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...b, defaultRoster: DEF_ROSTER }) });
+  const send = () => jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...b, defaultRoster: DEF_ROSTER }) });
+  /* tampilan instan: perubahan langsung terlihat, simpan ke server di belakang; kalau gagal dikembalikan + pesan */
+  if (!/^roster\./.test(b.op)) { const snap = JSON.stringify(BD.data); let err = null; try { err = localOp({ ...b }, true); } catch (e) { err = 'x'; }
+    if (!err) { applyRoster(); render(); if (!quiet) toast('Saved ✓');
+      BD.pending = (BD.pending || 0) + 1;
+      send().then(r => { BD.pending--; if (r && r.status === 200 && r.j.board) { if (!BD.pending) { BD.data = r.j.board; BD.canRoster = !!r.j.canRoster; applyRoster(); render(); } }
+        else { BD.data = JSON.parse(snap); applyRoster(); render(); toast('Not saved — ' + ((r && r.j && (r.j.detail || r.j.error)) || 'check your connection')); } });
+      return true; }
+    BD.data = JSON.parse(snap); }
+  const r = await send();
   if (r && r.status === 200 && r.j.board) { BD.data = r.j.board; BD.canRoster = !!r.j.canRoster; applyRoster(); render(); if (!quiet) toast('Saved ✓'); return true; }
   toast((r && r.j && (r.j.detail || r.j.error)) || 'Save failed'); return false;
 }
@@ -1020,7 +1029,7 @@ async function loadDesk() {
   else if (!r || (r.status >= 500 && !(r.j && r.j.error)) || r.status === 404) { DK.online = false; DK.canEdit = true; try { DK.data = JSON.parse(localStorage.getItem(DKEY) || 'null') || { desks: {} }; } catch (e) {} }
   LOADED.d = true; renderDesks(); if (DK.open) drawDesk(); bootDone();
 }
-function localDesk(b) {
+function localDesk(b, noStore) {
   const D = DK.data, me = D.desks[b.name] = D.desks[b.name] || { tpls: [] }, now = new Date().toISOString();
   if (b.op === 'photo') me.photo = b.photo;
   else if (b.op === 'profile') Object.assign(me, { tagline: b.tagline, emoji: b.emoji, color: b.color || me.color, props: b.props || me.props, dk: b.dk || me.dk, ch: b.ch || me.ch, sc: b.sc || me.sc });
@@ -1030,11 +1039,18 @@ function localDesk(b) {
   else if (b.op === 'tpl.use') { const y = me.tpls.find(z => z.id === b.id); if (y) y.uses = (y.uses || 0) + 1; }
   else if (b.op === 'tpl.pin') { const y = me.tpls.find(z => z.id === b.id); if (y) y.pin = !!b.pin; }
   else if (b.op === 'tpl.order') me.tpls.forEach(t => { const i = b.ids.indexOf(t.id); t.ord = i >= 0 ? i : 1000 + (t.ord || 0); });
-  try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { toast('Preview storage full'); }
+  if (!noStore) try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e) { toast('Preview storage full'); }
 }
 async function dop(b, quiet) {
   if (!DK.online) { localDesk(b); renderDesks(); if (DK.open) drawDesk(); if (!quiet) toast('Preview — saved in this browser only'); return true; }
-  const r = await jget('/api/todo?desk=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const send = () => jget('/api/todo?desk=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  if (/^tpl\.(pin|order|use|del|upd)$|^profile$/.test(b.op)) {   // tampilan instan, simpan di belakang
+    const snap = JSON.stringify(DK.data); try { localDesk({ ...b }, true); } catch (e) {} renderDesks(); if (DK.open) drawDesk(); if (TNP.open) renderTnp(); if (!quiet) toast('Saved ✓');
+    DK.pending = (DK.pending || 0) + 1;
+    send().then(r => { DK.pending--; if (r && r.status === 200 && r.j.desk) { if (!DK.pending) { DK.data = r.j.desk; DK.canEdit = !!r.j.canEdit; renderDesks(); if (DK.open) drawDesk(); if (TNP.open) renderTnp(); } }
+      else { DK.data = JSON.parse(snap); renderDesks(); if (DK.open) drawDesk(); if (TNP.open) renderTnp(); toast('Not saved — ' + ((r && r.j && (r.j.detail || r.j.error)) || 'check your connection')); } });
+    return true; }
+  const r = await send();
   if (r && r.status === 200 && r.j.desk) { DK.data = r.j.desk; DK.canEdit = !!r.j.canEdit; renderDesks(); if (DK.open) drawDesk(); if (!quiet) toast('Saved ✓'); return true; }
   if (r && r.status === 401) { DK.canEdit = false; if (DK.open) drawDesk(); }
   if (!quiet) toast((r && r.j && (r.j.detail || r.j.error)) || 'Save failed'); return false;

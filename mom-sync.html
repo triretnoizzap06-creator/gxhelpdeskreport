@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoM Sync — GX CS Dashboard</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="mark.png">
+<style>
+:root{--ink:#1D1D1F;--muted:#6E6E73;--line:#E5E5EA;--bg:#F2F2F7;--y:#F5C518;--g:#1E9E50}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 60px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}p.sub{color:var(--muted);margin:0 0 22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 8px}
+ol{margin:6px 0 0;padding-left:20px}li{margin:6px 0}
+a.bm{display:inline-block;background:var(--y);color:#111;font-weight:800;text-decoration:none;padding:10px 16px;border-radius:999px;border:1px solid #E0B400;cursor:grab}
+a.btn{display:inline-block;background:#111;color:#fff;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:999px}
+.ok{color:var(--g)}.bad{color:#C62828}
+#res .row{padding:10px 12px;border-radius:12px;margin-top:8px;font-weight:600}#res .row.ok{background:#E8F6EE}#res .row.bad{background:#FDECEC}#res .row.wait{background:#FFF8DB;color:#7A5B00}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>📝 MoM Sync</h1>
+  <p class="sub">Brings the <b>Notulen Meeting Aftersales</b> (Google Docs) and the <b>Teamhub</b> board into <a href="/spv#mom">Helpdesk Management → MoM Aftersales</a>. It runs in your own logged-in browser — no Google or Teamhub password/token is stored. Auto sync runs every <b>Tuesday &amp; Saturday</b>.</p>
+
+  <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="res"></div></div>
+
+  <div class="card" style="border-color:#F5C518"><h2>Sync now (2 bookmarks)</h2>
+    <ol>
+      <li>Drag both buttons to the bookmarks bar (once): <a class="bm" id="bmDocs" href="#" title="Drag me to the bookmarks bar">GX MoM · Notulen</a> &nbsp; <a class="bm" id="bmTh" href="#" title="Drag me to the bookmarks bar">GX MoM · Teamhub</a></li>
+      <li>Open the <a class="btn" href="https://docs.google.com/document/d/1QOS5gljOzH5cZ6i60o179W7Mxv6BDstU_5zBxuVN_ZM/edit" target="_blank" rel="noopener">Notulen ↗</a> and click <b>GX MoM · Notulen</b>.</li>
+      <li>Open the <a class="btn" href="https://app.teamhub.com/project/74b69676-bbff-4ab8-8431-296a940fcb4a/board" target="_blank" rel="noopener">Teamhub board ↗</a> and click <b>GX MoM · Teamhub</b>.</li>
+    </ol>
+    <p class="muted" style="margin:8px 0 0">Each bookmark opens this page and sends the data here; this page saves it with your SPV login. Your ✓ / ✕ choices on follow-ups are kept on every re-sync.</p></div>
+</main>
+<script src="mom-parse.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const O = location.origin, DOCS = 'https://docs.google.com', TH = 'https://app.teamhub.com';
+const ago = t => t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+function row(cls, html) { const d = document.createElement('div'); d.className = 'row ' + cls; d.innerHTML = html; $('#res').prepend(d); return d; }
+
+/* bookmarklets — they only read the page you are on and hand it to this page (postMessage to this origin) */
+const BM_DOCS = `(async()=>{var O=${JSON.stringify(O)};var id=(location.pathname.match(/\\/document\\/d\\/([^/]+)/)||[])[1];if(!id||location.host!=='docs.google.com'){alert('Open the Notulen Google Doc first, then click this bookmark.');return}var w=window.open(O+'/mom-sync#docs','gxmomdocs');var rd=0,h=null,f=function(){if(rd&&h){w.postMessage({gxmom:'docs',doc:id,title:document.title.replace(/ - Google Docs$/,''),html:h},O);h=null}};addEventListener('message',function(e){if(e.origin===O&&e.data==='gxmom-ready'){rd=1;f()}});h=await (await fetch('/document/d/'+id+'/mobilebasic',{credentials:'include'})).text();f()})()`;
+const BM_TH = `(async()=>{var O=${JSON.stringify(O)};var P=(location.pathname.match(/project\\/([0-9a-f-]{36})/)||[])[1];if(!P||!/teamhub\\.com$/.test(location.host)){alert('Open the Teamhub board first, then click this bookmark.');return}var w=window.open(O+'/mom-sync#teamhub','gxmomth');var rd=0,D=null,f=function(){if(rd&&D){w.postMessage({gxmom:'teamhub',raw:D},O);D=null}};addEventListener('message',function(e){if(e.origin===O&&e.data==='gxmom-ready'){rd=1;f()}});var S=document.querySelector('#__nuxt').__vue_app__.config.globalProperties.$pinia.state.value;var m=S['Dynamic.project.'+P].underlyingModel;var B='https://api.teamhub.com/api/v1/private/project/'+P+'/';var T=JSON.parse(JSON.stringify(m.tasks||[]));var g=function(u){return fetch(B+u,{credentials:'include'}).then(function(r){return r.ok?r.json():[]}).catch(function(){return[]})};for(var i=0;i<T.length;i+=6){await Promise.all(T.slice(i,i+6).map(async function(t){t.subtasks=t.subtasksCount?await g('task/'+t.id+'/subtasks'):[];t.comments=t.commentsCount?await g('task/'+t.id+'/comments'):[]}))}var U={};Object.values((S.CacheStore||{}).globalUsers||{}).forEach(function(u){U[u.id]=[u.firstName,u.lastName].filter(Boolean).join(' ')});D={project:P,name:(m.resource&&m.resource.title)||'Teamhub',slots:((m.configuration||{}).slots||[]).map(function(s){return{id:s.reference,title:s.title}}),users:U,tasks:T.map(function(t){return{id:t.id,title:t.title,content:t.content,slotId:t.slotId,sort:t.sort,dueDate:t.dueDate,completed:t.completed,archived:t.archived,deleted:t.deleted,createdAt:t.createdAt,updatedAt:t.updatedAt,assignees:t.assignees,subtasks:(t.subtasks||[]).map(function(s){return{title:s.title,completed:s.completed,dueDate:s.dueDate,assignees:s.assignees}}),comments:(t.comments||[]).map(function(c){return{createdAt:c.createdAt,user:c.user||c.createdById,content:c.content}})}})};f()})()`;
+$('#bmDocs').href = 'javascript:' + encodeURIComponent(BM_DOCS);
+$('#bmTh').href = 'javascript:' + encodeURIComponent(BM_TH);
+window.GX_MOM_BM = { docs: BM_DOCS, teamhub: BM_TH };   // read by the scheduled Tue/Sat sync
+$('#bmDocs').onclick = $('#bmTh').onclick = e => { e.preventDefault(); alert('Drag this button to your bookmarks bar, then click it on the Notulen / Teamhub page.'); };
+
+async function status() {
+  try { const r = await fetch('/api/todo?mom=sum', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => null);
+    if (r.status === 401) { $('#st').innerHTML = '<span class="bad">Not logged in as SPV.</span> <a href="/spv" target="_blank" rel="noopener">Log in</a>, then come back and click the bookmark again.'; return false; }
+    if (!r.ok || !j) { $('#st').innerHTML = '<span class="bad">Server error — ' + esc((j && (j.detail || j.error)) || 'HTTP ' + r.status) + '</span>'; return false; }
+    $('#st').innerHTML = `<span class="ok">● Logged in as SPV</span><div class="muted">Notulen synced: <b>${esc(ago(j.notesAt))}</b>${j.last ? ' · last meeting ' + esc(j.last.title) : ''} · Teamhub synced: <b>${esc(ago(j.thAt))}</b> · open follow-ups (60 days): <b>${j.open}</b></div>`; return true;
+  } catch (e) { $('#st').innerHTML = '<span class="bad">Server not reachable (preview?)</span>'; return false; }
+}
+async function post(body) { const r = await fetch('/api/todo?mom=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => null); return { ok: r.ok, status: r.status, j: j || {} }; }
+
+let got = false;
+addEventListener('message', async e => {
+  const d = e.data; if (!d || typeof d !== 'object' || !d.gxmom) return;
+  if (d.gxmom === 'docs' && e.origin === DOCS && typeof d.html === 'string') {
+    got = true; const w = row('wait', '⏳ Reading notulen…');
+    const meetings = GXMOMP.parseDoc(d.html); if (!meetings.length) { w.className = 'row bad'; w.textContent = '✕ No meeting tabs found in that document.'; return; }
+    const r = await post({ op: 'notes', meetings, src: { doc: String(d.doc || ''), title: String(d.title || '') } });
+    if (r.ok) { w.className = 'row ok'; w.innerHTML = `✓ Notulen synced — <b>${r.j.n}</b> meetings, ${r.j.blocks} lines (latest: ${esc(meetings.map(m => m.date).filter(Boolean).sort().pop() || '—')})`; document.body.dataset.momDocs = 'ok'; }
+    else { w.className = 'row bad'; w.textContent = '✕ Not saved — ' + (r.status === 401 ? 'log in as SPV first (/spv)' : (r.j.detail || r.j.error || 'HTTP ' + r.status)); document.body.dataset.momDocs = 'fail'; }
+    status();
+  }
+  if (d.gxmom === 'teamhub' && e.origin === TH && d.raw && typeof d.raw === 'object') {
+    got = true; const w = row('wait', '⏳ Saving Teamhub board…');
+    const r = await post({ op: 'teamhub', raw: d.raw });
+    if (r.ok) { w.className = 'row ok'; w.innerHTML = `✓ Teamhub synced — <b>${r.j.n}</b> tasks`; document.body.dataset.momTh = 'ok'; }
+    else { w.className = 'row bad'; w.textContent = '✕ Not saved — ' + (r.status === 401 ? 'log in as SPV first (/spv)' : (r.j.detail || r.j.error || 'HTTP ' + r.status)); document.body.dataset.momTh = 'fail'; }
+    status();
+  }
+});
+status().then(() => { if (window.opener) { let n = 0; const t = setInterval(() => { if (got || ++n > 60) return clearInterval(t); try { window.opener.postMessage('gxmom-ready', '*'); } catch (e) {} }, 500); } });
+</script>
+</body>
+</html>

@@ -25,6 +25,7 @@ import { AppError, configured, db, dbError } from './_store.js';
 import { authed, teamAuthed } from './_auth.js';
 import { memberOf, DEF as MDEF, DEF_NICK } from './_members.js';
 import { syncStep, searchPages, notionConfigured, ROOT, SOURCE, clean as nclean } from './_notion.js';
+import './mom-parse.js';   // sets globalThis.GXMOMP (same parser/classifier the browser uses)
 
 const STATUS = ['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'];
 const PRIO = ['High', 'Medium', 'Low'];
@@ -328,6 +329,60 @@ export default async function handler(req, res) {
         months.forEach(m => { d.months[m.month] = { HD: (m.teams && Array.isArray(m.teams.HD) ? m.teams.HD : []).slice(0, 40).map(person), AM: (m.teams && Array.isArray(m.teams.AM) ? m.teams.AM : []).slice(0, 40).map(person), syncedAt: now }; });
         d.codes = codes; d.updatedAt = now; });
       return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
+    }
+    /* ---------- Meetings · MoM (SPV only) ----------
+       mom-notes   { meetings:[{id,date,title,blocks}], at, src }   ← Notulen Google Docs (synced via /mom-sync)
+       mom-teamhub { cols, tasks, at, project, name }               ← Teamhub board (synced via /mom-sync)
+       mom-state   { items:{key:{s,todo,at}}, ai:{key:{s,pic,why,due}}, aiUntil }   ← SPV decisions / Claude triage
+       GET ?mom=1 → all · GET ?mom=sum → counts for the To-Do strip · POST ?mom=1 { op:notes|teamhub|set|ai } */
+    if (q.get('mom') != null) {
+      if (!authed(req)) return json(res, { error: 'login-required', detail: 'Log in as SPV first (/spv).' }, 401);
+      const M = globalThis.GXMOMP, okKey = k => typeof k === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$|^th:[0-9a-f-]{36}$/.test(k), ST3 = ['follow', 'done', 'info'];
+      const stateOf = d => ({ items: d.items && typeof d.items === 'object' ? d.items : {}, ai: d.ai && typeof d.ai === 'object' ? d.ai : {}, aiUntil: d.aiUntil || null, aiAt: d.aiAt || null });
+      if (req.method === 'GET') {
+        const [n, t, st] = await Promise.all([docOf('mom-notes'), docOf('mom-teamhub'), docOf('mom-state')]);
+        const state = stateOf(st.d);
+        if (q.get('mom') === 'sum') {
+          const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); let open = 0;
+          (n.d.meetings || []).filter(m => m.date && m.date >= since).forEach(m => (m.blocks || []).forEach(b => { const k = M.keyOf(m.id, b.x), s = (state.items[k] && state.items[k].s) || (state.ai[k] && state.ai[k].s) || M.classify(b); if (s === 'follow') open++; }));
+          const last = (n.d.meetings || []).filter(m => m.date).sort((a, b) => b.date.localeCompare(a.date))[0];
+          const thOpen = (t.d.tasks || []).filter(x => !/done|selesai/i.test(x.col || '') && !x.completed).length;
+          return json(res, { open, thOpen, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null, thAt: t.d.at || null });
+        }
+        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, th: t.d.tasks ? t.d : null, state });
+      }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req), now = new Date().toISOString();
+      if (b.op === 'notes') {
+        const T = ['h', 'p', 'li', 'tr'];
+        const meetings = (Array.isArray(b.meetings) ? b.meetings : []).slice(0, 800).map(m => ({ id: str(m && m.id, 48), date: /^\d{4}-\d{2}-\d{2}$/.test(m && m.date || '') ? m.date : null, title: str(m && m.title, 120),
+          blocks: (Array.isArray(m && m.blocks) ? m.blocks : []).slice(0, 600).filter(x => x && T.includes(x.t) && x.x).map(x => { const o = { t: x.t, x: str(x.x, 2000) }; if (x.l > 0) o.l = Math.min(6, Math.round(+x.l) || 0); if (Array.isArray(x.c) && x.c.length) o.c = x.c.slice(0, 6).map(c => str(c, 600)); return o; }) }))
+          .filter(m => /^(x-)?[a-z0-9-]{3,48}$/.test(m.id) && m.title);
+        if (!meetings.length) return json(res, { error: 'no-data', detail: 'No meetings found in the notulen.' }, 400);
+        await saveDoc('mom-notes', d => { d.meetings = meetings; d.at = now; d.src = { doc: str(b.src && b.src.doc, 80), title: str(b.src && b.src.title, 160) }; });
+        return json(res, { ok: true, at: now, n: meetings.length, blocks: meetings.reduce((a, m) => a + m.blocks.length, 0) });
+      }
+      if (b.op === 'teamhub') {
+        const th = M.parseTeamhub(b.raw);   // re-normalize server-side (lengths, fields)
+        if (!th.tasks.length) return json(res, { error: 'no-data', detail: 'No Teamhub tasks received.' }, 400);
+        await saveDoc('mom-teamhub', d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, th, { at: now }); });
+        return json(res, { ok: true, at: now, n: th.tasks.length });
+      }
+      if (b.op === 'set') {
+        if (!okKey(b.key)) return json(res, { error: 'bad-key' }, 400);
+        const s = ST3.includes(b.s) ? b.s : '', todo = /^[A-Za-z0-9-]{1,40}$/.test(String(b.todo == null ? '' : b.todo)) ? String(b.todo) : undefined; let out;
+        await saveDoc('mom-state', d => { d.items = d.items || {}; const cur = d.items[b.key] || {};
+          const nx = { ...cur, at: now }; if (b.s !== undefined) { if (s) nx.s = s; else delete nx.s; } if (todo !== undefined) nx.todo = todo; if (b.todo === null) delete nx.todo;
+          if (!nx.s && !nx.todo) delete d.items[b.key]; else d.items[b.key] = nx; out = stateOf(d); });
+        return json(res, { ok: true, state: out });
+      }
+      if (b.op === 'ai') {   // Claude triage of the newest meetings (scheduled Tue/Sat sync)
+        let out; const list = (Array.isArray(b.items) ? b.items : []).slice(0, 1500).filter(x => x && okKey(x.key) && ST3.includes(x.s));
+        await saveDoc('mom-state', d => { d.ai = d.ai || {}; list.forEach(x => { d.ai[x.key] = { s: x.s, pic: str(x.pic, 60), why: str(x.why, 240), due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '' }; });
+          if (/^\d{4}-\d{2}-\d{2}$/.test(b.until || '')) d.aiUntil = b.until; d.aiAt = now; out = stateOf(d); });
+        return json(res, { ok: true, n: list.length, state: out });
+      }
+      return json(res, { error: 'bad-op' }, 400);
     }
     /* ---------- Change Requests (GX Connect tickets for the software team) ----------
        doc cr-board { key, title, to, tickets:[{id,no,status,title,body,imgs[],comments[]}] }, images in cr-img-<id>.

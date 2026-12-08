@@ -1,5 +1,7 @@
 {
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "builds": [
     {
       "src": "report.js",
@@ -136,6 +138,18 @@
     {
       "src": "*.jpg",
       "use": "@vercel/static"
+    },
+    {
+      "src": "mom.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "mom-parse.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "mom-sync.html",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -218,6 +232,10 @@
     {
       "src": "/shift-sync/?",
       "dest": "/shift-sync.html"
+    },
+    {
+      "src": "/mom-sync/?",
+      "dest": "/mom-sync.html"
     },
     {
       "src": "/knowledge-base/?",

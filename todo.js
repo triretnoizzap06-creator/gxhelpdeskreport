@@ -373,9 +373,11 @@ export default async function handler(req, res) {
         const state = stateOf(st.d);
         if (q.get('mom') === 'sum') {
           const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); let open = 0;
-          (n.d.meetings || []).filter(m => m.date && m.date >= since).forEach(m => (m.blocks || []).forEach(b => { const k = M.keyOf(m.id, b.x), s = (state.items[k] && state.items[k].s) || (state.ai[k] && state.ai[k].s) || M.classify(b); if (s === 'follow') open++; }));
-          const last = (n.d.meetings || []).filter(m => m.date).sort((a, b) => b.date.localeCompare(a.date))[0];
-          return json(res, { open, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null });
+          const pend = m => (m.blocks || []).filter(b => { const k = M.keyOf(m.id, b.x), s = (state.items[k] && state.items[k].s) || (state.ai[k] && state.ai[k].s) || M.classify(b); return s === 'follow'; }).length;
+          (n.d.meetings || []).filter(m => m.date && m.date >= since).forEach(m => { open += pend(m); });
+          const byDate = (n.d.meetings || []).filter(m => m.date).sort((a, b) => b.date.localeCompare(a.date)), last = byDate[0];
+          const last3 = byDate.slice(0, 3).map(m => ({ id: m.id, date: m.date, title: m.title, open: pend(m) }));
+          return json(res, { open, last3, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null });
         }
         return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, state });
       }

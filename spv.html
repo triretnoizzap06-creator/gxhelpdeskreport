@@ -560,7 +560,7 @@ function calHtml(list) {
   /* upcoming repeats of open repeating tasks, shown dashed (they are created when the current one is Done) */
   list.filter(x => x.repeat && x.status !== 'DONE' && x.due && window.GXREP).forEach(x => { let d = x.due; for (let i = 0; i < 62; i++) { d = GXREP.next(x.repeat, d); if (!d || d.slice(0, 7) > ST.month) break; if (d.startsWith(ST.month)) push(d, { x, gh: true }); } });
   const ev = ({ x, gh }) => `<button type="button" class="cev ${gh ? 'gh' : x.status === 'DONE' ? 'dn' : isLate(x) ? 'late' : x.team ? 'team' : esc(x.priority)}" data-cev="${esc(x.id)}" title="${esc(String(x.title).replace(/\*\*/g, ''))}${x.due_time ? ' · ' + esc(x.due_time) : ''}${gh ? ' · 🔁 upcoming repeat' : ''}">${x.due_time ? `<span class="tm">${esc(x.due_time)}</span>` : ''}<span class="tx">${gh ? '🔁 ' : x.repeat ? '🔁 ' : ''}${x.team ? esc(x.team) + ' · ' : ''}${rich(String(x.title).split('\n')[0])}</span></button>`;
-  let cells = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(d => `<div class="cdow">${d}</div>`).join('');
+  let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cdow">${d}</div>`).join('');
   for (let i = 0; i < lead; i++) cells += '<div class="cday out"></div>';
   for (let d = 1; d <= nd; d++) { const ds = `${ST.month}-${pad(d)}`, wd = new Date(ds + 'T00:00:00Z').getUTCDay(), L = (by[ds] || []).sort((a, b) => String(a.x.due_time || '99').localeCompare(String(b.x.due_time || '99')) || (a.x.status === 'DONE') - (b.x.status === 'DONE'));
     cells += `<div class="cday ${ds === td ? 'td' : ''} ${wd === 0 || wd === 6 ? 'we' : ''} ${L.length ? '' : 'cnone'}" data-cday="${ds}" title="Click an empty spot to add a task on ${d}"><div class="cn"><b>${d}</b>${ds === td ? '<small style="font-weight:600;color:var(--muted)">Today</small>' : ''}</div>${L.slice(0, 5).map(ev).join('')}${L.length > 5 ? `<span class="cmore">+${L.length - 5} more</span>` : ''}</div>`; }
@@ -966,9 +966,11 @@ async function momStrip() {
   const b = $('#momBadge'); if (b) { b.textContent = j && j.open ? j.open : ''; b.classList.toggle('hidden', !(j && j.open)); }
   if (!j || !j.last) { $('#momStrip').innerHTML = ''; return; }
   const d = new Date(j.last.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  $('#momStrip').innerHTML = `<div class="mstrip">📝 <span><b>${j.open}</b> topik MoM Aftersales belum ada action (60 hari terakhir) · notulen terakhir <b>${esc(d)}</b></span><span class="sp"></span><button class="btn sm" type="button" onclick="showTab('mom')">Open MoM Aftersales →</button></div>`;
+  const l3 = (j.last3 || []).map(m => `<button class="btn sm" type="button" data-momgo="${esc(m.id)}" title="${esc(m.title)}">${esc(new Date(m.date + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${m.open ? `<b style="color:#B91C1C">${m.open} pending</b>` : '✓ done'}</button>`).join('');
+  $('#momStrip').innerHTML = `<div class="mstrip">📝 <span><b>${j.open}</b> pending MoM Aftersales item${j.open === 1 ? '' : 's'} (last 60 days) · latest MoM:</span>${l3}<span class="sp"></span><button class="btn sm" type="button" onclick="showTab('mom')">Open MoM Aftersales →</button></div>`;
 }
 momStrip(); setInterval(() => { if (!document.hidden) momStrip(); }, 300000);
+document.addEventListener('click', e => { const b = e.target.closest('[data-momgo]'); if (!b) return; showTab('mom'); setTimeout(() => { const g = document.querySelector(`#momRoot [data-goto="${CSS.escape(b.dataset.momgo)}"]`); if (g) g.click(); }, 700); });
 
 /* ======================= LINKS ======================= */
 const QL = {

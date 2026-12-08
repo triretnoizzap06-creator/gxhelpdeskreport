@@ -7,8 +7,8 @@
 (function () {
   const P = window.GXMOMP;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const MON = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const dLong = d => { const x = new Date(d + 'T00:00'); return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][x.getDay()] + ', ' + x.getDate() + ' ' + MON[x.getMonth()] + ' ' + x.getFullYear(); };
+  const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dLong = d => { const x = new Date(d + 'T00:00'); return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][x.getDay()] + ', ' + x.getDate() + ' ' + MON[x.getMonth()] + ' ' + x.getFullYear(); };
   const dShort = d => { const x = new Date(d + 'T00:00'); return x.getDate() + ' ' + MON[x.getMonth()].slice(0, 3) + ' ' + x.getFullYear(); };
   const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
   const today = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
@@ -22,6 +22,10 @@
 .mm-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.mm-k div{background:#fff;border:1px solid var(--mm-line);border-radius:14px;padding:12px 14px}.mm-k span{display:block;font-size:12px;color:var(--mm-mu);font-weight:600}.mm-k b{font-size:24px;letter-spacing:-.02em}.mm-k .r b{color:#DC2626}.mm-k .g b{color:#16A34A}
 @media(max-width:620px){.mm-k{grid-template-columns:1fr}}
 .mm-ck{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid #C7C7CC;background:#fff;cursor:pointer;display:grid;place-items:center;padding:0;margin-top:1px;color:#fff;font-size:13px;font-weight:800;line-height:1}.mm-ck:hover{border-color:#16A34A}.mm-it.done .mm-ck{background:#16A34A;border-color:#16A34A}
+.mm-l3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}@media(max-width:900px){.mm-l3{grid-template-columns:1fr}}
+.mm-l3c{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--mm-line);border-top:4px solid var(--mm-y);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:inherit;color:inherit}.mm-l3c:hover{border-color:#A1A1AA;border-top-color:var(--mm-y)}
+.mm-l3c .d{font-size:14.5px;font-weight:800}.mm-l3c .t{font-size:12.5px;color:var(--mm-mu);line-height:1.4}.mm-l3c .t i{font-style:normal;font-weight:600}.mm-l3c .n{display:flex;gap:6px;flex-wrap:wrap}.mm-l3c .n b{font-size:11.5px;border-radius:99px;padding:2px 8px;background:#FEE2E2;color:#B91C1C}.mm-l3c .n b.ok{background:#DCFCE7;color:#15803D}
+.mm-l3c .pl{display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.35;border-top:1px dashed var(--mm-line);padding-top:6px}.mm-l3c .pl em{font-style:normal;font-size:11px;font-weight:700;background:#FFF6D1;color:#854D0E;border-radius:99px;padding:0 6px}.mm-l3c .more{color:var(--mm-mu);font-weight:600;font-size:11.5px}
 .mm-sw{display:inline-flex;gap:4px;background:#ECECF0;border-radius:12px;padding:4px;margin-bottom:14px;max-width:100%;overflow-x:auto}.mm-sw button{border:0;background:none;border-radius:9px;padding:8px 14px;font-family:inherit;font-weight:600;font-size:13.5px;line-height:1;cursor:pointer;white-space:nowrap;color:#6E6E73}.mm-sw button[aria-pressed="true"]{background:#fff;color:#1D1D1F;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .mm-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){.mm-grid{grid-template-columns:1fr}}
 .mm-card{background:#fff;border:1px solid var(--mm-line);border-radius:16px;padding:16px}
@@ -93,9 +97,18 @@
           <a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync Now</a><button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
         ${S.mode === 'error' ? `<div class="banner e">Could not load MoM — ${esc(S.err)}</div>` : ''}
         ${S.mode !== 'error' && !ms.length ? `<div class="banner i">No notulen synced yet. Open <a href="/mom-sync" target="_blank" rel="noopener">/mom-sync</a> and use the <b>GX MoM · Notulen</b> bookmark (or wait for the Tuesday/Saturday auto sync).</div>` : ''}
-        <div class="mm-k"><div class="r"><span>Belum ada action · ${RECENT} hari terakhir</span><b>${openRecent}</b></div><div class="g"><span>Sudah di-action / selesai · ${RECENT} hari</span><b>${doneN}</b></div><div><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b></div></div>
-        <div class="mm-sw" role="tablist"><button type="button" data-mv="todo" aria-pressed="${S.view === 'todo'}">☑ To-Do MoM <span style="color:#DC2626">${openRecent || ''}</span></button><button type="button" data-mv="cal" aria-pressed="${S.view === 'cal'}">📅 Per Tanggal Meeting</button></div>
+        <div class="mm-k"><div class="r"><span>Pending · Last ${RECENT} Days</span><b>${openRecent}</b></div><div class="g"><span>Done · Last ${RECENT} Days</span><b>${doneN}</b></div><div><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b></div></div>
+        ${latest3()}
+        <div class="mm-sw" role="tablist"><button type="button" data-mv="todo" aria-pressed="${S.view === 'todo'}">☑ MoM To-Do <span style="color:#DC2626">${openRecent || ''}</span></button><button type="button" data-mv="cal" aria-pressed="${S.view === 'cal'}">📅 By Meeting Date</button></div>
         <div id="mmView">${S.view === 'cal' ? viewCal() : viewFu()}</div>`;
+    }
+
+    /* the 3 most recent meetings (by notulen date) as cards */
+    function latest3() {
+      const L = meetingsDesc().filter(m => m.date).slice(0, 3); if (!L.length) return '';
+      return `<div class="mm-l3">${L.map(m => { const I = BYM[m.id] || [], p = I.filter(x => x.eff === 'follow'), d = I.filter(x => x.eff === 'done').length, tp = (m.blocks || []).filter(b => b.t === 'h' && !/^notulen|^catatan|^update|^_+$|^tambahan|dispatcher|helpdesk|^vip$/i.test(b.x)).map(b => b.x.replace(/[:：]\s*$/, ''));
+        return `<button type="button" class="mm-l3c" data-goto="${esc(m.id)}"><span class="d">${esc(dLong(m.date))}</span><span class="t">${tp.slice(0, 4).map(esc).join(' · ') || esc(m.title)}${tp.length > 4 ? ` <i>+${tp.length - 4} more</i>` : ''}</span>
+          <span class="n"><b class="${p.length ? 'p' : 'ok'}">${p.length ? p.length + ' pending' : '✓ all done'}</b>${d ? `<b class="ok">${d} done</b>` : ''}</span>${p.length ? `<span class="pl">${p.slice(0, 3).map(x => `<span>• ${esc(x.b.x.length > 90 ? x.b.x.slice(0, 88) + '…' : x.b.x)}${x.ai && x.ai.pic ? ` <em>${esc(x.ai.pic)}</em>` : ''}</span>`).join('')}${p.length > 3 ? `<span class="more">+${p.length - 3} more</span>` : ''}</span>` : ''}</button>`; }).join('')}</div>`;
     }
 
     function itemHtml(x, showCtx = true) {
@@ -103,9 +116,9 @@
       if (x.src === 'ai') tags.push(`<span class="ai" title="${esc((x.ai && x.ai.why) || 'Claude triage')}">✨ Claude</span>`); else if (x.src === 'auto') tags.push('<span title="Detected from keywords — confirm or change it">auto</span>'); else if (x.src === 'you') tags.push('<span class="you">set by you</span>');
       if (x.ai && x.ai.pic) tags.push(`<span class="pic">PIC ${esc(x.ai.pic)}</span>`); if (x.ai && x.ai.due) tags.push(`<span class="pic">due ${esc(dShort(x.ai.due))}</span>`);
       if (x.todo) tags.push(`<span class="td">${x.ts === 'DONE' ? '✓ To-Do done' : '📌 In my To-Do'}</span>`);
-      return `<div class="mm-it ${st === 'done' ? 'done' : st === 'info' ? 'info' : ''}" data-k="${esc(x.key)}"><button type="button" class="mm-ck" data-s="${st === 'done' ? 'follow' : 'done'}" title="${st === 'done' ? 'Buka lagi (belum ada action)' : 'Centang = sudah ada action / selesai'}" aria-label="${st === 'done' ? 'Mark as not done' : 'Mark as done'}">${st === 'done' ? '✓' : ''}</button><div class="mm-body">${showCtx && x.ctx ? `<div class="mm-ctx">${esc(x.ctx)}</div>` : ''}<div class="mm-x">${esc(x.b.x)}</div>
+      return `<div class="mm-it ${st === 'done' ? 'done' : st === 'info' ? 'info' : ''}" data-k="${esc(x.key)}"><button type="button" class="mm-ck" data-s="${st === 'done' ? 'follow' : 'done'}" title="${st === 'done' ? 'Reopen (still pending)' : 'Tick when it has an action / is done'}" aria-label="${st === 'done' ? 'Mark as not done' : 'Mark as done'}">${st === 'done' ? '✓' : ''}</button><div class="mm-body">${showCtx && x.ctx ? `<div class="mm-ctx">${esc(x.ctx)}</div>` : ''}<div class="mm-x">${esc(x.b.x)}</div>
         ${(x.b.c || []).map(c => `<div class="mm-cm">💬 ${esc(c)}</div>`).join('')}<div class="mm-tags">${tags.join('')}</div></div>
-        <div class="mm-act">${x.todo || st === 'done' ? '' : '<button type="button" class="pri" data-todo title="Copy to Personal To-Do List">＋ My To-Do</button>'}${st !== 'info' ? '<button type="button" data-s="info" title="Bukan to-do — hanya informasi">✕</button>' : '<button type="button" data-s="follow">＋ Jadikan To-Do</button>'}</div></div>`;
+        <div class="mm-act">${x.todo || st === 'done' ? '' : '<button type="button" class="pri" data-todo title="Copy to Personal To-Do List">＋ My To-Do</button>'}${st !== 'info' ? '<button type="button" data-s="info" title="Not a to-do — information only">✕</button>' : '<button type="button" data-s="follow">＋ Make To-Do</button>'}</div></div>`;
     }
 
     function viewCal() {
@@ -117,18 +130,18 @@
       const inMonth = meetingsDesc().filter(m => (m.date || '').startsWith(S.ym));
       const m = ((S.notes && S.notes.meetings) || []).find(z => z.id === S.sel);
       return `<div class="mm-grid"><div class="mm-card mm-cal"><div class="mm-cal-h"><button type="button" data-ym="-1" aria-label="Previous month">‹</button><b>${MON[mo - 1]} ${y}</b><button type="button" data-ym="1" aria-label="Next month">›</button></div>
-          <div class="mm-dow">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => `<span>${x}</span>`).join('')}</div><div class="mm-days">${cells}</div>
+          <div class="mm-dow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div><div class="mm-days">${cells}</div>
           <div class="mm-ml">${inMonth.map(z => { const o = openOf(z.id); return `<button type="button" data-mid="${esc(z.id)}" class="${z.id === S.sel ? 's' : ''}"><span>${esc(z.date ? dLong(z.date).replace(/ \d{4}$/, '') : z.title)}</span><small class="${o ? '' : 'ok'}">${o ? o + ' open' : '✓'}</small></button>`; }).join('') || '<div class="mm-help">No meeting this month.</div>'}</div>
-          <div class="mm-help">🟡 hari meeting · merah = belum ada action · ✓ = semua sudah</div></div>
+          <div class="mm-help">🟡 meeting day · red = pending items · ✓ = all done</div></div>
         <div>${m ? viewMeeting(m) : '<div class="mm-empty">Pick a meeting day on the calendar.</div>'}</div></div>`;
     }
 
     function viewMeeting(m) {
       const L = BYM[m.id] || [], fu = L.filter(x => x.eff === 'follow'), dn = L.filter(x => x.eff === 'done');
       return `<div class="mm-card"><div class="mm-dh"><h3>${esc(m.date ? dLong(m.date) : m.title)}</h3><button class="btn sm" type="button" data-allfu="${esc(m.id)}" ${fu.length ? '' : 'disabled'} title="Copy every open item of this meeting to the Personal To-Do List">＋ All to My To-Do</button></div>
-        <div class="mm-sub">Notulen “${esc(m.title)}” · ${L.filter(x => x.b.t !== 'h').length} lines · ${fu.length} belum ada action</div>
-        <div class="mm-sec"><h4>Dibahas, Belum Ada Action <em>${fu.length}</em></h4>${fu.map(x => itemHtml(x)).join('') || '<div class="mm-empty">Semua yang dibahas di meeting ini sudah ada action 🎉</div>'}</div>
-        ${dn.length ? `<div class="mm-sec"><h4>Sudah Ada Action / Selesai <em>${dn.length}</em></h4>${dn.map(x => itemHtml(x)).join('')}</div>` : ''}
+        <div class="mm-sub">Notulen “${esc(m.title)}” · ${L.filter(x => x.b.t !== 'h').length} lines · ${fu.length} pending</div>
+        <div class="mm-sec"><h4>Pending — No Action Yet <em>${fu.length}</em></h4>${fu.map(x => itemHtml(x)).join('') || '<div class="mm-empty">Everything from this meeting has an action 🎉</div>'}</div>
+        ${dn.length ? `<div class="mm-sec"><h4>Done <em>${dn.length}</em></h4>${dn.map(x => itemHtml(x)).join('')}</div>` : ''}
         <div class="mm-sec"><details class="mm-notes" ${fu.length ? '' : 'open'}><summary>Full Notulen</summary>${L.map(x => noteLine(x)).join('')}</details></div></div>`;
     }
     function noteLine(x) {
@@ -141,11 +154,11 @@
       const L = IT.filter(x => (S.filt === 'all' ? x.eff !== 'info' : x.eff === (S.filt === 'open' ? 'follow' : 'done')) && (S.range === 'all' || (x.m.date && x.m.date >= recent)) && (!q || (x.b.x + ' ' + x.ctx + ' ' + (x.b.c || []).join(' ')).toLowerCase().includes(q)));
       const groups = []; L.forEach(x => { let g = groups.find(z => z.m === x.m); if (!g) groups.push(g = { m: x.m, L: [] }); g.L.push(x); });
       groups.sort((a, b) => String(b.m.date || '').localeCompare(String(a.m.date || '')));
-      return `<div class="mm-bar"><span class="mm-chip">${[['open', 'Belum Ada Action'], ['done', 'Sudah'], ['all', 'Semua']].map(([k, n]) => `<button type="button" data-filt="${k}" aria-pressed="${S.filt === k}">${n}</button>`).join('')}</span>
-          <span class="mm-chip">${[['recent', RECENT + ' Hari Terakhir'], ['all', 'Semua Tanggal']].map(([k, n]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${n}</button>`).join('')}</span><span class="grow"></span>
-          <input type="search" id="mmQ" placeholder="Cari topik…" value="${esc(S.q)}" aria-label="Search MoM items"></div>
-        ${groups.map(g => `<div class="mm-grp"><button type="button" data-goto="${esc(g.m.id)}">📅 ${esc(g.m.date ? dLong(g.m.date) : g.m.title)} <small>${g.L.length} item · lihat notulen →</small></button>${g.L.map(x => itemHtml(x)).join('')}</div>`).join('') || `<div class="mm-empty">${S.filt === 'open' ? 'Tidak ada topik yang belum ada action' + (S.range === 'recent' ? ' dalam ' + RECENT + ' Hari Terakhir' : '') + ' 🎉' : 'Kosong.'}</div>`}
-        <div class="mm-help">Isinya poin yang dibahas di notulen tapi belum ada action / keputusan. Terdeteksi otomatis (kata seperti <i>akan, perlu, belum, pending, follow up…</i>) lalu dirapikan Claude tiap sync Selasa & Sabtu. Centang ☐ kalau sudah ada action, ✕ kalau cuma info — pilihanmu tetap tersimpan setelah sync berikutnya.</div>`;
+      return `<div class="mm-bar"><span class="mm-chip">${[['open', 'Pending'], ['done', 'Done'], ['all', 'All']].map(([k, n]) => `<button type="button" data-filt="${k}" aria-pressed="${S.filt === k}">${n}</button>`).join('')}</span>
+          <span class="mm-chip">${[['recent', 'Last ' + RECENT + ' Days'], ['all', 'All Dates']].map(([k, n]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${n}</button>`).join('')}</span><span class="grow"></span>
+          <input type="search" id="mmQ" placeholder="Search topics…" value="${esc(S.q)}" aria-label="Search MoM items"></div>
+        ${groups.map(g => `<div class="mm-grp"><button type="button" data-goto="${esc(g.m.id)}">📅 ${esc(g.m.date ? dLong(g.m.date) : g.m.title)} <small>${g.L.length} item(s) · open notulen →</small></button>${g.L.map(x => itemHtml(x)).join('')}</div>`).join('') || `<div class="mm-empty">${S.filt === 'open' ? 'Tidak ada topik yang belum ada action' + (S.range === 'recent' ? ' dalam ' + RECENT + ' Hari Terakhir' : '') + ' 🎉' : 'Kosong.'}</div>`}
+        <div class="mm-help">Points discussed in the notulen that have no action / decision yet. Detected automatically, then reviewed by Claude on every Tuesday & Saturday sync (✨ Claude, with PIC when the notes name one). Tick ☐ when it has an action, ✕ when it is only information — your choice is kept after every sync.</div>`;
     }
 
     /* ---------- actions ---------- */

@@ -1514,8 +1514,9 @@ function headTex(p, me) {
     if (src) { const im = new Image(); im.onload = () => { draw(im); t.needsUpdate = true; }; im.src = src; } });
   return t;
 }
-function labelTex(text, me, color) { const fs = 30, pad = 18; const m = document.createElement('canvas').getContext('2d'); m.font = `700 ${fs}px system-ui,sans-serif`; const w = Math.ceil(m.measureText(text).width) + pad * 2;
-  const t = canvasTex(w, 48, g => { rr(g, 0, 0, w, 48, 24); g.fillStyle = me ? '#F5C518' : (color || 'rgba(17,17,24,.86)'); g.fill(); g.font = `700 ${fs}px system-ui,sans-serif`; g.fillStyle = me ? '#111' : '#fff'; g.textBaseline = 'middle'; g.fillText(text, pad, 26); }); t.userData = { w, h: 48 }; return t; }
+function labelTex(text, me, color, pill) { const fs = 30, pad = 18, pf = 24; const m = document.createElement('canvas').getContext('2d'); m.font = `700 ${fs}px system-ui,sans-serif`; const tw = Math.ceil(m.measureText(text).width); m.font = `800 ${pf}px system-ui,sans-serif`; const pw = pill ? Math.ceil(m.measureText(pill.code).width) + 20 : 0; const w = tw + pad * 2 + (pill ? pw + 10 : 0);
+  const t = canvasTex(w, 48, g => { rr(g, 0, 0, w, 48, 24); g.fillStyle = me ? '#F5C518' : (color || 'rgba(17,17,24,.86)'); g.fill(); g.font = `700 ${fs}px system-ui,sans-serif`; g.fillStyle = me ? '#111' : '#fff'; g.textBaseline = 'middle'; g.fillText(text, pad, 26);
+    if (pill) { const x = pad + tw + 10; g.globalAlpha = pill.dim ? .55 : 1; rr(g, x, 8, pw, 32, 10); g.fillStyle = pill.bg; g.fill(); g.font = `800 ${pf}px system-ui,sans-serif`; g.fillStyle = pill.fg; g.fillText(pill.code, x + 10, 25); g.globalAlpha = 1; } }); t.userData = { w, h: 48 }; return t; }
 function emojiTex(e) { return canvasTex(96, 96, g => { rr(g, 4, 4, 88, 80, 28); g.fillStyle = '#fff'; g.fill(); g.font = '50px system-ui,"Apple Color Emoji","Segoe UI Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 48, 46); }); }
 const spr = (tex, w, h) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); s.scale.set(w, h, 1); return s; };
 /* ---------- primitif ---------- */
@@ -1640,8 +1641,22 @@ function place3d(w) {
   if (w.q && w.q.length) { const [tx, ty] = w.q[0], dx = tx - w.x, dy = ty - w.y; if (Math.abs(dx) + Math.abs(dy) > .01) w.rot = Math.atan2(dx, dy); } else if (w.sit && w.state === 'seat') w.rot = 0;
   o.rotation.y = w.rot != null ? w.rot : 0; if (ud.legs) { ud.legs.visible = !w.sit && !w.away; ud.up.visible = !w.away; ud.up.position.y = w.sit ? -.04 : 0; } }
 function bubble3d(w, e) { const b = w.obj && w.obj.userData.bub; if (!b) return; if (!e) { b.visible = false; return; } if (b.material.map) b.material.map.dispose(); b.material.map = emojiTex(e); b.material.needsUpdate = true; b.visible = true; }
-function labels3d() { OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? (PRES[ps] || PRES_X[ps])[0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', si = shiftInfo(w.p.name), t = (ps === 'off' && si ? si.ic + ' ' : ic) + w.p.nk + (ps === 'off' ? ' · ' + (si ? (si.code === '0' ? si.name : 'Off · ' + si.name + (si.time ? ' ' + si.time.split(/\s*[–—-]\s*/)[0] : '')) : (PRES[ps] || PRES_X[ps])[1]) : AWAY.has(ps) ? ' · ' + (PRES[ps] || PRES_X[ps])[1] : ps === 'break' && pcOf(w.p.name) && pcOf(w.p.name).since ? ' · Break ' + new Date(pcOf(w.p.name).since).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : (si ? ' · ' + si.ic + ' ' + si.name : '') + n);
-  const s = w.obj && w.obj.userData.lab; if (!s || s.userData.t === t + w.me) return; s.userData.t = t + w.me; if (s.material.map) s.material.map.dispose(); const tx = labelTex(t, w.me); s.material.map = tx; s.material.needsUpdate = true; s.scale.set(tx.userData.w / 48 * .3, .3, 1); }); }
+/* Avatar label = nickname + the shift code in its CSO Workspace colour (short). Break / sick / leave / meeting / day off keep their words. */
+const LEAVE_RX = /off|libur|leave|cuti|sick|sakit|izin|ijin|annual|absen/i;
+function labelOf(w) {
+  const ps = presenceOf(w.p.name), si = shiftInfo(w.p.name), nk = w.p.nk, S = SHF.d || {}, X = si ? (S.codes || {})[si.code] || {} : {};
+  const pill = si ? { code: si.code, bg: X.bg || '#E5E5EA', fg: X.fg || '#111', dim: ps === 'off' } : null;
+  if (ps === 'break') { const pc = pcOf(w.p.name); return { t: '☕ ' + nk + ' · Break' + (pc && pc.since ? ' ' + new Date(pc.since).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : '') }; }
+  if (AWAY.has(ps) && ps !== 'off') return { t: PRES[ps][0] + ' ' + nk + ' · ' + PRES[ps][1] };
+  if (ps === 'meet') return { t: '📅 ' + nk + ' · Meeting' };
+  if (si && (si.code === '0' || LEAVE_RX.test((X.type || '') + ' ' + (X.label || '')))) {
+    const lx = (X.type || '') + ' ' + (X.label || ''), ic = si.code === '0' || (/off|libur/i.test(lx) && !/leave|cuti/i.test(lx)) ? '🌙' : /sick|sakit/i.test(lx) ? '🤒' : /izin|ijin|absen/i.test(lx) ? '📝' : '🏝';
+    return { t: ic + ' ' + nk + ' · ' + (si.code === '0' ? 'Day Off' : (X.label || si.name)) }; }
+  if (ps === 'off') return { t: '🌙 ' + nk, pill };
+  return { t: nk, pill };
+}
+function labels3d() { OF.W.forEach(w => { const L = labelOf(w), t = L.t + (L.pill ? ' ' + L.pill.code : '');
+  const s = w.obj && w.obj.userData.lab; if (!s || s.userData.t === t + w.me + JSON.stringify(L.pill)) return; s.userData.t = t + w.me + JSON.stringify(L.pill); if (s.material.map) s.material.map.dispose(); const tx = labelTex(L.t, w.me, null, L.pill); s.material.map = tx; s.material.needsUpdate = true; s.scale.set(tx.userData.w / 48 * .3, .3, 1); }); }
 function tick3d(t, dt) {
   if (!O3.ren || !O3.vis) return; const T = t / 1000;
   OF.W.forEach(w => { const u = w.obj && w.obj.userData; if (!u || !u.legs) return; const walking = w.q && w.q.length > 0, a = walking ? Math.sin(T * 11 + w.x) * .55 : 0;
@@ -1688,8 +1703,8 @@ function renderOffice2D() {
   applyView();
   drawLabels(); OF.W.forEach(place); place(OF.cat); start(); renderPresenceBar();
 }
-function drawLabels() { if (OF.is3d) return labels3d(); OF.W.forEach(w => { const ps = presenceOf(w.p.name), ic = ps !== 'work' ? (PRES[ps] || PRES_X[ps])[0] + ' ' : '', n = w.p.st.open && w.p.name !== 'SPV' ? ` · ${w.p.st.open}` : '', si = shiftInfo(w.p.name), t = (ps === 'off' && si ? si.ic + ' ' : ic) + w.p.nk + (ps === 'off' ? ' · ' + (si ? (si.code === '0' ? si.name : 'Off · ' + si.name + (si.time ? ' ' + si.time.split(/\s*[–—-]\s*/)[0] : '')) : (PRES[ps] || PRES_X[ps])[1]) : AWAY.has(ps) ? ' · ' + (PRES[ps] || PRES_X[ps])[1] : ps === 'break' && pcOf(w.p.name) && pcOf(w.p.name).since ? ' · Break ' + new Date(pcOf(w.p.name).since).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : (si ? ' · ' + si.ic + ' ' + si.name : '') + n), wd = t.length * 5.6 + 14;
-  w.g.querySelector('.lab').innerHTML = `<rect x="${-wd / 2}" y="-92" width="${wd}" height="15" rx="7.5" fill="${w.p.name === ME && w.p.tm === TEAM || (w.p.name === 'SPV' && ME === 'SPV') ? '#F5C518' : '#1D1D1F'}" opacity=".88"/><text x="0" y="-81.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="${w.p.name === ME && w.p.tm === TEAM || (w.p.name === 'SPV' && ME === 'SPV') ? '#1D1D1F' : '#fff'}" font-family="system-ui,sans-serif">${esc(t)}</text><g class="bub"></g>`; }); }
+function drawLabels() { if (OF.is3d) return labels3d(); OF.W.forEach(w => { const L = labelOf(w), t = L.t, mine = w.p.name === ME && w.p.tm === TEAM || (w.p.name === 'SPV' && ME === 'SPV'), tw = t.length * 5.6, pw = L.pill ? L.pill.code.length * 5.4 + 9 : 0, wd = tw + 14 + (L.pill ? pw + 4 : 0), x0 = -wd / 2;
+  w.g.querySelector('.lab').innerHTML = `<rect x="${x0}" y="-92" width="${wd}" height="15" rx="7.5" fill="${mine ? '#F5C518' : '#1D1D1F'}" opacity=".88"/><text x="${x0 + 7 + tw / 2}" y="-81.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="${mine ? '#1D1D1F' : '#fff'}" font-family="system-ui,sans-serif">${esc(t)}</text>${L.pill ? `<g opacity="${L.pill.dim ? .55 : 1}"><rect x="${x0 + 11 + tw}" y="-90" width="${pw}" height="11" rx="4" fill="${esc(L.pill.bg)}"/><text x="${x0 + 11 + tw + pw / 2}" y="-81.6" text-anchor="middle" font-size="8.5" font-weight="800" fill="${esc(L.pill.fg)}" font-family="system-ui,sans-serif">${esc(L.pill.code)}</text></g>` : ''}<g class="bub"></g>`; }); }
 function syncPresence(w) {   // break → sofa, meeting → kursi meeting, work → kembali ke meja
   const m = presenceOf(w.p.name), L = OF.L;
   if (m === w.mode && (m === 'break' || m === 'meet') && !w.dest && !(w.q || []).length) w.mode = '';   // nyangkut (mis. setelah digambar ulang) → kirim lagi ke sofa / ruang meeting

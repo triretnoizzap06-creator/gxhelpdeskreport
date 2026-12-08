@@ -43,7 +43,7 @@ const ago = t => t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day
 function row(cls, html) { const d = document.createElement('div'); d.className = 'row ' + cls; d.innerHTML = html; $('#res').prepend(d); return d; }
 
 /* bookmarklets — they only read the page you are on and hand it to this page (postMessage to this origin) */
-const BM_DOCS = `(async()=>{var O=${JSON.stringify(O)};var id=(location.pathname.match(/\\/document\\/d\\/([^/]+)/)||[])[1];if(!id||location.host!=='docs.google.com'){alert('Open the Notulen Google Doc first, then click this bookmark.');return}var w=window.open(O+'/mom-sync#docs','gxmomdocs');var rd=0,h=null,f=function(){if(rd&&h){w.postMessage({gxmom:'docs',doc:id,title:document.title.replace(/ - Google Docs$/,''),html:h},O);h=null}};addEventListener('message',function(e){if(e.origin===O&&e.data==='gxmom-ready'){rd=1;f()}});h=await (await fetch('/document/d/'+id+'/mobilebasic',{credentials:'include'})).text();f()})()`;
+const BM_DOCS = `(async()=>{var O=${JSON.stringify(O)};var id=(location.pathname.match(/\\/document\\/d\\/([^/]+)/)||[])[1];if(!id||location.host!=='docs.google.com'){alert('Open the Notulen Google Doc first, then click this bookmark.');return}var w=window.open(O+'/mom-sync#docs','gxmomdocs');var h=await (await fetch('/document/d/'+id+'/mobilebasic',{credentials:'include'})).text();var m={gxmom:'docs',doc:id,title:document.title.replace(/ - Google Docs$/,''),html:h},n=0,t=setInterval(function(){try{w.postMessage(m,O)}catch(e){}if(++n>60)clearInterval(t)},1500)})()`;
 $('#bmDocs').href = 'javascript:' + encodeURIComponent(BM_DOCS);
 window.GX_MOM_BM = { docs: BM_DOCS };   // read by the scheduled Tue/Sat sync
 $('#bmDocs').onclick = e => { e.preventDefault(); alert('Drag this button to your bookmarks bar, then click it on the Notulen page.'); };
@@ -52,16 +52,16 @@ async function status() {
   try { const r = await fetch('/api/todo?mom=sum', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => null);
     if (r.status === 401) { $('#st').innerHTML = '<span class="bad">Not logged in as SPV.</span> <a href="/spv" target="_blank" rel="noopener">Log In</a>, then come back and click the bookmark again.'; return false; }
     if (!r.ok || !j) { $('#st').innerHTML = '<span class="bad">Server error — ' + esc((j && (j.detail || j.error)) || 'HTTP ' + r.status) + '</span>'; return false; }
-    $('#st').innerHTML = `<span class="ok">● Logged in as SPV</span><div class="muted">Notulen synced: <b>${esc(ago(j.notesAt))}</b>${j.last ? ' · last meeting ' + esc(j.last.title) : ''} · belum ada action (60 hari): <b>${j.open}</b></div>`; return true;
+    $('#st').innerHTML = `<span class="ok">● Logged in as SPV</span><div class="muted">Notulen synced: <b>${esc(ago(j.notesAt))}</b>${j.last ? ' · last meeting ' + esc(j.last.title) : ''} · pending (60 days): <b>${j.open}</b></div>`; return true;
   } catch (e) { $('#st').innerHTML = '<span class="bad">Server not reachable (preview?)</span>'; return false; }
 }
 async function post(body) { const r = await fetch('/api/todo?mom=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => null); return { ok: r.ok, status: r.status, j: j || {} }; }
 
-let got = false;
+let got = false, gotAt = 0;
 addEventListener('message', async e => {
   const d = e.data; if (!d || typeof d !== 'object' || !d.gxmom) return;
   if (d.gxmom === 'docs' && e.origin === DOCS && typeof d.html === 'string') {
-    got = true; const w = row('wait', '⏳ Reading notulen…');
+    if (Date.now() - gotAt < 120000) return; got = true; gotAt = Date.now();  /* the bookmark re-sends for ~90 s; save once */ const w = row('wait', '⏳ Reading notulen…');
     const meetings = GXMOMP.parseDoc(d.html); if (!meetings.length) { w.className = 'row bad'; w.textContent = '✕ No meeting tabs found in that document.'; return; }
     const r = await post({ op: 'notes', meetings, src: { doc: String(d.doc || ''), title: String(d.title || '') } });
     if (r.ok) { w.className = 'row ok'; w.innerHTML = `✓ Notulen synced — <b>${r.j.n}</b> meetings, ${r.j.blocks} lines (latest: ${esc(meetings.map(m => m.date).filter(Boolean).sort().pop() || '—')})`; document.body.dataset.momDocs = 'ok'; }
@@ -69,7 +69,7 @@ addEventListener('message', async e => {
     status();
   }
 });
-status().then(() => { if (window.opener) { let n = 0; const t = setInterval(() => { if (got || ++n > 60) return clearInterval(t); try { window.opener.postMessage('gxmom-ready', '*'); } catch (e) {} }, 500); } });
+status().then(() => { if (window.opener) { let n = 0; const t = setInterval(() => { if (got || ++n > 400) return clearInterval(t); try { window.opener.postMessage('gxmom-ready', '*'); } catch (e) {} }, 500); } });
 </script>
 </body>
 </html>

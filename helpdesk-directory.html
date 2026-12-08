@@ -132,7 +132,7 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
   <div class="brand"><img src="mark.png" alt=""><div><small>GlobalXtreme · Helpdesk</small><b>Helpdesk Employee Directory</b></div></div>
   <span class="pill" id="status"><i></i><span>Loading…</span></span>
   <button class="btn hidden" id="adminBtn">🔒 Admin</button>
-  <button class="btn y hidden" id="addBtn">+ Add employee</button>
+  <button class="btn y hidden" id="addBtn">+ Add Employee</button>
 </header>
 
 <main id="main">
@@ -155,7 +155,7 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Search name, nickname or subdivision…" aria-label="Search name, nickname or subdivision">
       <select class="sel" id="flt" aria-label="Filter">
-        <option value="all">All employees</option><option value="sub:Helpdesk">Helpdesk</option><option value="sub:Account Manager">Account Manager</option><option value="soon">Expiring soon</option><option value="exp">Expired</option><option value="missing">Data incomplete</option>
+        <option value="all">All Employees</option><option value="sub:Helpdesk">Helpdesk</option><option value="sub:Account Manager">Account Manager</option><option value="soon">Expiring Soon</option><option value="exp">Expired</option><option value="missing">Data Incomplete</option>
       </select>
     </div>
     <div class="grid" id="grid"></div>
@@ -164,19 +164,19 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
 
 <div class="modal hidden" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
   <form class="box" id="loginForm" style="width:min(380px,100%)">
-    <h3 id="lgT">Admin login</h3><p>Enter the publish password (PUBLISH_KEY).</p>
+    <h3 id="lgT">Admin Login</h3><p>Enter the publish password (PUBLISH_KEY).</p>
     <input class="inp" type="password" id="lgKey" autocomplete="current-password" required>
     <div class="err" id="lgErr"></div>
-    <div class="act"><button type="button" class="btn" id="lgCancel">Cancel</button><button class="btn y">Log in</button></div>
+    <div class="act"><button type="button" class="btn" id="lgCancel">Cancel</button><button class="btn y">Log In</button></div>
   </form>
 </div>
 
 <div class="modal hidden" id="editor" role="dialog" aria-modal="true" aria-labelledby="edT">
   <form class="box" id="edForm">
-    <h3 id="edT">Edit employee</h3>
+    <h3 id="edT">Edit Employee</h3>
     <p>Changing End Contract = contract extension; the old contract is kept in the history and reminders follow the latest date.</p>
     <div class="fgrid">
-      <div class="f full"><label for="fName">Full name</label><input class="inp" id="fName" required maxlength="120"></div>
+      <div class="f full"><label for="fName">Full Name</label><input class="inp" id="fName" required maxlength="120"></div>
       <div class="f"><label for="fNick">Nickname</label><input class="inp" id="fNick" maxlength="40" placeholder="mis. Bagas"></div>
       <div class="f"><label for="fSub">Subdivision</label><input class="inp" id="fSub" maxlength="60" list="subList" placeholder="Helpdesk / Account Manager"><datalist id="subList"><option value="Helpdesk"><option value="Account Manager"></datalist></div>
       <div class="f"><label for="fBday">Birthday</label><input class="inp" type="date" id="fBday"></div>
@@ -185,8 +185,8 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
       <div class="f full"><label for="fPhoto">Photo</label>
         <div class="phrow"><span class="av lg" id="fPrev"></span><select class="inp" id="fPhoto"></select>
           <label class="btn sm">Upload<input type="file" accept="image/*" id="fUpload" hidden></label></div></div>
-      <div class="f"><label for="fStat">Employment status</label><select class="inp" id="fStat"><option value="active">Active</option><option value="resigned">Resigned</option><option value="cut">Cut</option><option value="eoc">End of Contract</option><option value="transfer">Transferred (pindah divisi)</option><option value="inactive">Inactive (lainnya)</option></select></div>
-      <div class="f" id="fExitW"><label for="fExit">Last working day</label><input class="inp" type="date" id="fExit"></div>
+      <div class="f"><label for="fStat">Employment Status</label><select class="inp" id="fStat"><option value="active">Active</option><option value="resigned">Resigned</option><option value="cut">Cut</option><option value="eoc">End of Contract</option><option value="transfer">Transferred (pindah divisi)</option><option value="inactive">Inactive (lainnya)</option></select></div>
+      <div class="f" id="fExitW"><label for="fExit">Last Working Day</label><input class="inp" type="date" id="fExit"></div>
       <div class="f full"><div class="hint" id="fStatHint">Resigned / Cut / End of Contract / Transferred → pindah ke <b>Archived</b> pada <i>last working day</i> (a future date = stays active until that day). Employee data & performance history are kept.</div><div class="hist" id="fHist"></div></div>
     </div>
     <div class="err" id="edErr"></div>
@@ -317,7 +317,7 @@ function render() {
   $('#notifSec').classList.toggle('hidden', locked);
   $('#dirSec').classList.toggle('hidden', locked);
   let notes = '';
-  if (locked) { setStatus('warn', 'Locked'); notes = `<div class="lock"><h2>🔒 Protected</h2><p>Employee data (birthdays & contracts) is password protected. Log in as admin to view.</p><button class="btn y" onclick="openLogin()">Admin login</button></div>`; }
+  if (locked) { setStatus('warn', 'Locked'); notes = `<div class="lock"><h2>🔒 Protected</h2><p>Employee data (birthdays & contracts) is password protected. Log in as admin to view.</p><button class="btn y" onclick="openLogin()">Admin Login</button></div>`; }
   else if (ST.online === true) { setStatus('ok', 'Online · synced'); }
   else if (ST.err === 'schema-missing') { setStatus('err', 'Table missing'); notes = `<div class="note warn">Table <b>hd_employees</b> does not exist yet. Run <b>directory-schema.sql</b> in Supabase → SQL Editor → Run, then reload.</div>`; }
   else if (ST.err === 'storage-not-configured') { setStatus('err', 'Supabase not set'); notes = `<div class="note warn">Env <b>SUPABASE_URL</b> / <b>SUPABASE_SERVICE_ROLE_KEY</b> are not set in Vercel.</div>`; }
@@ -396,7 +396,7 @@ function renderGrid(t) {
 let EDIT = null, ARCH_OPEN = false;
 function openEditor(e) {
   EDIT = e ? { ...e } : { id: null, full_name: '', nickname: '', subdivision: '', birthday: '', start_contract: '', end_contract: '', photo: '', active: true, contract_history: [] };
-  $('#edT').textContent = e ? 'Edit employee' : 'Add employee';
+  $('#edT').textContent = e ? 'Edit Employee' : 'Add Employee';
   $('#fName').value = EDIT.full_name; $('#fNick').value = EDIT.nickname || ''; $('#fSub').value = EDIT.subdivision || '';
   $('#fBday').value = EDIT.birthday || ''; $('#fStart').value = EDIT.start_contract || ''; $('#fEnd').value = EDIT.end_contract || '';
   const ex = exitOf(EDIT) || leavingOf(EDIT); $('#fStat').value = ex ? ex.status : 'active'; $('#fExit').value = (ex && ex.date) || ''; syncStat();
@@ -471,5 +471,6 @@ setInterval(() => {
 }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(true); });
 </script>
+<script src="gx-keys.js"></script>
 </body>
 </html>

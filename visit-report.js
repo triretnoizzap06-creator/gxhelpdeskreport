@@ -271,9 +271,9 @@ Kesimpulan: `;
     el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><h3>📄 Customer Visit Report</h3><span class="sp"></span><span class="vr-note">Not saved anywhere — customer data stays in this tab.</span><button class="btn" type="button" data-x>Close</button></div>
       <div class="vr-grid"><div class="vr-form">
         <label class="vr-l">1 · Fill in the draft below — or paste any draft: it is tidied into the template automatically</label><textarea class="vr-paste" data-plain rows="12" placeholder="${esc(SAMPLE_HINT)}">${esc(TEMPLATE)}</textarea>
-        <div class="vr-row"><button class="btn pri" type="button" data-parse>✨ Tidy &amp; fill</button><button class="btn" type="button" data-clear>Clear (paste my own)</button><button class="btn" type="button" data-tpl>📋 Copy blank template</button></div>
-        <div class="vr-st"></div><details class="vr-tips"><summary>Format suggestions</summary>${TIPS}</details>
-        <label class="vr-l">2 · Check &amp; edit</label>
+        <div class="vr-row"><button class="btn pri" type="button" data-parse>✨ Tidy &amp; Fill</button><button class="btn" type="button" data-clear>Clear (paste my own)</button><button class="btn" type="button" data-tpl>📋 Copy Blank Template</button></div>
+        <div class="vr-st"></div><details class="vr-tips"><summary>Format Suggestions</summary>${TIPS}</details>
+        <label class="vr-l">2 · Check &amp; Edit</label>
         <div class="vr-fields">
           ${[['loc', 'Location ID'], ['circ', 'Circuit ID'], ['name', 'Account name'], ['addr', 'Address'], ['status', 'Status'], ['date', 'Visit date', 'date'], ['wo', 'Work order no. (optional)']].map(([k, n, t]) => `<div class="vf${k === 'name' || k === 'addr' ? ' full' : ''}"><span>${n}</span><input data-k="${k}" type="${t || 'text'}"></div>`).join('')}
           <div class="vf full"><span>Issue (Kendala)</span><textarea data-plain data-k="issue" rows="2"></textarea></div>
@@ -286,7 +286,7 @@ Kesimpulan: `;
         </div></div>
         <div class="vr-prev"><div class="vr-opts"><span class="vr-seg" data-g="style">${Object.entries(STYLES).map(([k, s]) => `<button type="button" data-v="${k}">${s.name}</button>`).join('')}</span><label class="vr-mask"><input type="checkbox" data-mask checked> Hide customer details with *</label><span class="vr-seg" data-g="lang"><button type="button" data-v="id">Bahasa</button><button type="button" data-v="en">English</button></span></div>
           <div class="vr-canvas"><div class="vr-empty" style="padding:0 0 10px;font-size:12.5px">👀 Template preview — fill the draft on the left (or paste your own) and your report appears here.</div><canvas></canvas></div>
-          <div class="vr-row"><button class="btn pri" type="button" data-dl>⬇ Download PNG</button><button class="btn" type="button" data-cp>⧉ Copy image</button><span class="sp"></span><span class="vr-st2"></span></div></div></div></div>`;
+          <div class="vr-row"><button class="btn pri" type="button" data-dl>⬇ Download PNG</button><button class="btn" type="button" data-cp>⧉ Copy Image</button><span class="sp"></span><span class="vr-st2"></span></div></div></div></div>`;
     document.body.appendChild(el);
     const $ = s => el.querySelector(s), cv = $('canvas');
     const fill = () => el.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; i.value = k === 'by' ? st.by : k === 'cost' ? costText(st.F.cost) : Array.isArray(st.F[k]) ? st.F[k].join('\n') : (st.F[k] || ''); });

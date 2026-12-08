@@ -79,7 +79,7 @@ tfoot tr td{background:var(--ych)}tfoot tr td:first-child{border-radius:12px 0 0
       const max = Math.max(...M.rows.map(r => +r.total || 0), 1);
       out.innerHTML = `<section class="hero"><div class="kick">Achievement Reactivation · Periode</div><h1>${MON[+m - 1]} <mark>${y}</mark></h1>
         <div class="big"><b>${rp(t)}</b><span>${M.rows.length} account${M.rows.length > 1 ? 's' : ''} reactivated</span></div></section>
-        <section class="card"><h2>Reactivation recap</h2><div style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Account</th><th class="n">Total</th></tr></thead>
+        <section class="card"><h2>Reactivation Recap</h2><div style="overflow-x:auto"><table><thead><tr><th>No.</th><th>Account</th><th class="n">Total</th></tr></thead>
         <tbody>${M.rows.map((r, i) => `<tr><td class="no">${i + 1}</td><td class="acc"><b>${esc(r.acc || '—')}</b>${r.desc ? `<small>${esc(r.desc)}</small>` : ''}<div class="share"><i style="width:${Math.max(2, (+r.total || 0) / max * 100)}%"></i></div></td><td class="n">${rp(r.total)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td></td><td>Grand Total</td><td class="n">${rp(t)}</td></tr></tfoot></table></div></section>`;
       return;
@@ -90,7 +90,7 @@ tfoot tr td{background:var(--ych)}tfoot tr td:first-child{border-radius:12px 0 0
     const best = keys.reduce((a, k) => tot(months[k]) > tot(months[a]) ? k : a, keys[0]);
     out.innerHTML = `<section class="hero"><div class="kick">Report summary · ${y}</div><h1>Achievement <mark>Reactivation</mark></h1>
       <div class="big"><b>${rp(T)}</b><span>${keys.length} month${keys.length > 1 ? 's' : ''} · best month ${MON[+best - 1]} (${rp(tot(months[best]))})</span></div></section>
-      <section class="card"><h2>Per month</h2><div class="bars">${all.map(k => { const t = tot(months[k]); return `<a class="bar${t ? '' : ' z'}" ${t ? `href="${link(k)}"` : ''} title="${MON[+k - 1]} ${y}: ${rp(t)}">${t ? `<em style="bottom:${t / max * 100}%">${short(t)}</em>` : ''}<i style="height:${t ? Math.max(3, t / max * 100) : 2}%"></i><small>${MON[+k - 1].slice(0, 3)}</small></a>`; }).join('')}</div></section>
+      <section class="card"><h2>Per Month</h2><div class="bars">${all.map(k => { const t = tot(months[k]); return `<a class="bar${t ? '' : ' z'}" ${t ? `href="${link(k)}"` : ''} title="${MON[+k - 1]} ${y}: ${rp(t)}">${t ? `<em style="bottom:${t / max * 100}%">${short(t)}</em>` : ''}<i style="height:${t ? Math.max(3, t / max * 100) : 2}%"></i><small>${MON[+k - 1].slice(0, 3)}</small></a>`; }).join('')}</div></section>
       <section class="mgrid">${keys.map(k => `<a class="mc" href="${link(k)}"><div class="kick">Periode ${MON[+k - 1]} ${y}</div><b>${rp(tot(months[k]))}</b><small>${(months[k].rows || []).length} accounts · view detail →</small></a>`).join('')}</section>`;
   }
   fetch('/api/todo?doc=react-' + y, { cache: 'no-store' }).then(async res => {

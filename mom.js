@@ -90,11 +90,11 @@
       const nAt = S.notes && S.notes.at, stale = t => !t || Date.now() - new Date(t) > 5 * 864e5;
       el.innerHTML = `<div class="mm-top"><h2>MoM Aftersales</h2>${S.mode === 'preview' ? '<span class="mm-sync"><span class="old">Preview — contoh data (Contoh), not real notulen</span></span>' : ''}<span class="grow"></span>
           <div class="mm-sync"><span class="${stale(nAt) ? 'old' : ''}">📝 Notulen synced · <b>${ago(nAt)}</b></span>${S.state.aiAt ? `<span>✨ Claude triage · <b>${ago(S.state.aiAt)}</b></span>` : ''}</div>
-          <a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync now</a><button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
+          <a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync Now</a><button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
         ${S.mode === 'error' ? `<div class="banner e">Could not load MoM — ${esc(S.err)}</div>` : ''}
         ${S.mode !== 'error' && !ms.length ? `<div class="banner i">No notulen synced yet. Open <a href="/mom-sync" target="_blank" rel="noopener">/mom-sync</a> and use the <b>GX MoM · Notulen</b> bookmark (or wait for the Tuesday/Saturday auto sync).</div>` : ''}
         <div class="mm-k"><div class="r"><span>Belum ada action · ${RECENT} hari terakhir</span><b>${openRecent}</b></div><div class="g"><span>Sudah di-action / selesai · ${RECENT} hari</span><b>${doneN}</b></div><div><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b></div></div>
-        <div class="mm-sw" role="tablist"><button type="button" data-mv="todo" aria-pressed="${S.view === 'todo'}">☑ To-Do MoM <span style="color:#DC2626">${openRecent || ''}</span></button><button type="button" data-mv="cal" aria-pressed="${S.view === 'cal'}">📅 Per tanggal meeting</button></div>
+        <div class="mm-sw" role="tablist"><button type="button" data-mv="todo" aria-pressed="${S.view === 'todo'}">☑ To-Do MoM <span style="color:#DC2626">${openRecent || ''}</span></button><button type="button" data-mv="cal" aria-pressed="${S.view === 'cal'}">📅 Per Tanggal Meeting</button></div>
         <div id="mmView">${S.view === 'cal' ? viewCal() : viewFu()}</div>`;
     }
 
@@ -105,7 +105,7 @@
       if (x.todo) tags.push(`<span class="td">${x.ts === 'DONE' ? '✓ To-Do done' : '📌 In my To-Do'}</span>`);
       return `<div class="mm-it ${st === 'done' ? 'done' : st === 'info' ? 'info' : ''}" data-k="${esc(x.key)}"><button type="button" class="mm-ck" data-s="${st === 'done' ? 'follow' : 'done'}" title="${st === 'done' ? 'Buka lagi (belum ada action)' : 'Centang = sudah ada action / selesai'}" aria-label="${st === 'done' ? 'Mark as not done' : 'Mark as done'}">${st === 'done' ? '✓' : ''}</button><div class="mm-body">${showCtx && x.ctx ? `<div class="mm-ctx">${esc(x.ctx)}</div>` : ''}<div class="mm-x">${esc(x.b.x)}</div>
         ${(x.b.c || []).map(c => `<div class="mm-cm">💬 ${esc(c)}</div>`).join('')}<div class="mm-tags">${tags.join('')}</div></div>
-        <div class="mm-act">${x.todo || st === 'done' ? '' : '<button type="button" class="pri" data-todo title="Copy to Personal To-Do List">＋ My To-Do</button>'}${st !== 'info' ? '<button type="button" data-s="info" title="Bukan to-do — hanya informasi">✕</button>' : '<button type="button" data-s="follow">＋ Jadikan to-do</button>'}</div></div>`;
+        <div class="mm-act">${x.todo || st === 'done' ? '' : '<button type="button" class="pri" data-todo title="Copy to Personal To-Do List">＋ My To-Do</button>'}${st !== 'info' ? '<button type="button" data-s="info" title="Bukan to-do — hanya informasi">✕</button>' : '<button type="button" data-s="follow">＋ Jadikan To-Do</button>'}</div></div>`;
     }
 
     function viewCal() {
@@ -127,9 +127,9 @@
       const L = BYM[m.id] || [], fu = L.filter(x => x.eff === 'follow'), dn = L.filter(x => x.eff === 'done');
       return `<div class="mm-card"><div class="mm-dh"><h3>${esc(m.date ? dLong(m.date) : m.title)}</h3><button class="btn sm" type="button" data-allfu="${esc(m.id)}" ${fu.length ? '' : 'disabled'} title="Copy every open item of this meeting to the Personal To-Do List">＋ All to My To-Do</button></div>
         <div class="mm-sub">Notulen “${esc(m.title)}” · ${L.filter(x => x.b.t !== 'h').length} lines · ${fu.length} belum ada action</div>
-        <div class="mm-sec"><h4>Dibahas, belum ada action <em>${fu.length}</em></h4>${fu.map(x => itemHtml(x)).join('') || '<div class="mm-empty">Semua yang dibahas di meeting ini sudah ada action 🎉</div>'}</div>
-        ${dn.length ? `<div class="mm-sec"><h4>Sudah ada action / selesai <em>${dn.length}</em></h4>${dn.map(x => itemHtml(x)).join('')}</div>` : ''}
-        <div class="mm-sec"><details class="mm-notes" ${fu.length ? '' : 'open'}><summary>Full notulen</summary>${L.map(x => noteLine(x)).join('')}</details></div></div>`;
+        <div class="mm-sec"><h4>Dibahas, Belum Ada Action <em>${fu.length}</em></h4>${fu.map(x => itemHtml(x)).join('') || '<div class="mm-empty">Semua yang dibahas di meeting ini sudah ada action 🎉</div>'}</div>
+        ${dn.length ? `<div class="mm-sec"><h4>Sudah Ada Action / Selesai <em>${dn.length}</em></h4>${dn.map(x => itemHtml(x)).join('')}</div>` : ''}
+        <div class="mm-sec"><details class="mm-notes" ${fu.length ? '' : 'open'}><summary>Full Notulen</summary>${L.map(x => noteLine(x)).join('')}</details></div></div>`;
     }
     function noteLine(x) {
       const b = x.b, cls = b.t === 'h' ? 'h' : b.t === 'tr' ? 'tr' : '', f = x.eff === 'follow' ? 'f' : x.eff === 'done' ? 'd' : '';
@@ -141,10 +141,10 @@
       const L = IT.filter(x => (S.filt === 'all' ? x.eff !== 'info' : x.eff === (S.filt === 'open' ? 'follow' : 'done')) && (S.range === 'all' || (x.m.date && x.m.date >= recent)) && (!q || (x.b.x + ' ' + x.ctx + ' ' + (x.b.c || []).join(' ')).toLowerCase().includes(q)));
       const groups = []; L.forEach(x => { let g = groups.find(z => z.m === x.m); if (!g) groups.push(g = { m: x.m, L: [] }); g.L.push(x); });
       groups.sort((a, b) => String(b.m.date || '').localeCompare(String(a.m.date || '')));
-      return `<div class="mm-bar"><span class="mm-chip">${[['open', 'Belum ada action'], ['done', 'Sudah'], ['all', 'Semua']].map(([k, n]) => `<button type="button" data-filt="${k}" aria-pressed="${S.filt === k}">${n}</button>`).join('')}</span>
-          <span class="mm-chip">${[['recent', RECENT + ' hari terakhir'], ['all', 'Semua tanggal']].map(([k, n]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${n}</button>`).join('')}</span><span class="grow"></span>
+      return `<div class="mm-bar"><span class="mm-chip">${[['open', 'Belum Ada Action'], ['done', 'Sudah'], ['all', 'Semua']].map(([k, n]) => `<button type="button" data-filt="${k}" aria-pressed="${S.filt === k}">${n}</button>`).join('')}</span>
+          <span class="mm-chip">${[['recent', RECENT + ' Hari Terakhir'], ['all', 'Semua Tanggal']].map(([k, n]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${n}</button>`).join('')}</span><span class="grow"></span>
           <input type="search" id="mmQ" placeholder="Cari topik…" value="${esc(S.q)}" aria-label="Search MoM items"></div>
-        ${groups.map(g => `<div class="mm-grp"><button type="button" data-goto="${esc(g.m.id)}">📅 ${esc(g.m.date ? dLong(g.m.date) : g.m.title)} <small>${g.L.length} item · lihat notulen →</small></button>${g.L.map(x => itemHtml(x)).join('')}</div>`).join('') || `<div class="mm-empty">${S.filt === 'open' ? 'Tidak ada topik yang belum ada action' + (S.range === 'recent' ? ' dalam ' + RECENT + ' hari terakhir' : '') + ' 🎉' : 'Kosong.'}</div>`}
+        ${groups.map(g => `<div class="mm-grp"><button type="button" data-goto="${esc(g.m.id)}">📅 ${esc(g.m.date ? dLong(g.m.date) : g.m.title)} <small>${g.L.length} item · lihat notulen →</small></button>${g.L.map(x => itemHtml(x)).join('')}</div>`).join('') || `<div class="mm-empty">${S.filt === 'open' ? 'Tidak ada topik yang belum ada action' + (S.range === 'recent' ? ' dalam ' + RECENT + ' Hari Terakhir' : '') + ' 🎉' : 'Kosong.'}</div>`}
         <div class="mm-help">Isinya poin yang dibahas di notulen tapi belum ada action / keputusan. Terdeteksi otomatis (kata seperti <i>akan, perlu, belum, pending, follow up…</i>) lalu dirapikan Claude tiap sync Selasa & Sabtu. Centang ☐ kalau sudah ada action, ✕ kalau cuma info — pilihanmu tetap tersimpan setelah sync berikutnya.</div>`;
     }
 

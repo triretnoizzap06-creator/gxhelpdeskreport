@@ -18,7 +18,7 @@
   function label(r) {
     if (!r || !r.f) return ''; const n = r.n || 1; let s;
     if (r.f === 'daily') s = n === 1 ? 'Daily' : `Every ${n} days`;
-    else if (r.f === 'weekdays') s = 'Every weekday (Mon–Fri)';
+    else if (r.f === 'weekdays') s = 'Every Weekday (Mon–Fri)';
     else if (r.f === 'weekly') s = (n === 1 ? 'Weekly' : `Every ${n} weeks`) + (r.d && r.d.length ? ' on ' + r.d.map(i => DN[i].slice(0, 3)).join(', ') : '');
     else if (r.f === 'monthly') s = (n === 1 ? 'Monthly' : `Every ${n} months`) + (r.a ? ' on day ' + r.a : '');
     else s = n === 1 ? 'Yearly' : `Every ${n} years`;
@@ -34,7 +34,7 @@
     return 'custom';
   }
   function opts(due, sel) {
-    const b = base(due), L = [['none', 'Does not repeat'], ['daily', 'Daily'], ['weekdays', 'Every weekday (Mon–Fri)'], ['weekly', 'Weekly on ' + DN[b.getDay()]], ['monthly', 'Monthly on day ' + b.getDate()], ['yearly', 'Yearly on ' + b.getDate() + ' ' + MN[b.getMonth()]], ['custom', 'Custom…']];
+    const b = base(due), L = [['none', 'Does Not Repeat'], ['daily', 'Daily'], ['weekdays', 'Every Weekday (Mon–Fri)'], ['weekly', 'Weekly on ' + DN[b.getDay()]], ['monthly', 'Monthly on Day ' + b.getDate()], ['yearly', 'Yearly on ' + b.getDate() + ' ' + MN[b.getMonth()]], ['custom', 'Custom…']];
     return L.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`).join('');
   }
   function html(r, due) {
@@ -42,7 +42,7 @@
     return `<div class="rpw ${p === 'custom' ? 'cu' : ''}" data-rpw><select data-rp="p" aria-label="Repeat">${opts(due, p)}</select>
       <div class="rpc"><div class="rpr">Every <input type="number" data-rp="n" min="1" max="99" value="${(r && r.n) || 1}" aria-label="Repeat every"> <select data-rp="u" aria-label="Repeat unit">${[['daily', 'day(s)'], ['weekly', 'week(s)'], ['monthly', 'month(s)'], ['yearly', 'year(s)']].map(([v, t]) => `<option value="${v}" ${v === unit ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         <div class="rpr" data-rp="dw" ${unit === 'weekly' ? '' : 'hidden'}>On <span class="rpd">${DS.map((d, i) => `<label title="${DN[i]}"><input type="checkbox" value="${i}" ${days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</span></div>
-        <div class="rpr">Ends <select data-rp="e" aria-label="Ends"><option value="">Never</option><option value="on" ${r && r.end ? 'selected' : ''}>On date</option></select><input type="date" data-rp="end" value="${esc((r && r.end) || '')}" ${r && r.end ? '' : 'hidden'} aria-label="End date"></div></div></div>`;
+        <div class="rpr">Ends <select data-rp="e" aria-label="Ends"><option value="">Never</option><option value="on" ${r && r.end ? 'selected' : ''}>On Date</option></select><input type="date" data-rp="end" value="${esc((r && r.end) || '')}" ${r && r.end ? '' : 'hidden'} aria-label="End date"></div></div></div>`;
   }
   function bind(root, dueInput) {
     const w = root.querySelector('[data-rpw]'); if (!w) return; const q = k => w.querySelector(`[data-rp="${k}"]`);

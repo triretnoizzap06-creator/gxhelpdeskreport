@@ -154,6 +154,10 @@
     {
       "src": "gx-repeat.js",
       "use": "@vercel/static"
+    },
+    {
+      "src": "gx-keys.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

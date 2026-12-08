@@ -187,7 +187,7 @@ function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('o
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let CATS = window.KB_CATS || [], BASE = window.KB_MATERI || [];
 let SETS = [], SETNAME = {};
-const setSets = () => { SETS = [...CATS.map(c => [c[0], c[1]]), ['all', 'All materials']]; SETNAME = Object.fromEntries(SETS); };
+const setSets = () => { SETS = [...CATS.map(c => [c[0], c[1]]), ['all', 'All Materials']]; SETNAME = Object.fromEntries(SETS); };
 setSets();
 let MAT = BASE;   // materi setelah edit SPV (override, tambahan, hapus) dari Knowledge Base
 const SHAPES = ['<svg viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/></svg>', '<svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/></svg>', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>', '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'];
@@ -257,7 +257,7 @@ const API = {
 const joinUrl = code => new URL('/knowledge-base#quiz?c=' + code, location.href).href;   // QR membuka tab Quiz di Knowledge Base
 const EMBED = new URLSearchParams(location.search).has('embed'); if (EMBED) document.body.classList.add('embed');
 function lockScreen() {
-  app.innerHTML = `<div class="lock"><div class="ic">🔒</div><h1>Quiz dikunci</h1><p class="lead" style="margin:0"><a href="/login?next=%2Fknowledge-base%23quiz" target="_top" style="font-weight:700">Log in with your username</a> to open the quiz, or enter the team password. Knowledge Base materials can still be read without a password.</p>
+  app.innerHTML = `<div class="lock"><div class="ic">🔒</div><h1>Quiz Dikunci</h1><p class="lead" style="margin:0"><a href="/login?next=%2Fknowledge-base%23quiz" target="_top" style="font-weight:700">Log In with Your Username</a> to open the quiz, or enter the team password. Knowledge Base materials can still be read without a password.</p>
     <form id="lkF"><input type="password" id="lkPw" placeholder="Password tim" autocomplete="current-password" autofocus><button class="btn y">Open</button></form>
     <p style="font-size:12.5px;color:var(--muted);margin:14px 0 0">SPV? <a href="#" id="lkSpv">Login SPV</a></p>
     <form id="spvF" method="post" action="/api/login" class="hidden" target="_top"><input type="hidden" name="next" value="/knowledge-base#quiz"><input type="password" name="password" placeholder="Password dashboard SPV"><button class="btn pri">Login</button></form></div>`;
@@ -273,15 +273,15 @@ function home() {
   history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : ''));
   const best = LS.get('gx-quiz-best', {});
   app.innerHTML = `<h1>Quiz Knowledge Base</h1><p class="lead">Enter the PIN from Putri to join a live quiz, or practise on your own by category. Every question is timed — the faster you answer correctly, the more points you get.</p>
-    <form class="join" id="joinF"><input id="pinIn" placeholder="PIN" maxlength="8" autocomplete="off" aria-label="PIN quiz"><button class="btn y" style="font-size:16px;padding:12px 22px">Join quiz →</button></form>
+    <form class="join" id="joinF"><input id="pinIn" placeholder="PIN" maxlength="8" autocomplete="off" aria-label="PIN quiz"><button class="btn y" style="font-size:16px;padding:12px 22px">Join Quiz →</button></form>
     ${IS_SPV ? `<div class="h2">Live quiz (SPV)</div><div class="panel"><div class="fg">
-      <div><label>Question set</label><select id="hSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === 'admin' ? 'selected' : ''}>${esc(l)} (${questions(k).length} questions)</option>`).join('')}</select></div>
-      <div><label>Number of questions</label><select id="hN"><option value="10">10 random questions</option><option value="20">20 random questions</option><option value="35" selected>35 questions</option><option value="0">All questions</option><option value="p1">Part 1 (first half of the set)</option><option value="p2">Part 2 (second half of the set)</option></select></div>
-      <div><label>Time per question</label><select id="hT"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></div>
-      <div><label>Session title</label><input id="hTitle" placeholder="mis. Test Administrasi — Nov 2026"></div></div>
-      <button class="btn pri" id="hCreate">Create session & show QR</button></div>
+      <div><label>Question Set</label><select id="hSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === 'admin' ? 'selected' : ''}>${esc(l)} (${questions(k).length} questions)</option>`).join('')}</select></div>
+      <div><label>Number of Questions</label><select id="hN"><option value="10">10 Random Questions</option><option value="20">20 Random Questions</option><option value="35" selected>35 questions</option><option value="0">All Questions</option><option value="p1">Part 1 (first half of the set)</option><option value="p2">Part 2 (second half of the set)</option></select></div>
+      <div><label>Time per Question</label><select id="hT"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></div>
+      <div><label>Session Title</label><input id="hTitle" placeholder="mis. Test Administrasi — Nov 2026"></div></div>
+      <button class="btn pri" id="hCreate">Create Session & Show QR</button></div>
       <div class="h2">Session history</div><div id="sessList" class="panel"><div class="msg" style="border:0;padding:0">Memuat…</div></div>
-      <details class="h2d"${QB.open ? ' open' : ''}><summary class="h2">📝 Question bank — edit, add & delete questions</summary><div id="bank" class="panel"></div></details>` : ''}
+      <details class="h2d"${QB.open ? ' open' : ''}><summary class="h2">📝 Question Bank — Edit, Add & Delete Questions</summary><div id="bank" class="panel"></div></details>` : ''}
     <div class="h2">Practice by category</div><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${b ? ` · your best score ${b.score} (${b.correct}/${b.total})` : ''}</span><div class="row"><button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button></div></div>`; }).join('')}</div>`;
   $('#joinF').onsubmit = e => { e.preventDefault(); const c = $('#pinIn').value.trim().toUpperCase(); if (c) go('?c=' + c); };
   if (IS_SPV) { $('#hCreate').onclick = createSession; loadSessions(); drawBank(); const d = document.querySelector('details.h2d'); if (d) d.ontoggle = () => { QB.open = d.open; }; }
@@ -308,11 +308,11 @@ let poll = null;
 async function host(code) {
   const s = await API.session(code); if (!s) { app.innerHTML = '<div class="msg">Session not found.</div>'; return; }
   const url = joinUrl(code);
-  app.innerHTML = `<p style="margin:0 0 14px"><button class="btn sm" data-home>← All sessions</button></p><h1>${esc(s.title || 'Live quiz')}</h1><p class="lead">${esc(SETNAME[s.set_key] || '')} · ${s.n ?? s.questions.length} questions · ${s.timer_s} seconds per question</p>
+  app.innerHTML = `<p style="margin:0 0 14px"><button class="btn sm" data-home>← All Sessions</button></p><h1>${esc(s.title || 'Live quiz')}</h1><p class="lead">${esc(SETNAME[s.set_key] || '')} · ${s.n ?? s.questions.length} questions · ${s.timer_s} seconds per question</p>
     <div class="host"><div class="pin"><small>SCAN OR ENTER THE PIN</small><div class="code">${esc(code)}</div><div class="qr" id="qr"></div><div class="url">${esc(url)}</div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn sm" id="cpy">Copy link</button><button class="btn sm" id="tog">${s.status === 'open' ? 'Close session' : 'Reopen'}</button><button class="btn sm" id="qref" title="Replace this session&#39;s questions with the latest question bank (before anyone starts)">↻ Refresh questions</button><button class="btn sm danger" id="del">Delete</button></div></div>
-      <div><div class="lb"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Leaderboard</b><span id="cnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span> <button class="btn sm mute" data-mute data-host-live type="button"></button><button class="btn sm" id="bhsBtn" title="Go through questions one by one: answer spread, key & explanation">📖 Review questions</button><button class="btn sm y" id="podBtn" title="Tampilkan podium layar penuh">🏆 Podium</button><span class="pill ${s.status}">${s.status === 'open' ? 'Live' : 'Ditutup'}</span></div><div id="prog" class="prog hidden"></div><div id="pod"></div><div id="lb"></div><div style="font-size:12px;color:var(--muted);margin-top:8px">Click a player&#39;s name to review their answers.</div></div>
-      <div class="appr"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Players & approval</b><span id="pcnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span><button class="btn sm y hidden" id="apAll">Approve all</button></div><div id="ap"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn sm" id="cpy">Copy Link</button><button class="btn sm" id="tog">${s.status === 'open' ? 'Close session' : 'Reopen'}</button><button class="btn sm" id="qref" title="Replace this session&#39;s questions with the latest question bank (before anyone starts)">↻ Refresh Questions</button><button class="btn sm danger" id="del">Delete</button></div></div>
+      <div><div class="lb"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Leaderboard</b><span id="cnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span> <button class="btn sm mute" data-mute data-host-live type="button"></button><button class="btn sm" id="bhsBtn" title="Go through questions one by one: answer spread, key & explanation">📖 Review Questions</button><button class="btn sm y" id="podBtn" title="Tampilkan podium layar penuh">🏆 Podium</button><span class="pill ${s.status}">${s.status === 'open' ? 'Live' : 'Ditutup'}</span></div><div id="prog" class="prog hidden"></div><div id="pod"></div><div id="lb"></div><div style="font-size:12px;color:var(--muted);margin-top:8px">Click a player&#39;s name to review their answers.</div></div>
+      <div class="appr"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Players & approval</b><span id="pcnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span><button class="btn sm y hidden" id="apAll">Approve All</button></div><div id="ap"></div>
       <div style="font-size:12px;color:var(--muted);margin-top:8px">Players can start once you approve them.</div></div></div></div>`;
   try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('#qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); const sv = $('#qr svg'); sv.style.width = '230px'; sv.style.height = '230px'; } catch (e) { $('#qr').innerHTML = '<div class="msg">QR could not load — share the link/PIN.</div>'; }
   $('#cpy').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link disalin ✓'); } catch (e) { prompt('Copy link:', url); } };
@@ -334,10 +334,10 @@ async function host(code) {
     const P = (Jr && Jr.status === 200 && Jr.j.players) || [], pend = P.filter(p => p.status === 'pending');
     $('#pcnt').textContent = P.length ? `${P.length} players · ${pend.length} waiting` : ''; $('#apAll').classList.toggle('hidden', pend.length < 2);
     const order = { pending: 0, approved: 1, done: 2, rejected: 3 };
-    $('#ap').innerHTML = P.length ? P.slice().sort((a, b) => order[a.status] - order[b.status]).map(p => `<div class="apr"><div>${avHtml(p.av, p.name, 'sm')} <b>${esc(p.name)}</b><span class="s"><span class="pill ${p.status}">${ST[p.status] || p.status}</span> · joined ${new Date(p.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>${progRow(p, PG[String(p.name).toLowerCase()], B)}</div><div class="acts">${p.status === 'pending' ? `<button class="btn sm y" data-dec="approve" data-p="${esc(p.name)}">Approve</button><button class="btn sm danger" data-dec="reject" data-p="${esc(p.name)}">Tolak</button>` : p.status === 'rejected' ? `<button class="btn sm" data-dec="approve" data-p="${esc(p.name)}">Approve</button>` : p.status === 'done' ? `<button class="btn sm" data-rv="${esc(p.name)}">Review</button><button class="btn sm" data-dec="allowRetry" data-p="${esc(p.name)}">Izinkan ulang</button>` : ''}</div></div>`).join('') : '<div class="msg" style="border:0;padding:8px 0">Waiting for players… ask the team to scan the QR on their phones.</div>';
+    $('#ap').innerHTML = P.length ? P.slice().sort((a, b) => order[a.status] - order[b.status]).map(p => `<div class="apr"><div>${avHtml(p.av, p.name, 'sm')} <b>${esc(p.name)}</b><span class="s"><span class="pill ${p.status}">${ST[p.status] || p.status}</span> · joined ${new Date(p.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>${progRow(p, PG[String(p.name).toLowerCase()], B)}</div><div class="acts">${p.status === 'pending' ? `<button class="btn sm y" data-dec="approve" data-p="${esc(p.name)}">Approve</button><button class="btn sm danger" data-dec="reject" data-p="${esc(p.name)}">Tolak</button>` : p.status === 'rejected' ? `<button class="btn sm" data-dec="approve" data-p="${esc(p.name)}">Approve</button>` : p.status === 'done' ? `<button class="btn sm" data-rv="${esc(p.name)}">Review</button><button class="btn sm" data-dec="allowRetry" data-p="${esc(p.name)}">Izinkan Ulang</button>` : ''}</div></div>`).join('') : '<div class="msg" style="border:0;padding:8px 0">Waiting for players… ask the team to scan the QR on their phones.</div>';
     const act = P.filter(p => p.status === 'approved'), done = P.filter(p => p.status === 'done'), pr = $('#prog');
     if (pr) { pr.classList.toggle('hidden', !act.length && !done.length); const tot = act.length + done.length, avg = tot ? Math.round((done.length * 100 + act.reduce((t, p) => { const g = PG[String(p.name).toLowerCase()]; return t + (g ? g.i / g.n * 100 : 0); }, 0)) / tot) : 0;
-      if (!pr.querySelector('.pg-h')) pr.innerHTML = `<div class="pg-h"><b>⚡ Live scoreboard</b><span class="pg-c"></span><span class="sp"></span><b class="pg-p"></b><button class="btn sm" data-racefs title="Show full screen for projecting">📺 Layar penuh</button></div><div class="pg-bar"><i></i></div><div class="livepod"></div><div class="race" id="race"></div>`;
+      if (!pr.querySelector('.pg-h')) pr.innerHTML = `<div class="pg-h"><b>⚡ Live scoreboard</b><span class="pg-c"></span><span class="sp"></span><b class="pg-p"></b><button class="btn sm" data-racefs title="Show full screen for projecting">📺 Layar Penuh</button></div><div class="pg-bar"><i></i></div><div class="livepod"></div><div class="race" id="race"></div>`;
       pr.querySelector('.pg-c').textContent = `${done.length}/${tot} done · ${act.length} in progress`; pr.querySelector('.pg-p').textContent = avg + '%'; pr.querySelector('.pg-bar i').style.width = avg + '%';
       RACE = raceRows(P, PG, B); paintRace(pr.querySelector('#race'), RACE); const fs = document.querySelector('.racefs #raceFs'); if (fs) paintRace(fs, RACE, true); }
     if (!AUTO_POD && B.length && !act.length && !P.some(p => p.status === 'pending') && done.length) { AUTO_POD = true; LS.set('gx-quiz-pod', { ...LS.get('gx-quiz-pod', {}), [code]: true }); toast('All players finished 🎉'); podiumFull(B, s.title, code); } };
@@ -401,7 +401,7 @@ async function discuss(code, title, at) {
   const draw = () => { const { q, cnt, none, ok } = stats(i), n = R.length, pct = v => n ? Math.round(v / n * 100) : 0;
     const hard = Q.map((_, k) => stats(k).ok / n);
     m.innerHTML = `<div class="bhs-in"><div class="bhs-top"><div><small>📖 REVIEW · ${esc(title || 'Live quiz')}</small><b>Question ${i + 1} / ${Q.length}</b></div><span class="sp"></span><label class="bhs-nm"><input type="checkbox" id="bhNm" ${names ? 'checked' : ''}> show names</label><button class="btn sm" data-x>Close</button></div>
-      <div class="bhs-q">${esc(q.q)}</div>
+      <div class="bhs-q">${GXB(q.q)}</div>
       <div class="bhs-o">${q.o.map((o, j) => `<div class="bo ${j === q.a ? 'ok' : ''}"><div class="bo-t"><span class="sh">${SHAPES[j % 4]}</span><span class="tx">${esc(o)}</span><b>${cnt[j].length}</b></div><div class="bo-bar t${j % 4}"><i style="width:${pct(cnt[j].length)}%"></i></div>${names && cnt[j].length ? `<div class="bo-nm">${cnt[j].map(esc).join(', ')}</div>` : ''}</div>`).join('')}
         ${none.length ? `<div class="bo none"><div class="bo-t"><span class="sh">⏱</span><span class="tx">No answer / time out</span><b>${none.length}</b></div>${names ? `<div class="bo-nm">${none.map(esc).join(', ')}</div>` : ''}</div>` : ''}</div>
       <div class="bhs-k"><b>✓ Correct answer: ${esc(q.o[q.a])}</b> — ${ok}/${n} players (${pct(ok)}%) answered correctly${q.e ? `<p>${esc(q.e)}</p>` : ''}</div>
@@ -429,7 +429,7 @@ async function reviewPlayer(code, player) {
   const A = x.answers || [], m = document.createElement('div'); m.className = 'modal';
   m.innerHTML = `<div class="box"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div style="flex:1"><div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--muted)">ANSWER REVIEW</div><b style="font-size:20px">${esc(x.player)}</b></div><button class="btn sm" data-x>Close</button></div>
     <div class="res" style="padding:16px"><div class="kp" style="margin-top:0"><div><b>${x.score}</b><span>pts</span></div><div><b>${x.correct}/${x.total}</b><span>correct</span></div><div><b>${fmtS(x.duration_ms)}</b><span>total time</span></div><div><b>${A.filter(a => a.c == null).length}</b><span>unanswered</span></div></div></div>
-    ${Q.map((q, i) => { const a = A[i] || {}; return `<div class="rv"><span class="pts">${a.c === q.a ? '+' + (a.p || 0) : '0'} · ${fmtS(a.ms || 0)}</span><div class="qt">${i + 1}. ${esc(q.q)}</div>${q.o.map((o, j) => `<div class="o ${j === q.a ? 'ok' : j === a.c ? 'bad' : ''}">${j === q.a ? '✓ ' : j === a.c ? '✗ ' : ''}${esc(o)}${j === a.c ? ' <i>(player&#39;s answer)</i>' : ''}</div>`).join('')}${a.c == null ? '<div class="ex"><b>Not answered (time out).</b></div>' : ''}<div class="ex">${esc(q.e)}${q.src ? ` <i>— ${esc(q.src)}</i>` : ''}</div></div>`; }).join('')}</div>`;
+    ${Q.map((q, i) => { const a = A[i] || {}; return `<div class="rv"><span class="pts">${a.c === q.a ? '+' + (a.p || 0) : '0'} · ${fmtS(a.ms || 0)}</span><div class="qt">${i + 1}. ${GXB(q.q)}</div>${q.o.map((o, j) => `<div class="o ${j === q.a ? 'ok' : j === a.c ? 'bad' : ''}">${j === q.a ? '✓ ' : j === a.c ? '✗ ' : ''}${esc(o)}${j === a.c ? ' <i>(player&#39;s answer)</i>' : ''}</div>`).join('')}${a.c == null ? '<div class="ex"><b>Not answered (time out).</b></div>' : ''}<div class="ex">${esc(q.e)}${q.src ? ` <i>— ${esc(q.src)}</i>` : ''}</div></div>`; }).join('')}</div>`;
   m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }; document.body.appendChild(m);
 }
 
@@ -456,16 +456,16 @@ async function joinScreen(code) {
 }
 async function waitApproval(code, tk) {
   const forget = () => { const T = LS.get('gx-quiz-tok', {}); delete T[code]; LS.set('gx-quiz-tok', T); };
-  const render = (title, body) => { app.innerHTML = `<div class="play"><div class="wait">${avHtml(LS.get('gx-quiz-av', null), tk.player, 'xl')}${body}<p style="margin-top:18px"><button class="btn sm" id="ganti">Change name</button> <button class="btn sm" data-home>← Back</button></p></div></div>`; $('#ganti').onclick = () => { forget(); joinScreen(code); }; };
+  const render = (title, body) => { app.innerHTML = `<div class="play"><div class="wait">${avHtml(LS.get('gx-quiz-av', null), tk.player, 'xl')}${body}<p style="margin-top:18px"><button class="btn sm" id="ganti">Change Name</button> <button class="btn sm" data-home>← Back</button></p></div></div>`; $('#ganti').onclick = () => { forget(); joinScreen(code); }; };
   const check = async () => {
     const r = await API.me(code, tk.token);
     if (!r || r.status === 404) { clearInterval(poll); forget(); return joinScreen(code); }
     const st = r.j.status, s = r.j.session || {};
     if (st === 'approved' && s.questions && s.questions.length) { clearInterval(poll); return start({ mode: 'live', code, title: s.title, timer: s.timer_s, qs: s.questions, player: r.j.player, token: tk.token }); }
     if (st === 'rejected') { clearInterval(poll); render('', `<h1 style="margin:0 0 6px">Can&#39;t join yet</h1><p class="lead" style="margin:0"><b>${esc(r.j.player)}</b> was not approved for this session.</p>`); return; }
-    if (st === 'done') { clearInterval(poll); render('', `<h1 style="margin:0 0 6px">Already finished</h1><p class="lead" style="margin:0">${esc(r.j.player)} has already finished this quiz.</p>`); return; }
-    if (s.status && s.status !== 'open') { clearInterval(poll); render('', `<h1 style="margin:0 0 6px">Session closed</h1><p class="lead" style="margin:0">Session <b>${esc(s.title || code)}</b> was closed by Putri.</p>`); return; }
-    if (!$('#waitBox')) render('', `<div id="waitBox"><div class="dot"></div><div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--muted)">PIN ${esc(code)}</div><h1 style="margin:8px 0 4px">Waiting for Putri's approval…</h1><p class="lead" style="margin:0">Hi <b>${esc(r.j.player)}</b>! Quiz <b>${esc(s.title || '')}</b> (${s.n || ''} questions · ${s.timer_s || ''} seconds per question) will start automatically once Putri approves you.</p></div>`);
+    if (st === 'done') { clearInterval(poll); render('', `<h1 style="margin:0 0 6px">Already Finished</h1><p class="lead" style="margin:0">${esc(r.j.player)} has already finished this quiz.</p>`); return; }
+    if (s.status && s.status !== 'open') { clearInterval(poll); render('', `<h1 style="margin:0 0 6px">Session Closed</h1><p class="lead" style="margin:0">Session <b>${esc(s.title || code)}</b> was closed by Putri.</p>`); return; }
+    if (!$('#waitBox')) render('', `<div id="waitBox"><div class="dot"></div><div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--muted)">PIN ${esc(code)}</div><h1 style="margin:8px 0 4px">Waiting for Putri's Approval…</h1><p class="lead" style="margin:0">Hi <b>${esc(r.j.player)}</b>! Quiz <b>${esc(s.title || '')}</b> (${s.n || ''} questions · ${s.timer_s || ''} seconds per question) will start automatically once Putri approves you.</p></div>`);
   };
   clearInterval(poll); await check(); if ($('#waitBox')) poll = setInterval(() => { if (!$('#waitBox')) return clearInterval(poll); if (!document.hidden) check(); }, 3000);
 }
@@ -473,7 +473,7 @@ function start(g) { G = { ...g, i: 0, answers: [], score: 0, correct: 0 }; if (g
 function question() {
   const q = G.qs[G.i], T = G.timer * 1000; G.t0 = performance.now(); G.locked = false;
   app.innerHTML = `<div class="play"><div class="qhead"><span>Question ${G.i + 1} / ${G.qs.length}</span><span class="sp"></span><span id="tl">${G.timer}</span><span>· ${G.mode === 'live' ? 'PIN ' + esc(G.code) : 'Score ' + G.score}</span>${G.mode === 'live' ? avHtml(LS.get('gx-quiz-av', null), G.player, 'sm') : ''}<button class="mute" data-mute type="button"></button></div>
-    <div class="timer"><i id="tb"></i></div><div class="qbox">${esc(q.q)}</div>
+    <div class="timer"><i id="tb"></i></div><div class="qbox">${GXB(q.q)}</div>
     <div class="tiles">${q.o.map((o, j) => `<button class="tile t${j % 4}" data-c="${j}"><span class="sh">${SHAPES[j % 4]}</span><span>${esc(o)}</span></button>`).join('')}</div><div id="fb"></div></div>`;
   cancelAnimationFrame(timerRaf);
   MUSIC.urgent = false; paintMute();
@@ -507,7 +507,7 @@ async function next() {
   app.innerHTML = '<div class="msg">Sending answers…</div>';
   const r = await API.submit(G.code, G.player, G.answers, G.token);
   if (r.status === 409 && r.j.error === 'name-taken') { const n = prompt(r.j.detail + '\n\nNama baru:', G.player + ' 2'); if (n && n.trim().length >= 2) { G.player = n.trim(); LS.set('gx-quiz-name', G.player); G.i = G.qs.length - 1; return next(); } }
-  if (r.status !== 200) { app.innerHTML = `<div class="msg">Could not send: ${esc(r.j.detail || r.j.error)}</div><p><button class="btn" id="retry">Try sending again</button></p>`; $('#retry').onclick = () => { G.i = G.qs.length - 1; next(); }; return; }
+  if (r.status !== 200) { app.innerHTML = `<div class="msg">Could not send: ${esc(r.j.detail || r.j.error)}</div><p><button class="btn" id="retry">Try Sending Again</button></p>`; $('#retry').onclick = () => { G.i = G.qs.length - 1; next(); }; return; }
   const res = { mode: 'live', code: G.code, title: G.title, player: G.player, ...r.j.result, rank: r.j.rank, players: r.j.players, review: r.j.review };
   const done = LS.get('gx-quiz-done', {}); done[G.code] = res; LS.set('gx-quiz-done', done); const T = LS.get('gx-quiz-tok', {}); delete T[G.code]; LS.set('gx-quiz-tok', T);
   result(res);
@@ -516,9 +516,9 @@ async function result(res) { musicStop(); sfx('win');
   app.innerHTML = `<div class="play"><div class="res"><div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--muted)">${esc(res.title || '')}</div>
     <div class="big" style="margin-top:10px">${res.score}</div><div style="color:var(--muted);font-weight:700">pts${res.player ? ' · ' + esc(res.player) : ''}</div>
     <div class="kp"><div><b>${res.correct}/${res.total}</b><span>Correct</span></div><div><b>${fmtS(res.duration_ms)}</b><span>Total time</span></div>${res.rank ? `<div><b>#${res.rank}</b><span>of ${res.players} players</span></div>` : ''}</div>
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px"><button class="btn pri" id="toRv">Review answers</button>${res.mode === 'practice' ? `<button class="btn" data-prac="${res.set}" data-n="${res.total}">Practice again</button>` : ''}<button class="btn" data-home>Quiz lain</button></div></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px"><button class="btn pri" id="toRv">Review Answers</button>${res.mode === 'practice' ? `<button class="btn" data-prac="${res.set}" data-n="${res.total}">Practice Again</button>` : ''}<button class="btn" data-home>Quiz Lain</button></div></div>
     ${res.mode === 'live' ? '<div class="lb" style="margin-bottom:16px"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:17px">Leaderboard</b><span style="font-size:12.5px;color:var(--muted)">auto-updates as other players finish</span></div><div id="pod"></div><div id="lb"></div></div>' : historyHtml(res.set)}
-    <div id="rv"><div class="h2">Review answers</div>${res.review.map((q, i) => `<div class="rv"><span class="pts">${q.c === q.a ? '+' + q.p : '0'}</span><div class="qt">${i + 1}. ${esc(q.q)}</div>
+    <div id="rv"><div class="h2">Review Answers</div>${res.review.map((q, i) => `<div class="rv"><span class="pts">${q.c === q.a ? '+' + q.p : '0'}</span><div class="qt">${i + 1}. ${GXB(q.q)}</div>
       ${q.o.map((o, j) => `<div class="o ${j === q.a ? 'ok' : j === q.c ? 'bad' : ''}">${j === q.a ? '✓ ' : j === q.c ? '✗ ' : ''}${esc(o)}</div>`).join('')}
       ${q.c == null ? '<div class="ex"><b>Not answered (time out).</b></div>' : ''}<div class="ex">${esc(q.e)}${q.src ? ` <i>— ${esc(q.src)}</i>` : ''}</div></div>`).join('')}</div></div>`;
   $('#toRv').onclick = () => $('#rv').scrollIntoView({ behavior: 'smooth' });
@@ -569,7 +569,7 @@ function podiumHtml(B, me, big, live) {
 let PODSIG = '';
 function paintPodium(el, B, me) { if (!el) return; const sig = (B || []).slice(0, 3).map(x => x.player + ':' + x.score).join('|'); if (sig === PODSIG && el.innerHTML) return; PODSIG = sig; el.innerHTML = podiumHtml(B, me); }
 function podiumFull(B, title, code) {
-  musicStop(); sfx('win'); const m = document.createElement('div'); m.className = 'modal pdm'; m.innerHTML = `<div class="pdm-in"><button class="btn sm" data-x style="position:absolute;top:14px;right:14px">Close</button><div class="pdm-t">${esc(title || 'Live quiz')}</div>${code && IS_SPV ? `<button class="btn sm" data-bahas style="position:absolute;top:14px;left:14px">📖 Review questions</button>` : ''}${podiumHtml(B, null, true) || '<div class="msg">No players have finished yet.</div>'}${(B || []).length > 3 ? `<div class="pdm-rest">${B.slice(3, 10).map((x, i) => `<span><b>${i + 4}</b> ${esc(x.player)} · ${x.score}</span>`).join('')}</div>` : ''}</div>`;
+  musicStop(); sfx('win'); const m = document.createElement('div'); m.className = 'modal pdm'; m.innerHTML = `<div class="pdm-in"><button class="btn sm" data-x style="position:absolute;top:14px;right:14px">Close</button><div class="pdm-t">${esc(title || 'Live quiz')}</div>${code && IS_SPV ? `<button class="btn sm" data-bahas style="position:absolute;top:14px;left:14px">📖 Review Questions</button>` : ''}${podiumHtml(B, null, true) || '<div class="msg">No players have finished yet.</div>'}${(B || []).length > 3 ? `<div class="pdm-rest">${B.slice(3, 10).map((x, i) => `<span><b>${i + 4}</b> ${esc(x.player)} · ${x.score}</span>`).join('')}</div>` : ''}</div>`;
   m.onclick = e => { if (e.target.closest('[data-bahas]')) { m.remove(); return discuss(code, title); } if (e.target === m || e.target.closest('[data-x]')) m.remove(); }; document.body.appendChild(m);
 }
 function historyHtml(set) {
@@ -614,12 +614,12 @@ function bankHtml() {
   const ql = QB.q.toLowerCase(), M = MAT.filter(m => !HIDDEN.has(m.id) && (QB.set === 'all' || m.cat === QB.set) && (m.quiz || []).length);
   const rows = M.map(m => { const Q = (m.quiz || []).map((q, i) => ({ q, i })).filter(({ q }) => !ql || (q.q + ' ' + q.o.join(' ') + ' ' + m.title).toLowerCase().includes(ql)); if (!Q.length) return '';
     return `<div class="bkm"><div class="bkh"><b>${esc(m.title)}</b><span>${(m.quiz || []).length} questions · ${esc(SETNAME[m.cat] || m.cat)}</span><span style="flex:1"></span><button class="btn sm" data-bkadd="${esc(m.id)}">+ Question</button></div>
-      ${Q.map(({ q, i }) => `<div class="bkq"><span class="n">${i + 1}</span><div><div>${esc(q.q)}</div><small>✓ ${esc(q.o[q.a] || '—')}</small></div><button class="btn sm" data-bked="${esc(m.id)}|${i}" aria-label="Edit question">✎</button><button class="btn sm danger" data-bkdel="${esc(m.id)}|${i}" aria-label="Delete question">🗑</button></div>`).join('')}</div>`; }).join('');
+      ${Q.map(({ q, i }) => `<div class="bkq"><span class="n">${i + 1}</span><div><div>${GXB(q.q)}</div><small>✓ ${esc(q.o[q.a] || '—')}</small></div><button class="btn sm" data-bked="${esc(m.id)}|${i}" aria-label="Edit question">✎</button><button class="btn sm danger" data-bkdel="${esc(m.id)}|${i}" aria-label="Delete question">🗑</button></div>`).join('')}</div>`; }).join('');
   return rows || `<div class="msg" style="border:0;padding:6px 0">${ql ? 'No matching questions.' : 'No questions in this set yet — click + New question.'}</div>`;
 }
 function drawBank() { const el = $('#bank'); if (!el) return; const n = questions(QB.set).length;
   el.innerHTML = `<div class="bkbar"><select id="bkSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === QB.set ? 'selected' : ''}>${esc(l)} (${questions(k).length})</option>`).join('')}</select>
-    <input id="bkQ" type="search" placeholder="Search questions…" value="${esc(QB.q)}"><span style="flex:1"></span><button class="btn sm" id="bkRef" title="Load the latest questions (after changes in the Knowledge Base / another device)">↻ Refresh questions</button><button class="btn sm pri" id="bkNew">+ New question</button></div>
+    <input id="bkQ" type="search" placeholder="Search questions…" value="${esc(QB.q)}"><span style="flex:1"></span><button class="btn sm" id="bkRef" title="Load the latest questions (after changes in the Knowledge Base / another device)">↻ Refresh Questions</button><button class="btn sm pri" id="bkNew">+ New Question</button></div>
     <div class="bkl">${bankHtml()}</div><div class="bkfoot">${n} questions in this set · changes apply right away to practice & new live sessions, and also show in the Knowledge Base materials.</div>`; }
 async function saveBank(mutate) {
   for (let t = 0; t < 2; t++) {
@@ -640,7 +640,7 @@ function qModal(mid, idx) {
   const el = document.createElement('div'); el.className = 'modal';
   el.innerHTML = `<div class="box" style="max-width:620px"><h3 style="margin:0 0 12px">${idx != null ? 'Edit question' : 'New question'}</h3>
     ${mid ? `<p style="margin:0 0 10px;font-size:13px;color:var(--muted)">Materi: <b>${esc(m ? m.title : mid)}</b></p>` : `<label class="fl">Materi</label><select id="qmM">${MAT.filter(x => !HIDDEN.has(x.id)).map(x => `<option value="${esc(x.id)}" ${x.cat === QB.set ? 'selected' : ''}>${esc(x.title)} · ${esc(SETNAME[x.cat] || x.cat)}</option>`).join('')}${NP.length ? `<optgroup label="Notion pages (no questions yet)">${NP.map(([id, p]) => `<option value="n-${id}">${esc(p.t)}</option>`).join('')}</optgroup>` : ''}</select>
-      <div id="qmCatW" class="hidden"><label class="fl">Quiz set</label><select id="qmCat">${CATS.map(c => `<option value="${esc(c[0])}" ${c[0] === QB.set ? 'selected' : ''}>${esc(c[1])}</option>`).join('')}</select></div>`}
+      <div id="qmCatW" class="hidden"><label class="fl">Quiz Set</label><select id="qmCat">${CATS.map(c => `<option value="${esc(c[0])}" ${c[0] === QB.set ? 'selected' : ''}>${esc(c[1])}</option>`).join('')}</select></div>`}
     <label class="fl">Pertanyaan</label><textarea id="qmQ" rows="3">${esc(q.q)}</textarea>
     <label class="fl">Answer options — click the circle of the correct answer</label>${o.map((v, j) => `<label class="qmo"><input type="radio" name="qmA" value="${j}" ${q.a === j ? 'checked' : ''}><input data-o="${j}" value="${esc(v)}" placeholder="Opsi ${'ABCDEF'[j]}${j > 1 ? ' (opsional)' : ''}"></label>`).join('')}
     <label class="fl">Penjelasan (muncul saat review)</label><input id="qmE" value="${esc(q.e || '')}">
@@ -673,5 +673,6 @@ addEventListener('popstate', route);
   route();
 })();
 </script>
+<script src="gx-keys.js"></script>
 </body>
 </html>

@@ -121,22 +121,22 @@ async function load() {
 function lockScreen() {
   app.innerHTML = `<div class="lock"><div style="font-size:34px">🔒</div><h2>Dashboard VIP</h2><p>This page contains customer data. Enter the team password to continue.</p>
     <form id="unl"><input type="password" id="pw" placeholder="Team password" autocomplete="current-password" required><button class="btn pri">Unlock</button></form>
-    <p style="margin:14px 0 0;font-size:12.5px">SPV? <a href="#" id="spvl">Log in with the dashboard password</a></p></div>`;
+    <p style="margin:14px 0 0;font-size:12.5px">SPV? <a href="#" id="spvl">Log In with the Dashboard Password</a></p></div>`;
   $('#unl').onsubmit = async e => { e.preventDefault(); const r = await jget('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ team: 1, password: $('#pw').value }) });
     if (r && r.status === 200) load(); else toast(r && r.j && r.j.error === 'team-not-configured' ? 'Team password is not set yet (GX_TEAM_PASSWORD)' : 'Wrong password'); };
   $('#spvl').onclick = e => { e.preventDefault(); const el = document.createElement('div'); el.className = 'md';
-    el.innerHTML = `<div class="mdb" style="max-width:420px"><h3>SPV login</h3><form method="post" action="/api/login"><input type="hidden" name="next" value="/dashboard-vip"><div class="f"><input type="password" name="password" placeholder="Dashboard password" required autofocus></div><div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Log in</button></div></form></div>`;
+    el.innerHTML = `<div class="mdb" style="max-width:420px"><h3>SPV Login</h3><form method="post" action="/api/login"><input type="hidden" name="next" value="/dashboard-vip"><div class="f"><input type="password" name="password" placeholder="Dashboard password" required autofocus></div><div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Log In</button></div></form></div>`;
     document.body.appendChild(el); el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-x]')) el.remove(); }); };
 }
 function cell(col, v, link) {
   const u = safeUrl(link) || safeUrl(v);
   if (!v && !u) return '<span style="color:#C4C4C8">—</span>';
-  if (/whatsapp/i.test(col) && u) return `<a class="chip wa" href="${esc(u)}" target="_blank" rel="noopener">WhatsApp group ↗</a>`;
+  if (/whatsapp/i.test(col) && u) return `<a class="chip wa" href="${esc(u)}" target="_blank" rel="noopener">WhatsApp Group ↗</a>`;
   if (u) return `<a class="chip ${/account|data/i.test(col) ? 'doc' : 'lnk'}" href="${esc(u)}" target="_blank" rel="noopener" title="${esc(u)}">${esc(safeUrl(v) ? (/account|data/i.test(col) ? 'Account data' : 'Open') : v)} ↗</a>`;
   const sv = String(v);
   if (isStatus(col) || /need follow up/i.test(sv)) { const c = /unpaid|belum/i.test(sv) ? 'unpaid' : /paid|lunas/i.test(sv) ? 'paid' : /follow/i.test(sv) ? 'fu' : ''; return `<span class="tag ${c}">${esc(sv)}</span>`; }
-  if (isNotes(col) && sv.length <= 40) return `<span class="tag ${/take-?out/i.test(sv) ? 'out' : /keep/i.test(sv) ? 'keep' : ''}" style="white-space:pre-line">${esc(sv)}</span>`;
-  return `<span class="txt">${esc(sv)}</span>`;
+  if (isNotes(col) && sv.length <= 40) return `<span class="tag ${/take-?out/i.test(sv) ? 'out' : /keep/i.test(sv) ? 'keep' : ''}" style="white-space:pre-line">${GXB(sv)}</span>`;
+  return `<span class="txt">${GXB(sv)}</span>`;
 }
 function secBar() { return `<div class="secs">${SECS.map(x => `<button class="sec" data-sec="${x.k}" aria-pressed="${x.k === V.sec}"><i>${x.icon}</i><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>`; }
 function render() {
@@ -145,7 +145,7 @@ function render() {
       <span id="state"></span><button class="btn pri" id="sync" title="Fetch the latest data from Google Sheets">↻ Sync from Google Sheets</button>${V.data && V.data.tabs && V.data.tabs.length ? `<button class="btn" id="edit">${V.edit ? '✓ Done' : '✎ Edit'}</button>` : ''}<button class="btn" id="imp">⤓ Import .xlsx</button><button class="btn" id="srcB" title="Ganti link sumber">⚙</button></div>
     ${secBar()}${V.online ? '' : '<div class="empty" style="padding:10px;margin-bottom:12px;text-align:left"><b>Preview mode</b> — saved in this browser only. Sync needs the server.</div>'}`;
   if (!V.data || !V.data.tabs || !V.data.tabs.length) {
-    app.innerHTML = head + `<div class="empty"><b>No ${esc(S_.name)} data yet.</b><br><br>Click <b>↻ Sync from Google Sheets</b> to pull data from <a href="${esc(src)}" target="_blank" rel="noopener">the source spreadsheet</a>,<br>or <b>Import .xlsx</b> (Google Sheets → File → Download → Microsoft Excel).</div>`;
+    app.innerHTML = head + `<div class="empty"><b>No ${esc(S_.name)} data yet.</b><br><br>Click <b>↻ Sync from Google Sheets</b> to pull data from <a href="${esc(src)}" target="_blank" rel="noopener">The Source Spreadsheet</a>,<br>or <b>Import .xlsx</b> (Google Sheets → File → Download → Microsoft Excel).</div>`;
     return bind();
   }
   const T = V.data.tabs[V.tab] || V.data.tabs[0], ql = V.q.toLowerCase();
@@ -290,5 +290,6 @@ app.addEventListener('click', e => {
 load(); loadPic25();
 </script>
 <script src="season.js"></script>
+<script src="gx-keys.js"></script>
 </body>
 </html>

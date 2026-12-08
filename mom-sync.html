@@ -27,7 +27,7 @@ a.btn{display:inline-block;background:#111;color:#fff;font-weight:700;text-decor
 
   <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="res"></div></div>
 
-  <div class="card" style="border-color:#F5C518"><h2>Sync now</h2>
+  <div class="card" style="border-color:#F5C518"><h2>Sync Now</h2>
     <ol>
       <li>Drag this button to the bookmarks bar (once): <a class="bm" id="bmDocs" href="#" title="Drag me to the bookmarks bar">GX MoM · Notulen</a></li>
       <li>Open the <a class="btn" href="https://docs.google.com/document/d/1QOS5gljOzH5cZ6i60o179W7Mxv6BDstU_5zBxuVN_ZM/edit" target="_blank" rel="noopener">Notulen ↗</a> and click <b>GX MoM · Notulen</b>.</li>
@@ -50,7 +50,7 @@ $('#bmDocs').onclick = e => { e.preventDefault(); alert('Drag this button to you
 
 async function status() {
   try { const r = await fetch('/api/todo?mom=sum', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => null);
-    if (r.status === 401) { $('#st').innerHTML = '<span class="bad">Not logged in as SPV.</span> <a href="/spv" target="_blank" rel="noopener">Log in</a>, then come back and click the bookmark again.'; return false; }
+    if (r.status === 401) { $('#st').innerHTML = '<span class="bad">Not logged in as SPV.</span> <a href="/spv" target="_blank" rel="noopener">Log In</a>, then come back and click the bookmark again.'; return false; }
     if (!r.ok || !j) { $('#st').innerHTML = '<span class="bad">Server error — ' + esc((j && (j.detail || j.error)) || 'HTTP ' + r.status) + '</span>'; return false; }
     $('#st').innerHTML = `<span class="ok">● Logged in as SPV</span><div class="muted">Notulen synced: <b>${esc(ago(j.notesAt))}</b>${j.last ? ' · last meeting ' + esc(j.last.title) : ''} · belum ada action (60 hari): <b>${j.open}</b></div>`; return true;
   } catch (e) { $('#st').innerHTML = '<span class="bad">Server not reachable (preview?)</span>'; return false; }

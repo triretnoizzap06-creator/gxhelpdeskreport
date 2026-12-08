@@ -45,10 +45,10 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
 <main>
   <div class="hero"><div class="ic">📅</div><div><h1>Shift Schedule</h1><p>Helpdesk &amp; Account Manager · synced from CSO Workspace</p></div></div>
 
-  <section class="card"><div class="bar"><h2>On shift today</h2><span class="rng" id="todayL"></span></div><div class="now" id="now"></div></section>
+  <section class="card"><div class="bar"><h2>On Shift Today</h2><span class="rng" id="todayL"></span></div><div class="now" id="now"></div></section>
 
   <section class="card">
-    <div class="bar"><h2 id="ttl">This week</h2><span class="rng" id="rng"></span><span class="sp"></span>
+    <div class="bar"><h2 id="ttl">This Week</h2><span class="rng" id="rng"></span><span class="sp"></span>
       <span class="seg"><button type="button" data-v="week" aria-pressed="true">Week</button><button type="button" data-v="month" aria-pressed="false">Month</button></span>
       <button class="btn" type="button" data-nav="-1" aria-label="Previous">‹</button><button class="btn" type="button" data-nav="0">Today</button><button class="btn" type="button" data-nav="1" aria-label="Next">›</button></div>
     <div id="body"><div class="empty">Loading schedule…</div></div>
@@ -89,7 +89,7 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
   function render() {
     document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
     const D = days(), t0 = today();
-    $('#ttl').textContent = view === 'week' ? (off ? 'Week' : 'This week') : fmt(D[0], { month: 'long', year: 'numeric' });
+    $('#ttl').textContent = view === 'week' ? (off ? 'Week' : 'This Week') : fmt(D[0], { month: 'long', year: 'numeric' });
     $('#rng').textContent = view === 'week' ? fmt(D[0], { day: '2-digit', month: 'short' }) + ' – ' + fmt(D[6], { day: '2-digit', month: 'short', year: 'numeric' }) : '';
     renderNow();
     if (!S || !S.months || !Object.keys(S.months).length) { $('#body').innerHTML = '<div class="empty">No schedule synced yet. SPV: tap ↻ Sync to bring it in from CSO Workspace.</div>'; $('#leg').innerHTML = ''; return; }

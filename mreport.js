@@ -183,8 +183,8 @@
         <div class="mr-kpi"><span>Tasks delivered</span><b data-count="${tot.d}">0</b><i>of ${tot.n} planned</i></div>
         <div class="mr-kpi"><span>High priority</span><b data-count="${hiAll.length ? Math.round(hiDone / hiAll.length * 100) : 0}" data-suffix="%">0%</b><i>${hiDone}/${hiAll.length} delivered</i></div>
         <div class="mr-kpi"><span>In progress</span><b data-count="${tot.p}">0</b><i>${withTasks.length} active month${withTasks.length === 1 ? '' : 's'}</i></div></div>
-      <div class="mr-grid2 mr-in"><div class="mr-card"><h4>Completion by month<span>%</span></h4>${withTasks.map(m => hb(short(m.name) + (m.ym >= curYm ? ' (MTD)' : ''), stats(allTasks(m)), null, m.ym < curYm)).join('')}${LEG(closed.length)}</div>
-        <div class="mr-card"><h4>Key insights<span>${ins.length}</span></h4><div class="mr-ins">${ins.slice(0, 5).map(([k, t], i) => `<div class="mr-insi ${k}"><b class="n">${i + 1}</b><div>${t}</div></div>`).join('')}</div></div></div></div>`]);
+      <div class="mr-grid2 mr-in"><div class="mr-card"><h4>Completion by Month<span>%</span></h4>${withTasks.map(m => hb(short(m.name) + (m.ym >= curYm ? ' (MTD)' : ''), stats(allTasks(m)), null, m.ym < curYm)).join('')}${LEG(closed.length)}</div>
+        <div class="mr-card"><h4>Key Insights<span>${ins.length}</span></h4><div class="mr-ins">${ins.slice(0, 5).map(([k, t], i) => `<div class="mr-insi ${k}"><b class="n">${i + 1}</b><div>${t}</div></div>`).join('')}</div></div></div></div>`]);
     /* 3 monthly trend */
     if (months.length) {
       const maxN = Math.max(1, ...months.map(m => allTasks(m).length));
@@ -202,11 +202,11 @@
       const pal = ['#0B1B33', '#D99A00', '#2563EB', '#7C3AED', '#DB2777', '#16A34A'];
       const pri = ['High', 'Medium', 'Low'].map(p => ({ p, t: flat.filter(t => t.priority === p) })).filter(x => x.t.length);
       out.push(['Focus', `<div class="mr-slide">${head('Focus areas', 'Where the work went', 'Completion by task type and priority, and the split between general and VIP work.', tag)}
-        <div class="mr-grid2 mr-in"><div class="mr-card"><h4>By task type<span>completion</span></h4>${secRows.map(x => hb(x.name, stats(x.tasks))).join('')}
-          ${pri.length ? `<h4 style="margin-top:1.6cqw">By priority<span>completion</span></h4>${pri.map(x => hb(x.p + ' priority', stats(x.t))).join('')}` : ''}${LEG()}</div>
-          <div class="mr-card"><h4>Category mix<span>${flat.length} tasks</span></h4><div class="mr-donut">${donut(cats.map(([c, v], i) => ({ v, c: pal[i % pal.length] })), 150, flat.length)}
+        <div class="mr-grid2 mr-in"><div class="mr-card"><h4>By Task Type<span>completion</span></h4>${secRows.map(x => hb(x.name, stats(x.tasks))).join('')}
+          ${pri.length ? `<h4 style="margin-top:1.6cqw">By Priority<span>completion</span></h4>${pri.map(x => hb(x.p + ' priority', stats(x.t))).join('')}` : ''}${LEG()}</div>
+          <div class="mr-card"><h4>Category Mix<span>${flat.length} tasks</span></h4><div class="mr-donut">${donut(cats.map(([c, v], i) => ({ v, c: pal[i % pal.length] })), 150, flat.length)}
             <div class="mr-legv" style="flex:1">${cats.map(([c, v], i) => `<span><i style="background:${pal[i % pal.length]}"></i>${esc(c)}<b>${v} · ${pctTxt(v, flat.length)}</b></span>`).join('')}</div></div>
-            <h4 style="margin-top:1.8cqw">Category completion<span>%</span></h4>${cats.slice(0, 4).map(([c]) => hb(c, stats(flat.filter(t => (t.cat || 'General') === c)))).join('')}</div></div></div>`]);
+            <h4 style="margin-top:1.8cqw">Category Completion<span>%</span></h4>${cats.slice(0, 4).map(([c]) => hb(c, stats(flat.filter(t => (t.cat || 'General') === c)))).join('')}</div></div></div>`]);
     }
     /* 5 month slides — summary that always fits one slide */
     withTasks.forEach(m => {
@@ -219,7 +219,7 @@
             <div style="flex:1">${secs.map(sec => hb(SEC[sec.key] || sec.name || sec.key, stats(sec.tasks), `${sec.tasks.filter(t => t.status === 'DONE').length}/${sec.tasks.length}`, miss)).join('')}</div></div>
           <div class="mr-ms"><div><b>${s.n}</b><span>Tasks</span></div><div><b style="color:${COL.d}">${s.d}</b><span>Done</span></div><div><b style="color:${COL.p}">${s.p}</b><span>In progress</span></div><div><b style="color:${miss && s.ns + s.l ? COL.x : 'var(--mut)'}">${s.ns + s.l}</b><span>${miss ? 'Not done' : 'Open'}</span></div></div>
           ${(() => { const P = ['High', 'Medium', 'Low'].map(p => ({ p, t: T.filter(t => t.priority === p) })).filter(x => x.t.length), V = T.filter(t => String(t.cat).toUpperCase() === 'VIP');
-            return P.length || V.length ? `<h4 style="margin-top:1.4cqw">By priority<span>done</span></h4>${P.map(x => hb(x.p, stats(x.t), `${x.t.filter(t => t.status === 'DONE').length}/${x.t.length}`, miss)).join('')}${V.length ? hb('VIP accounts', stats(V), `${V.filter(t => t.status === 'DONE').length}/${V.length}`, miss) : ''}` : ''; })()}</div>
+            return P.length || V.length ? `<h4 style="margin-top:1.4cqw">By Priority<span>done</span></h4>${P.map(x => hb(x.p, stats(x.t), `${x.t.filter(t => t.status === 'DONE').length}/${x.t.length}`, miss)).join('')}${V.length ? hb('VIP accounts', stats(V), `${V.filter(t => t.status === 'DONE').length}/${V.length}`, miss) : ''}` : ''; })()}</div>
           <div class="mr-lists" style="margin-top:0"><div class="mr-card"><h4>Delivered<span>${wins.length}</span></h4>${list(wins, 7, t => tk(t), 'Nothing completed yet.')}</div>
             <div class="mr-card"><h4>${miss ? 'Not completed' : 'Open'}<span>${open.length}</span></h4>${list(open, 7, t => tk(t, null, miss), 'All tasks done 🎉')}</div></div></div></div>`]);
     });
@@ -228,7 +228,7 @@
       const seen = new Set(), hiD = withTasks.flatMap(m => allTasks(m).filter(t => t.status === 'DONE' && t.priority === 'High').map(t => ({ ...t, m: mon3(m.name) }))).filter(t => !seen.has(t.title) && seen.add(t.title));
       const last = withTasks[withTasks.length - 1], open = allTasks(last).filter(t => t.status !== 'DONE').sort((a, b) => ['IN PROGRESS', 'PLAN', 'NOT STARTED'].indexOf(a.status) - ['IN PROGRESS', 'PLAN', 'NOT STARTED'].indexOf(b.status));
       out.push(['Highlights', `<div class="mr-slide">${head('Highlights', 'Wins & carry-over', `High-priority work delivered, and what is still open in ${esc(short(last.name))}.`, tag)}
-        <div class="mr-grid2 mr-in" style="grid-template-columns:1fr 1fr"><div class="mr-card"><h4>High priority — delivered<span>${hiD.length}</span></h4>${list(hiD, 10, t => tk(t, t.m.toUpperCase()), '—')}</div>
+        <div class="mr-grid2 mr-in" style="grid-template-columns:1fr 1fr"><div class="mr-card"><h4>High Priority — Delivered<span>${hiD.length}</span></h4>${list(hiD, 10, t => tk(t, t.m.toUpperCase()), '—')}</div>
         <div class="mr-card"><h4>Carry-over · ${esc(short(last.name))}<span>${open.length}</span></h4>${list(open, 10, t => tk(t), 'All tasks for this month are done.')}</div></div></div>`]);
     }
     /* 7 team */
@@ -241,10 +241,10 @@
     }
     /* 8 closing */
     out.push(['Takeaways', `<div class="mr-slide">${head('Takeaways', 'Key results & next steps', `${tot.n} tasks · ${tot.d} delivered · ${closed.length ? cs.pct + '% completion in closed months' : tot.pct + '% overall completion'}`, tag)}
-      <div class="mr-grid2 mr-in"><div class="mr-card"><h4>Key insights<span>recap</span></h4><div class="mr-ins">${ins.map(([k, t], i) => `<div class="mr-insi ${k}"><b class="n">${i + 1}</b><div>${t}</div></div>`).join('')}</div></div>
-      <div class="mr-card"><h4>Month by month<span>completion</span></h4>${withTasks.map(m => hb(short(m.name) + (m.ym >= curYm ? ' (MTD)' : ''), stats(allTasks(m)), null, m.ym < curYm)).join('') || '<div class="mr-empty">No data yet.</div>'}${LEG(closed.length)}
+      <div class="mr-grid2 mr-in"><div class="mr-card"><h4>Key Insights<span>recap</span></h4><div class="mr-ins">${ins.map(([k, t], i) => `<div class="mr-insi ${k}"><b class="n">${i + 1}</b><div>${t}</div></div>`).join('')}</div></div>
+      <div class="mr-card"><h4>Month by Month<span>completion</span></h4>${withTasks.map(m => hb(short(m.name) + (m.ym >= curYm ? ' (MTD)' : ''), stats(allTasks(m)), null, m.ym < curYm)).join('') || '<div class="mr-empty">No data yet.</div>'}${LEG(closed.length)}
         ${(() => { const last = withTasks[withTasks.length - 1]; if (!last) return ''; const F = allTasks(last).filter(t => t.status !== 'DONE').sort((a, b) => (a.priority === 'High' ? 0 : 1) - (b.priority === 'High' ? 0 : 1) || (String(b.cat).toUpperCase() === 'VIP') - (String(a.cat).toUpperCase() === 'VIP'));
-          return F.length ? `<h4 style="margin-top:1.6cqw">Next focus · carry-over from ${esc(short(last.name))}<span>${F.length}</span></h4>${list(F, 4, t => tk(t), '')}` : ''; })()}
+          return F.length ? `<h4 style="margin-top:1.6cqw">Next Focus · Carry-Over From ${esc(short(last.name))}<span>${F.length}</span></h4>${list(F, 4, t => tk(t), '')}` : ''; })()}
         ${S.generatedAt ? `<p class="mr-sub" style="margin-top:1.4cqw">Data as of ${esc(new Date(S.generatedAt).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }))}</p>` : ''}</div></div></div>`]);
     return out;
   }

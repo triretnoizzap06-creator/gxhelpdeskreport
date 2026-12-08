@@ -171,7 +171,7 @@ details.nfull{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;
     <div class="hero"><h1>Knowledge Base</h1><p>Materi tim Helpdesk Customer Support & Account Manager — dikelompokkan per Info Helpdesk, Administrasi, Teknis, Internet Package, Organisasi GX, SDM & Schedule, serta Handling & Kebijakan. Quiz ada di tab <b>🎯 Quiz</b> (terbuka tanpa password).</p></div>
     <div id="banner"></div><div id="nbar"></div>
     <input class="search" id="q" type="search" placeholder="Cari materi, SOP, template… (mis. grace, BOD, power ONU, tanggal 25)" aria-label="Cari knowledge base">
-    <div class="bar"><div class="tabs" id="chips"></div><span class="sp"></span><button class="btn" id="edBtn" style="display:none">✎ Edit</button><button class="btn" id="loginBtn" style="display:none">🔒 Login SPV untuk edit</button><span id="saveState" style="font-size:12px;color:var(--muted)"></span></div>
+    <div class="bar"><div class="tabs" id="chips"></div><span class="sp"></span><button class="btn" id="edBtn" style="display:none">✎ Edit</button><button class="btn" id="loginBtn" style="display:none">🔒 Login SPV untuk Edit</button><span id="saveState" style="font-size:12px;color:var(--muted)"></span></div>
     <div id="list"></div>
   </div>
   <div id="read" class="reader hidden"></div>
@@ -248,7 +248,7 @@ async function load() {
   route(); drawNbar();
   if (NT.configured && (NT.remaining || !NT.syncedAt || Date.now() - Date.parse(NT.syncedAt) > 3 * 3600e3)) runSync(true);   // otomatis ambil update Notion
 }
-function hl(s, q) { const e = esc(s); if (!q) return e; const i = e.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? e : e.slice(0, i) + '<mark>' + e.slice(i, i + esc(q).length) + '</mark>' + e.slice(i + esc(q).length); }
+function hl(s, q) { const e = GXB(s); if (!q) return e; const i = e.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? e : e.slice(0, i) + '<mark>' + e.slice(i, i + esc(q).length) + '</mark>' + e.slice(i + esc(q).length); }
 function inline(t) {
   const L = [];   // [teks](https://url) → link dengan teks sendiri
   t = String(t).replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, a, u) => { L.push([a, u]); return '\u0000' + (L.length - 1) + '\u0000'; });
@@ -301,7 +301,7 @@ function ispAnim() {
     <g class="ia-x xc"><circle cx="608" cy="${Y}" r="13"/><path d="M601,${Y - 7} l14,14 M615,${Y - 7} l-14,14"/></g>
     <circle cx="${X.onu + 19}" cy="${Y - 19}" r="6" class="ia-led"/>
   </svg></div>
-  <div class="ia-ctl"><span>Simulasi:</span><button type="button" data-iasim="ok" class="on">✅ Normal</button><button type="button" data-iasim="isp">✂️ Kabel FO putus (ISP side)</button><button type="button" data-iasim="cus">🔌 UTP lepas (Customer side)</button></div>
+  <div class="ia-ctl"><span>Simulasi:</span><button type="button" data-iasim="ok" class="on">✅ Normal</button><button type="button" data-iasim="isp">✂️ Kabel FO Putus (ISP side)</button><button type="button" data-iasim="cus">🔌 UTP Lepas (Customer side)</button></div>
   <div class="ia-info" aria-live="polite">${ispInfo('ok')}</div></figure>`;
 }
 function ispInfo(k) {
@@ -435,13 +435,13 @@ const plain = s => String(s || '').replace(/^@embed\s+\S+\s*\|?\s*/gim, '').repl
 const bodyTxt = x => x.notion && NT.pages[x.notion] ? NT.pages[x.notion].x || '' : plain(x.body);
 function match(x, ql) { if (ql && x.notion && NT.hits.has(x.notion)) return true; return !ql || [x.title, x.summary, bodyTxt(x), CATNAME[x.cat], ...(x.quiz || []).map(q => q.q)].join(' ').toLowerCase().includes(ql); }
 function snippet(x, q) {
-  if (!q) return esc(x.summary || '');
+  if (!q) return GXB(x.summary || '');
   if (x.notion && NT.hits.has(x.notion) && !(x.title + ' ' + (x.summary || '')).toLowerCase().includes(q.toLowerCase())) return hl(NT.hits.get(x.notion), q.split(/\s+/)[0]);
   const t = bodyTxt(x).replace(/\n/g, ' '), i = t.toLowerCase().indexOf(q.toLowerCase());
   if ((x.summary || '').toLowerCase().includes(q.toLowerCase()) || i < 0) return hl(x.summary || '', q);
   const s = Math.max(0, i - 60); return (s ? '…' : '') + hl(t.slice(s, i + 110), q) + '…';
 }
-function scorePill(x) { return `<span class="pill">${(x.quiz || []).length} soal quiz</span>`; }
+function scorePill(x) { return `<span class="pill">${(x.quiz || []).length} Soal Quiz</span>`; }
 function card(x, q) {
   const hid = (KB.data.materi.hidden || []).includes(x.id);
   return `<button class="mat" data-open="${esc(x.id)}"${hid ? ' style="opacity:.45"' : ''}><span class="ed"><span class="btn sm" data-medit="${esc(x.id)}">Edit</span></span>
@@ -452,13 +452,13 @@ function renderHome() {
   const chips = [['*', 'Semua', M.length], ...CATS.map(c => [c[0], c[1], M.filter(x => x.cat === c[0]).length]), ['am', 'Account Manager', M.filter(x => AM_IDS.includes(x.id)).length], ['links', 'Link & Referensi', (KB.data.HD || []).length + (KB.data.AM || []).length]];
   $('#chips').innerHTML = chips.map(([k, l, n]) => `<button class="chipf" data-f="${k}" aria-pressed="${k === KB.filter}">${l}<span class="cnt">${n}</span></button>`).join('');
   document.body.classList.toggle('editing', KB.edit);
-  $('#edBtn').textContent = KB.edit ? '✓ Selesai edit' : '✎ Edit materi & link';
+  $('#edBtn').textContent = KB.edit ? '✓ Selesai Edit' : '✎ Edit Materi & Link';
   const secs = [];
   const cats = KB.filter === '*' ? CATS : KB.filter === 'am' ? [['am', 'Account Manager', 'Materi yang paling sering dipakai tim AM VIP']] : CATS.filter(c => c[0] === KB.filter);
   if (KB.filter !== 'links') cats.forEach(([k, title, sub]) => {
     const items = M.filter(x => (k === 'am' ? AM_IDS.includes(x.id) : x.cat === k) && match(x, ql));
     if (ql && !items.length) return;
-    secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus kategori</button>` : ''}</div>
+    secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah Kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus Kategori</button>` : ''}</div>
       ${items.length ? `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>` : '<div class="empty">Belum ada materi.</div>'}</section>`);
   });
   if (KB.filter === '*' || KB.filter === 'links') SECT.forEach(([k, title, sub]) => {
@@ -471,11 +471,11 @@ function renderHome() {
           ${(a.tags || []).length ? `<div class="tags">${a.tags.map(t => `<span class="tag">${hl(t, q)}</span>`).join('')}</div>` : ''}</${tag}>`; }).join('')}</div>` : '<div class="empty">Belum ada link.</div>'}</section>`);
   });
   if (KB.edit && (KB.filter === '*' || KB.filter !== 'links')) {
-    secs.unshift(`<div class="banner" style="background:#EEF2FF;color:#312E81">Mode edit — klik <b>Edit</b> di kartu untuk ubah isi & soal quiz, <b>+ Materi</b> untuk menambah, atau <button class="btn sm" data-cadd="1">+ Kategori baru</button></div>`);
-    if (DEL.length) secs.push(`<section class="ksec"><div class="ksec-h"><h2>Materi dihapus</h2><span class="catdesc">Tidak tampil untuk tim & tidak dipakai di quiz</span></div><div class="mgrid">${DEL.map(x => `<div class="mat" style="opacity:.6;cursor:default"><b>${esc(x.title)}</b><p>${esc(CATNAME[x.cat] || x.cat)}</p><span class="meta"><button class="btn sm" data-mrestore="${esc(x.id)}">Pulihkan</button>${BASE.some(b => b.id === x.id) ? '' : `<button class="btn sm danger" data-mpurge="${esc(x.id)}">Hapus permanen</button>`}</span></div>`).join('')}</div></section>`);
+    secs.unshift(`<div class="banner" style="background:#EEF2FF;color:#312E81">Mode edit — klik <b>Edit</b> di kartu untuk ubah isi & soal quiz, <b>+ Materi</b> untuk menambah, atau <button class="btn sm" data-cadd="1">+ Kategori Baru</button></div>`);
+    if (DEL.length) secs.push(`<section class="ksec"><div class="ksec-h"><h2>Materi Dihapus</h2><span class="catdesc">Tidak tampil untuk tim & tidak dipakai di quiz</span></div><div class="mgrid">${DEL.map(x => `<div class="mat" style="opacity:.6;cursor:default"><b>${esc(x.title)}</b><p>${esc(CATNAME[x.cat] || x.cat)}</p><span class="meta"><button class="btn sm" data-mrestore="${esc(x.id)}">Pulihkan</button>${BASE.some(b => b.id === x.id) ? '' : `<button class="btn sm danger" data-mpurge="${esc(x.id)}">Hapus Permanen</button>`}</span></div>`).join('')}</div></section>`);
   }
   if (NT.on && !ql && KB.filter === '*' && !KB.edit) { const R = M.filter(x => x.notion && x.edited).sort((a, b) => String(b.edited).localeCompare(String(a.edited))).slice(0, 6);
-    if (R.length) secs.unshift(`<section class="ksec"><div class="ksec-h"><h2>Baru diupdate</h2><span class="catdesc">Materi yang terakhir berubah</span></div><div class="mgrid">${R.map(x => card(x, '')).join('')}</div></section>`); }
+    if (R.length) secs.unshift(`<section class="ksec"><div class="ksec-h"><h2>Baru Diupdate</h2><span class="catdesc">Materi yang terakhir berubah</span></div><div class="mgrid">${R.map(x => card(x, '')).join('')}</div></section>`); }
   $('#list').innerHTML = secs.join('') || `<div class="empty">Tidak ada yang cocok dengan “${esc(q)}”.</div>`; drawNbar();
 }
 /* ---------- reader + quiz ---------- */
@@ -492,29 +492,29 @@ function renderRead(id) {
   const src = safeUrl(x.src), live = !!(x.notion && NT.on && !x.curated);
   /* materi "curated": isi rapi dari KB tampil utama; versi lengkap Notion (selalu terbaru) bisa dibuka di bawah */
   const nIds = x.curated ? [x.src, ...(x.alsoSrc || [])].map(nid).filter(k => k && NT.on && NT.pages[k]) : [];
-  $('#read').innerHTML = `<div class="crumb"><button class="btn sm" data-back>← Semua materi</button><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span></div>
-    <div class="rhead"><h1>${esc(x.title)}</h1>${KB.canEdit ? `<button class="btn sm" data-medit="${esc(x.id)}" style="margin-top:10px">✎ Edit materi</button>` : KB.online ? '<button class="btn sm" data-login style="margin-top:10px">🔒 Login SPV untuk edit</button>' : ''}</div>${x.summary ? `<p class="lead">${esc(x.summary)}</p>` : ''}
+  $('#read').innerHTML = `<div class="crumb"><button class="btn sm" data-back>← Semua Materi</button><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span></div>
+    <div class="rhead"><h1>${esc(x.title)}</h1>${KB.canEdit ? `<button class="btn sm" data-medit="${esc(x.id)}" style="margin-top:10px">✎ Edit Materi</button>` : KB.online ? '<button class="btn sm" data-login style="margin-top:10px">🔒 Login SPV untuk Edit</button>' : ''}</div>${x.summary ? `<p class="lead">${esc(x.summary)}</p>` : ''}
     ${x.notion && NT.on ? `<div class="nmeta"><span>Diupdate ${esc(fdate(NT.pages[x.notion].e))}${(() => { const s = sectionOf(x.notion); return s && s !== x.notion ? ` · ${esc(NT.pages[s].t)}` : ''; })()}</span><span class="sp"></span>${NT.configured ? `<button class="syncb${NT.busy ? ' spin' : ''}" data-nsync ${NT.busy ? 'disabled' : ''} title="Ambil update terbaru"><span class="si">⟳</span>${NT.busy ? 'Menyinkronkan…' : 'Sinkronkan'}</button>` : ''}</div>` : ''}
-    <div class="rgrid"><article class="doc${live ? ' ndoc' : ''}">${live ? '<div class="skel"><i></i><i></i><i style="width:60%"></i><i></i><i style="width:75%"></i></div>' : md(x.body)}${nIds.map(k => `<details class="nfull" data-nfull="${esc(k)}"><summary>📄 Versi lengkap di Notion — <b>${esc(NT.pages[k].t || 'Notion')}</b><span>diupdate ${esc(fdate(NT.pages[k].e))}</span></summary><div class="nbody"><div class="skel"><i></i><i></i><i style="width:60%"></i></div></div></details>`).join('')}${src && !live ? `<a class="srcl" href="${esc(src)}" target="_blank" rel="noopener">${LSVG}Buka sumber asli</a>` : ''}</article><nav class="toc hidden" id="toc"></nav></div>
-    ${(x.quiz || []).length && CATNAME[x.cat] ? `<section class="quiz"><h2>Quiz ${esc(CATNAME[x.cat])}</h2><p class="qsub">Soal dari materi ini masuk ke quiz kategori <b>${esc(CATNAME[x.cat])}</b> — latihan sendiri pakai timer, atau ikut live quiz dari SPV.</p><a class="btn pri" href="#quiz?set=${esc(x.cat)}">🔒 Latihan quiz ${esc(CATNAME[x.cat])} →</a> <a class="btn" href="#quiz">Masukkan PIN live quiz</a><p class="qsub" style="margin:10px 0 0">Quiz terbuka tanpa password.</p></section>` : ''}
+    <div class="rgrid"><article class="doc${live ? ' ndoc' : ''}">${live ? '<div class="skel"><i></i><i></i><i style="width:60%"></i><i></i><i style="width:75%"></i></div>' : md(x.body)}${nIds.map(k => `<details class="nfull" data-nfull="${esc(k)}"><summary>📄 Versi Lengkap di Notion — <b>${esc(NT.pages[k].t || 'Notion')}</b><span>diupdate ${esc(fdate(NT.pages[k].e))}</span></summary><div class="nbody"><div class="skel"><i></i><i></i><i style="width:60%"></i></div></div></details>`).join('')}${src && !live ? `<a class="srcl" href="${esc(src)}" target="_blank" rel="noopener">${LSVG}Buka sumber asli</a>` : ''}</article><nav class="toc hidden" id="toc"></nav></div>
+    ${(x.quiz || []).length && CATNAME[x.cat] ? `<section class="quiz"><h2>Quiz ${esc(CATNAME[x.cat])}</h2><p class="qsub">Soal dari materi ini masuk ke quiz kategori <b>${esc(CATNAME[x.cat])}</b> — latihan sendiri pakai timer, atau ikut live quiz dari SPV.</p><a class="btn pri" href="#quiz?set=${esc(x.cat)}">🔒 Latihan Quiz ${esc(CATNAME[x.cat])} →</a> <a class="btn" href="#quiz">Masukkan PIN Live Quiz</a><p class="qsub" style="margin:10px 0 0">Quiz terbuka tanpa password.</p></section>` : ''}
     <div class="nav2">${prev ? `<button class="btn" data-open="${esc(prev.id)}">← ${esc(prev.title)}</button>` : '<span></span>'}${next ? `<button class="btn" data-open="${esc(next.id)}">${esc(next.title)} →</button>` : ''}</div>`;
   window.scrollTo(0, 0); buildToc();
   $('#read').querySelectorAll('details.nfull').forEach(d => d.addEventListener('toggle', () => { if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
     notionPage(d.dataset.nfull).then(pg => { d.querySelector('.nbody').innerHTML = blocksHtml(pg.b) || '<p style="color:var(--muted)">Kosong.</p>'; }).catch(() => { d.querySelector('.nbody').innerHTML = '<p style="color:var(--muted)">Belum tersinkron — klik ⟳ Sinkronkan.</p>'; delete d.dataset.ok; }); }));
   if (live) notionPage(x.notion).then(pg => { if (!location.hash.endsWith(encodeURIComponent(id)) && !location.hash.endsWith(id)) return; const a = $('#read article.doc'); if (!a) return;
       a.innerHTML = blocksHtml(pg.b) || '<p style="color:var(--muted)">Halaman ini masih kosong.</p>'; buildToc(); })
-    .catch(() => { const a = $('#read article.doc'); if (a) a.innerHTML = x.body ? md(x.body) : `<p>Isi belum tersinkron — klik ⟳ Sinkronkan. <a href="${esc(safeUrl(x.src))}" target="_blank" rel="noopener">Buka sumber ↗</a></p>`; buildToc(); });
+    .catch(() => { const a = $('#read article.doc'); if (a) a.innerHTML = x.body ? md(x.body) : `<p>Isi belum tersinkron — klik ⟳ Sinkronkan. <a href="${esc(safeUrl(x.src))}" target="_blank" rel="noopener">Buka Sumber ↗</a></p>`; buildToc(); });
 }
 function renderQuiz() {
   const x = materi().find(m => m.id === QZ.id), el = $('#quiz'); if (!x || !el) return;
   const Q = x.quiz, best = KB.scores[x.id];
   const right = Q.filter((q, i) => QZ.ans[i] === q.a).length;
   el.innerHTML = `<h2>Quiz</h2><p class="qsub">${Q.length} soal pilihan ganda. Pilih jawaban, lalu cek hasilnya.${best ? ` Skor terbaikmu: <b>${best.best}/${best.n}</b>.` : ''}</p>
-    ${Q.map((q, i) => `<div class="qq"><div class="qt">${i + 1}. ${esc(q.q)}</div>
+    ${Q.map((q, i) => `<div class="qq"><div class="qt">${i + 1}. ${GXB(q.q)}</div>
       ${qOpts(x.id, i, q).map((j, pos) => { const o = q.o[j]; let c = ''; if (QZ.done) c = j === q.a ? 'ok' : QZ.ans[i] === j ? 'bad' : ''; else if (QZ.ans[i] === j) c = 'sel';
         return `<button class="opt ${c}" data-q="${i}" data-o="${j}"${QZ.done ? ' disabled' : ''}><span class="k">${'ABCDEF'[pos]}</span><span>${esc(o)}</span></button>`; }).join('')}
       ${QZ.done ? `<div class="exp"><b>${QZ.ans[i] === q.a ? 'Benar.' : 'Kurang tepat.'}</b> ${esc(q.e)}</div>` : ''}</div>`).join('')}
-    <div class="qbar">${QZ.done ? `<span class="score">Skor: ${right}/${Q.length}</span><button class="btn" data-retry>Ulangi quiz</button>` : `<button class="btn pri" data-check>Cek jawaban</button><span style="font-size:12.5px;color:var(--muted)">${Object.keys(QZ.ans).length}/${Q.length} terjawab</span>`}</div>`;
+    <div class="qbar">${QZ.done ? `<span class="score">Skor: ${right}/${Q.length}</span><button class="btn" data-retry>Ulangi Quiz</button>` : `<button class="btn pri" data-check>Cek Jawaban</button><span style="font-size:12.5px;color:var(--muted)">${Object.keys(QZ.ans).length}/${Q.length} terjawab</span>`}</div>`;
 }
 function route() {
   const qz = location.hash.match(/^#quiz(?:\?(.*))?$/);
@@ -569,7 +569,7 @@ function linkModal(k, i) {
 }
 function qBlock(q, i) {
   const o = [...(q.o || []), '', '', '', ''].slice(0, 4);
-  return `<div class="qe" data-qi="${i}"><div class="qe-h"><b>Soal ${i + 1}</b><span class="sp"></span><button class="btn sm danger" data-qdel>Hapus soal</button></div>
+  return `<div class="qe" data-qi="${i}"><div class="qe-h"><b>Soal ${i + 1}</b><span class="sp"></span><button class="btn sm danger" data-qdel>Hapus Soal</button></div>
     <textarea data-q="q" rows="2" placeholder="Pertanyaan">${esc(q.q || '')}</textarea>
     ${o.map((v, j) => `<label class="qo"><input type="radio" name="qa${i}" value="${j}" ${q.a === j ? 'checked' : ''} title="Jawaban benar"><input data-q="o${j}" value="${esc(v)}" placeholder="Opsi ${'ABCD'[j]}${j > 1 ? ' (opsional)' : ''}"></label>`).join('')}
     <input data-q="e" value="${esc(q.e || '')}" placeholder="Penjelasan jawaban (muncul saat review)"></div>`;
@@ -583,16 +583,16 @@ function materiModal(id, cat) {
     <div class="f"><label>Judul</label><input data-f="title" value="${esc(cur.title)}"></div>
     <div class="f"><label>Ringkasan</label><textarea data-f="summary" rows="2">${esc(cur.summary)}</textarea></div>
     ${fromN ? `<div class="banner" style="background:#EEF2FF;color:#312E81">📄 Isi materi ini diambil otomatis dari sumbernya — ubah isinya di sana lalu klik ⟳ Sinkronkan. Di sini kamu tetap bisa ubah judul, kategori, ringkasan & soal quiz.</div>` : ''}
-    <div class="f${fromN ? ' hidden' : ''}"><label>Isi materi</label>
+    <div class="f${fromN ? ' hidden' : ''}"><label>Isi Materi</label>
       <div class="tb"><button type="button" class="btn" data-fmt="h">Sub-judul</button><button type="button" class="btn" data-fmt="b"><b>B</b> Tebal</button><button type="button" class="btn" data-fmt="ul">• Poin</button><button type="button" class="btn" data-fmt="ol">1. Langkah</button><button type="button" class="btn" data-fmt="note">❗ Catatan</button><span class="sep"></span>
         <button type="button" class="btn" data-ins-open="link">🔗 Link</button><button type="button" class="btn" data-ins-open="embed">▣ Embed</button><span class="sep"></span><button type="button" class="btn" data-pv>👁 Preview</button></div>
       <div class="ins" data-ins-row><input data-ins="text" placeholder="Teks link (mis. Template VIP)"><input data-ins="url" placeholder="https://…"><button type="button" class="btn pri" data-ins-go>Sisipkan</button><button type="button" class="btn" data-ins-x>Batal</button><span class="hint" data-ins-hint></span></div>
       <textarea class="code" data-f="body" rows="12">${esc(cur.body)}</textarea>
       <div class="pv hidden" data-pvbox></div>
       <div style="font-size:11.5px;color:var(--muted);margin-top:5px">Format: "## " sub-judul · "- " poin · "1. " langkah · "> " catatan · **tebal** · [teks](https://link) · baris "@embed https://link | Judul" untuk menampilkan dokumen/video langsung di materi.</div></div>
-    <div class="f"><label>Link sumber (opsional)</label><input data-f="src" value="${esc(cur.src || '')}" placeholder="https://…"></div>
-    <div class="f"><label>Soal quiz (<span id="qn">${quiz.length}</span>) — pilih bulatan di opsi yang benar</label><div id="qlist"></div><button class="btn sm" data-qadd>+ Tambah soal</button></div>
-    <div class="mfoot">${id ? `<button class="btn danger" data-act="hide">Hapus materi</button>${isBase && M.over[id] ? '<button class="btn" data-act="reset">Kembalikan versi asli</button>' : ''}` : ''}<span class="sp"></span><button class="btn" data-act="x">Batal</button><button class="btn pri" data-act="ok">Simpan</button></div></div>`;
+    <div class="f"><label>Link Sumber (opsional)</label><input data-f="src" value="${esc(cur.src || '')}" placeholder="https://…"></div>
+    <div class="f"><label>Soal Quiz (<span id="qn">${quiz.length}</span>) — pilih bulatan di opsi yang benar</label><div id="qlist"></div><button class="btn sm" data-qadd>+ Tambah Soal</button></div>
+    <div class="mfoot">${id ? `<button class="btn danger" data-act="hide">Hapus Materi</button>${isBase && M.over[id] ? '<button class="btn" data-act="reset">Kembalikan Versi Asli</button>' : ''}` : ''}<span class="sp"></span><button class="btn" data-act="x">Batal</button><button class="btn pri" data-act="ok">Simpan</button></div></div>`;
   document.body.appendChild(el);
   const readQ = () => [...el.querySelectorAll('.qe')].map(b => ({ q: b.querySelector('[data-q="q"]').value.trim(), o4: [0, 1, 2, 3].map(j => b.querySelector(`[data-q="o${j}"]`).value.trim()), a: +((b.querySelector('input[type=radio]:checked') || {}).value ?? -1), e: b.querySelector('[data-q="e"]').value.trim() }));
   const drawQ = () => { el.querySelector('#qlist').innerHTML = quiz.map(qBlock).join(''); el.querySelector('#qn').textContent = quiz.length; };
@@ -638,7 +638,7 @@ function materiModal(id, cat) {
     const qd = e.target.closest('[data-qdel]'); if (qd) { sync(); quiz.splice(+qd.closest('.qe').dataset.qi, 1); drawQ(); return; }
     const b = e.target.closest('[data-act]'); if (e.target === el) return el.remove(); if (!b) return;
     const act = b.dataset.act; if (act === 'x') return el.remove();
-    if (act === 'hide') { if (!confirm('Hapus materi ini? Materi pindah ke bagian "Materi dihapus" (bisa dipulihkan).')) return; M.hidden = [...new Set([...(M.hidden || []), id])]; }
+    if (act === 'hide') { if (!confirm('Hapus materi ini? Materi pindah ke bagian "Materi Dihapus" (bisa dipulihkan).')) return; M.hidden = [...new Set([...(M.hidden || []), id])]; }
     else if (act === 'reset') { if (!confirm('Kembalikan materi & soal ke versi asli?')) return; delete M.over[id]; }
     else {
       const g = f => el.querySelector(`[data-f="${f}"]`).value.trim();
@@ -716,5 +716,6 @@ document.addEventListener('click', e => {
 window.addEventListener('hashchange', () => { const f = HASHF[location.hash]; if (f) KB.filter = f; else if (!location.hash) KB.filter = KB.filter; route(); });
 load();
 </script>
+<script src="gx-keys.js"></script>
 </body>
 </html>

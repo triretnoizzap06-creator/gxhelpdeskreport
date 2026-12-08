@@ -597,9 +597,9 @@ button,input,select{font:inherit;color:inherit}
   <div class="lang" id="langSw" role="group" aria-label="Language"><button data-lang="id">ID</button><button data-lang="en">EN</button></div>
   <span class="pill" id="status"><i></i><span>Memuat…</span></span>
   <button class="btn hidden" id="adminBtn" title="Masuk sebagai admin untuk mengedit">🔒 Admin</button>
-  <button class="btn hidden" id="shareBtn" title="Salin link khusus lihat (tanpa tombol edit)">🔗 Link viewer</button>
-  <button class="btn hidden" id="editBtn">Edit data</button>
-  <button class="btn hidden" id="textBtn" title="Klik teks di slide untuk mengubahnya">✎ Edit text</button>
+  <button class="btn hidden" id="shareBtn" title="Salin link khusus lihat (tanpa tombol edit)">🔗 Link Viewer</button>
+  <button class="btn hidden" id="editBtn">Edit Data</button>
+  <button class="btn hidden" id="textBtn" title="Klik teks di slide untuk mengubahnya">✎ Edit Text</button>
   <button class="btn hide-m" id="printBtn">Print / PDF</button>
   <button class="btn pri" id="presentBtn">▶ Present</button>
 </header>
@@ -607,15 +607,15 @@ button,input,select{font:inherit;color:inherit}
 <main class="deck" id="deck"></main>
 
 <div class="modal center hidden" id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
-  <form class="lbox" id="loginForm"><h3 id="lgT">Masuk admin</h3><p>Masukkan password publish (PUBLISH_KEY) untuk mengedit data.</p>
+  <form class="lbox" id="loginForm"><h3 id="lgT">Masuk Admin</h3><p>Masukkan password publish (PUBLISH_KEY) untuk mengedit data.</p>
     <input class="inp" type="password" id="lgKey" autocomplete="current-password" required><div class="lact"><button type="button" class="btn" id="lgCancel">Batal</button><button class="btn y">Masuk</button></div><div class="lerr" id="lgErr"></div></form>
 </div>
 <div class="modal hidden" id="editor" role="dialog" aria-modal="true" aria-labelledby="edTitle">
   <div class="drawer">
     <div class="dh">
-      <h3 id="edTitle">Edit data</h3>
+      <h3 id="edTitle">Edit Data</h3>
       <button class="btn" id="edCancel">Batal</button>
-      <button class="btn y" id="edSave">Simpan online</button>
+      <button class="btn y" id="edSave">Simpan Online</button>
     </div>
     <div class="db" id="edBody"></div>
   </div>
@@ -837,7 +837,7 @@ const TX = {
     mdNote2: 'CS Mon. = CS Monitoring · CS Hand. = CS Handled · VIP Selesai tanpa hold admin · HD = Helpdesk · AM = Account Manager. Res. Rate = HD: CS selesai ÷ CS handled · AM: VIP selesai ÷ total VIP. Hanya info — tidak masuk skor. Klik baris untuk detail per bulan.',
     obsTypes: 'Tipe observasi', obs10: '10 poin', obsPh: 'Poin',
     critClick: 'Klik untuk detail', critTBA: 'Detail akan ditambahkan (TBA).', critEditHint: 'Tulis detail kriteria ini — tampil untuk semua orang setelah disimpan.',
-    attRate70: 'Tingkat Kehadiran (70%)', punct30: 'Ketepatan Waktu (30%)', attW20: 'Bobot Kehadiran (20%)', rateF: '(Hari Kerja − Sakit − PL − Alpha) ÷ Hari Kerja × 100%', punctF: '(Total Menit Kerja − Menit Telat) ÷ Total Menit Kerja × 100%', minsF: 'Total Menit Kerja = Hari Kerja × 480', wF: q => `Skor Kehadiran ${q} × 20% — kontribusi ke total nilai Best Employee`, wdS: 'Hari', lateS: 'Telat', q3Score: q => `Skor Kehadiran ${q}`, contribL2: 'Kontribusi akhir', avgRate: 'Rata-rata tingkat kehadiran', avgPunct: 'Rata-rata ketepatan waktu', monthlyBD: 'Rincian per bulan', recapQ: q => `Rekap ${q}`, wdL: 'Hari kerja', minS: 'mnt', lateMinL: 'Menit telat', lateX: 'telat', monthScore: 'Skor bulanan', avgL: 'rata-rata', clickAtt: 'Klik agent untuk detail kehadiran.', barR2: 'Tingkat kehadiran', rateF2: '(Hari kerja − Sakit − PL − Alpha) ÷ Hari kerja', punctF2: '(Menit kerja − Menit telat) ÷ Menit kerja', minsF2: 'Menit kerja = hari × 480', daysW: 'hari', q3F: 'Skor bulanan = ① × 70% + ② × 30% · Q3 = rata-rata 3 bulan', max20: '× 20% = kontribusi ke Skor Akhir (maks 20 poin)', hlTop: 'Skor tertinggi', hlPerf: 'Bulan sempurna 100.00', hlZero: 'Nol menit telat', hlUp: 'Naik tiap bulan', obsClick: 'Klik grafik atau nama agent untuk melihat nilai per bulan.', obsNote: 'Detail observasi bisa dicek di', obsQ: q => `Skor Observasi ${q}`, obsW: 'Kontribusi (× 30%)', case: i => `Kasus ${i}`, cvTitle: 'KARYAWAN TERBAIK', nominees: n => `${n} nominasi`, lateDL: 'Telat (hari)', rateD3: '(Hari kerja − Sakit − PL − Alpha) ÷ Hari kerja × 100%', punctD3: '(1 − Menit telat ÷ Total menit kerja) × 100%, dengan total menit kerja = hari kerja × 480', monNote: 'Skor bulanan dari Attendance Recap (siklus tgl 26–25). Teks kecil = jumlah telat · menit telat.', lateL: 'Telat (mnt)', barR: 'Kehadiran', barP: 'Ketepatan', att20: '20% dari Skor Akhir', attScoreL: 'Skor kehadiran', contribL: 'Kontribusi ke Skor Akhir', contribD: 'Skor kehadiran × 20% (maks 20 poin)', of20: 'dari 20 poin', exIn: (wd, s, pl, al, l) => `${wd} hari kerja · sakit ${s} · PL ${pl} · alpha ${al} · telat ${l} menit`, attPctL: '% Attendance per bulan', attPctD: '(hari kerja − PL − sakit − alpha) ÷ hari kerja − menit telat ÷ menit kerja', attQD: 'Tingkat kehadiran × 70% + Ketepatan waktu × 30%. Skor kuartal = rata-rata 3 bulan.', attEx: 'Contoh: 26 hari kerja, sakit 2 hari, telat 11 menit → 92,31% − 0,09% = 92,22%.',
+    attRate70: 'Tingkat Kehadiran (70%)', punct30: 'Ketepatan Waktu (30%)', attW20: 'Bobot Kehadiran (20%)', rateF: '(Hari Kerja − Sakit − PL − Alpha) ÷ Hari Kerja × 100%', punctF: '(Total Menit Kerja − Menit Telat) ÷ Total Menit Kerja × 100%', minsF: 'Total Menit Kerja = Hari Kerja × 480', wF: q => `Skor Kehadiran ${q} × 20% — kontribusi ke total nilai Best Employee`, wdS: 'Hari', lateS: 'Telat', q3Score: q => `Skor Kehadiran ${q}`, contribL2: 'Kontribusi akhir', avgRate: 'Rata-rata tingkat kehadiran', avgPunct: 'Rata-rata ketepatan waktu', monthlyBD: 'Rincian per bulan', recapQ: q => `Rekap ${q}`, wdL: 'Hari Kerja', minS: 'mnt', lateMinL: 'Menit telat', lateX: 'telat', monthScore: 'Skor bulanan', avgL: 'rata-rata', clickAtt: 'Klik agent untuk detail kehadiran.', barR2: 'Tingkat kehadiran', rateF2: '(Hari kerja − Sakit − PL − Alpha) ÷ Hari kerja', punctF2: '(Menit kerja − Menit telat) ÷ Menit kerja', minsF2: 'Menit kerja = hari × 480', daysW: 'hari', q3F: 'Skor bulanan = ① × 70% + ② × 30% · Q3 = rata-rata 3 bulan', max20: '× 20% = kontribusi ke Skor Akhir (maks 20 poin)', hlTop: 'Skor tertinggi', hlPerf: 'Bulan sempurna 100.00', hlZero: 'Nol menit telat', hlUp: 'Naik tiap bulan', obsClick: 'Klik grafik atau nama agent untuk melihat nilai per bulan.', obsNote: 'Detail observasi bisa dicek di', obsQ: q => `Skor Observasi ${q}`, obsW: 'Kontribusi (× 30%)', case: i => `Kasus ${i}`, cvTitle: 'KARYAWAN TERBAIK', nominees: n => `${n} nominasi`, lateDL: 'Telat (hari)', rateD3: '(Hari kerja − Sakit − PL − Alpha) ÷ Hari kerja × 100%', punctD3: '(1 − Menit telat ÷ Total menit kerja) × 100%, dengan total menit kerja = hari kerja × 480', monNote: 'Skor bulanan dari Attendance Recap (siklus tgl 26–25). Teks kecil = jumlah telat · menit telat.', lateL: 'Telat (mnt)', barR: 'Kehadiran', barP: 'Ketepatan', att20: '20% dari Skor Akhir', attScoreL: 'Skor kehadiran', contribL: 'Kontribusi ke Skor Akhir', contribD: 'Skor kehadiran × 20% (maks 20 poin)', of20: 'dari 20 poin', exIn: (wd, s, pl, al, l) => `${wd} hari kerja · sakit ${s} · PL ${pl} · alpha ${al} · telat ${l} menit`, attPctL: '% Attendance per bulan', attPctD: '(hari kerja − PL − sakit − alpha) ÷ hari kerja − menit telat ÷ menit kerja', attQD: 'Tingkat kehadiran × 70% + Ketepatan waktu × 30%. Skor kuartal = rata-rata 3 bulan.', attEx: 'Contoh: 26 hari kerja, sakit 2 hari, telat 11 menit → 92,31% − 0,09% = 92,22%.',
     tixL: 'Tiket Dibuat', mon: 'CS Monitoring', hand: 'CS Handled', vipR: 'VIP Resolution Rate', vipH: 'VIP Handled', total: 'total',
     bonusHD: 'Assist bonus — CS Monitoring', bonusAM: 'Assist bonus — VIP handled', vsMax: 'vs tertinggi', avg: 'rata²', of: 'dari', vipHandled: 'VIP ditangani', rateW: 'rate',
   },
@@ -1307,7 +1307,7 @@ function render() {
   else if (ST.online === false) note = `<div class="note">Server <b>/api/perf</b> tidak terjangkau${ST.source === 'cache' ? ' — menampilkan data terakhir yang tersimpan di browser ini' : ''}.</div>`;
   if (!ST.data || !(ST.data.agents || []).some(a => (a.name || '').trim())) {
     ST.slides = [];
-    deck.innerHTML = note + `<div class="empty"><h2>Belum ada data ${pLabel(p)}</h2><p>Isi data agent untuk periode ini — skor, ranking, dan Best Employee dihitung otomatis.</p>${ROSTER[p] ? `<p style="font-size:13px">Tim ${pLabel(p)} sudah disiapkan (${ROSTER[p].length} agent): ${ROSTER[p].map(([nm, dv]) => `${esc(nm)} <b>${dv}</b>`).join(' · ')}</p>` : ''}<button class="btn y" id="emptyEdit">Isi data ${pLabel(p)}</button></div>`;
+    deck.innerHTML = note + `<div class="empty"><h2>Belum Ada Data ${pLabel(p)}</h2><p>Isi data agent untuk periode ini — skor, ranking, dan Best Employee dihitung otomatis.</p>${ROSTER[p] ? `<p style="font-size:13px">Tim ${pLabel(p)} sudah disiapkan (${ROSTER[p].length} agent): ${ROSTER[p].map(([nm, dv]) => `${esc(nm)} <b>${dv}</b>`).join(' · ')}</p>` : ''}<button class="btn y" id="emptyEdit">Isi Data ${pLabel(p)}</button></div>`;
     $('#emptyEdit').onclick = openEditor;
   } else {
     ST.slides = slides(p, ST.data);
@@ -1442,7 +1442,7 @@ function drawEditor() {
   $('#edTitle').textContent = `Edit data · ${pLabel(p)}`;
   $('#edBody').innerHTML = `<p class="help">Isi angka per agent. Productivity, Chat, Attendance, ranking dan Best Employee dihitung otomatis dengan rumus di slide. Kolom yang tidak relevan untuk divisinya boleh dikosongkan.
     Attendance: isi tabel <b>Attendance — data bulanan</b>; <b>Skor attendance</b> di tiap agent terisi otomatis. Ubah angkanya hanya bila perlu override — tombol <b>Pakai otomatis</b> mengembalikannya.</p>
-    ${!ST.open ? `<div class="acard"><div class="f"><label>Password publish (PUBLISH_KEY)</label><input class="inp" type="password" id="pubKey" value="${esc(ls.get(KEY_PUB) || '')}" autocomplete="current-password"></div></div>` : ''}
+    ${!ST.open ? `<div class="acard"><div class="f"><label>Password Publish (PUBLISH_KEY)</label><input class="inp" type="password" id="pubKey" value="${esc(ls.get(KEY_PUB) || '')}" autocomplete="current-password"></div></div>` : ''}
     ${edTable(m, live)}
     ${legacyRules() ? '' : edAttTable(m, live)}
     ${ED.agents.map((a, i) => { const L = live.get((a.name || '').trim()); const isAM = a.div === 'AM';
@@ -1450,21 +1450,21 @@ function drawEditor() {
       <div class="top"><div class="eph">${photoOf(a) ? `<img src="${esc(photoOf(a))}" alt="">` : 'Foto'}</div>
         <input class="inp" type="text" data-p="name" placeholder="Nama agent" value="${esc(a.name)}">
         <select class="inp" data-p="div" style="width:auto"><option value="HD" ${!isAM ? 'selected' : ''}>Helpdesk (HD)</option><option value="AM" ${isAM ? 'selected' : ''}>Account Manager (AM)</option></select>
-        <label class="btn mini">Foto<input type="file" accept="image/*" data-photo hidden></label>${a.photo ? '<button class="btn mini" data-rmphoto>Hapus foto</button>' : ''}
-        <button class="btn mini danger" data-del>Hapus agent</button>
+        <label class="btn mini">Foto<input type="file" accept="image/*" data-photo hidden></label>${a.photo ? '<button class="btn mini" data-rmphoto>Hapus Foto</button>' : ''}
+        <button class="btn mini danger" data-del>Hapus Agent</button>
         <span class="live">${L ? `Final <b>${f2(L.final)}</b> · PRD ${f2(L.prod)} · OBS ${f2(L.chatAvg)} · ATD ${f2(L.attS)}` : ''}</span></div>
       <fieldset class="fs"><legend>Productivity</legend><div class="sumq" data-sum="prod">${prodSum(L)}</div>${L && L.hasMonthly ? '' : `<div class="grid">
         <div class="help" style="grid-column:1/-1;margin:0">Belum ada data per bulan di tabel di atas — boleh isi total kuartal di sini:</div>
         ${isAM ? fld('VIP handled (total)', 'vipTotal', a.vipTotal) + fld('VIP solved (total, info)', 'vipSolved', a.vipSolved) + fld('VIP rate % (info)', 'vipRate', a.vipRate, 'number', 'placeholder="otomatis: solved ÷ handled"')
                : fld('CS Monitoring (total)', 'csMon', a.csMon) + fld('CS Handled (total)', 'csHandled', a.csHandled)}
       </div>`}</fieldset>
-      <fieldset class="fs"><legend>Observation (0–100) · 2 kasus per bulan</legend><div class="sumq" data-sum="obs">${obsSum(L, m)}</div><div class="grid">${m.map((mi, k) => [0, 1].map(j => fld(`${MSHORT[mi]} · kasus ${j + 1}`, `chatC.${k}.${j}`, a.chatC && a.chatC[k] && a.chatC[k][j])).join('')).join('')}</div></fieldset>
+      <fieldset class="fs"><legend>Observation (0–100) · 2 Kasus per Bulan</legend><div class="sumq" data-sum="obs">${obsSum(L, m)}</div><div class="grid">${m.map((mi, k) => [0, 1].map(j => fld(`${MSHORT[mi]} · kasus ${j + 1}`, `chatC.${k}.${j}`, a.chatC && a.chatC[k] && a.chatC[k][j])).join('')).join('')}</div></fieldset>
       ${!legacyRules() ? `<fieldset class="fs"><legend>Attendance</legend><div class="sumq" data-sum="att">${attSum(L)}</div><div class="grid">${attManFld(a, L)}</div></fieldset>` : `<fieldset class="fs"><legend>Attendance (total 1 kuartal)</legend><div class="grid">
-        ${fld('Hari kerja', 'att.workDays', a.att && a.att.workDays)}${fld('Sick (hari)', 'att.sick', a.att && a.att.sick)}${fld('Personal leave (hari)', 'att.personal', a.att && a.att.personal)}${fld('Alpha (hari)', 'att.alpha', a.att && a.att.alpha)}
+        ${fld('Hari Kerja', 'att.workDays', a.att && a.att.workDays)}${fld('Sick (hari)', 'att.sick', a.att && a.att.sick)}${fld('Personal Leave (hari)', 'att.personal', a.att && a.att.personal)}${fld('Alpha (hari)', 'att.alpha', a.att && a.att.alpha)}
         ${fld('Menit telat', 'att.lateMin', a.att && a.att.lateMin)}${fld('Total menit kerja', 'att.workMin', a.att && a.att.workMin)}${fld('Skor attendance (manual)', 'att.manual', a.att && a.att.manual, 'number', 'placeholder="opsional"')}
       </div></fieldset>`}</div>`; }).join('')}
-    <button class="btn" id="addAgent">+ Tambah agent</button>
-    <div class="acard" style="margin-top:14px"><div class="f"><label>Catatan attendance (tampil di slide Attendance)</label><input class="inp" type="text" data-p="attNote" data-root value="${esc(ED.attNote || '')}" placeholder="mis. April note — Desi: Sick 1d + PL 1d"></div></div>`;
+    <button class="btn" id="addAgent">+ Tambah Agent</button>
+    <div class="acard" style="margin-top:14px"><div class="f"><label>Catatan Attendance (tampil di slide Attendance)</label><input class="inp" type="text" data-p="attNote" data-root value="${esc(ED.attNote || '')}" placeholder="mis. April note — Desi: Sick 1d + PL 1d"></div></div>`;
 }
 /* tabel input bulanan ala sheet Q2: CS Mon · CS Handled · VIP · VIP Done · Resolution rate per bulan, lalu skor (otomatis) */
 function edTable(m, live) {
@@ -1510,7 +1510,7 @@ function edAttTable(m, live) {
       <tr><th rowspan="2" class="etn">Nama</th>${m.map(mi => `<th colspan="8" class="etm etg">${MONTHS[mi].toUpperCase()} ${y}</th>`).join('')}<th rowspan="2" class="ets etg etf">Skor ${q}<br><small>rata-rata 3 bln</small></th><th rowspan="2" class="ets etf">Total Score<br>Attendance<br><small>× 20% (maks 20)</small></th></tr>
       <tr>${m.map(() => F.map(([, t], j) => `<th class="${j ? '' : 'etg'}">${t}</th>`).join('') + '<th class="ets">Rate<br>70%</th><th class="ets">Punct.<br>30%</th><th class="ets etr">Skor<br>bulan</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="help">Belum ada agent ${name}.</div>`}</div>`; };
   return `<div class="acard etw"><div class="eth"><b>Attendance — data bulanan · ${q} ${y}</b><span>Otomatis: Rate 70% = (hari kerja − sakit − PL − alpha) ÷ hari kerja · Punctuality 30% = (menit kerja − menit telat) ÷ menit kerja · Skor bulan = Rate × 70% + Punct. × 30% · Skor ${q} = rata-rata 3 bulan · Total Score Attendance = Skor ${q} × 20% (maks 20 poin) · siklus absensi tgl 26 – 25</span></div>
-    <div class="etmins">${m.map((mi, k) => `<label>Hari kerja ${MONTHS[mi]} <input class="inp et" type="number" min="0" step="any" data-wd="${k}" value="${esc(mins[k] === '' ? '' : n(mins[k]) / ATT_MIN_DAY)}" placeholder="${ATT_MINS_DEF / ATT_MIN_DAY}"> <small class="mut" data-o2="mins${k}">= ${fInt((n(mins[k]) || ATT_MINS_DEF))} menit</small></label>`).join('')}<span class="mut">menit kerja = hari kerja × 480</span></div>
+    <div class="etmins">${m.map((mi, k) => `<label>Hari Kerja ${MONTHS[mi]} <input class="inp et" type="number" min="0" step="any" data-wd="${k}" value="${esc(mins[k] === '' ? '' : n(mins[k]) / ATT_MIN_DAY)}" placeholder="${ATT_MINS_DEF / ATT_MIN_DAY}"> <small class="mut" data-o2="mins${k}">= ${fInt((n(mins[k]) || ATT_MINS_DEF))} menit</small></label>`).join('')}<span class="mut">menit kerja = hari kerja × 480</span></div>
     ${table('HD')}${table('AM')}</div>`;
 }
 function attCells(L, k) { const x = L && L.attMo && L.attMo[k];
@@ -1527,9 +1527,9 @@ function stampCalc(d) { if (!d || !d.agents) return d; const C = compute(d), by 
 function obsSum(L, m) { if (!L) return ''; return 'Skor per bulan (rata-rata 2 kasus, otomatis): ' + m.map((mi, k) => `${MSHORT[mi]} <b>${L.chat[k] == null ? '–' : f2(L.chat[k])}</b>`).join(' · ') + ` → Observation ${ST.period.slice(5)} <b>${f2(L.chatAvg)}</b>`; }
 /* skor attendance per agent: terisi otomatis dari tabel bulanan · angka berbeda = override manual */
 function attManFld(a, L) { const man = a.att && has(a.att.manual), auto = L ? L.attAuto : null;
-  return `<div class="f" style="grid-column:1/-1"><label>Skor attendance ${man ? '<b class="xp">(manual override)</b>' : '(otomatis)'}</label><input class="inp" type="number" step="any" min="0" max="100" data-attman value="${esc(man ? a.att.manual : auto == null ? '' : f2(auto))}" placeholder="isi tabel bulanan" style="max-width:160px"><small class="mut" data-o3="attman">${attManNote(a, L)}</small></div>`; }
+  return `<div class="f" style="grid-column:1/-1"><label>Skor Attendance ${man ? '<b class="xp">(manual override)</b>' : '(otomatis)'}</label><input class="inp" type="number" step="any" min="0" max="100" data-attman value="${esc(man ? a.att.manual : auto == null ? '' : f2(auto))}" placeholder="isi tabel bulanan" style="max-width:160px"><small class="mut" data-o3="attman">${attManNote(a, L)}</small></div>`; }
 function attManNote(a, L) { const auto = L ? L.attAuto : null, man = a.att && has(a.att.manual);
-  return (auto == null ? 'Belum ada data bulanan.' : `Otomatis: ${f2(auto)} → Total Score Attendance ${f2((man ? n(a.att.manual) : auto) * .2)} / 20`) + (man ? ' · <button type="button" class="btn mini" data-attauto>Pakai otomatis</button>' : ''); }
+  return (auto == null ? 'Belum ada data bulanan.' : `Otomatis: ${f2(auto)} → Total Score Attendance ${f2((man ? n(a.att.manual) : auto) * .2)} / 20`) + (man ? ' · <button type="button" class="btn mini" data-attauto>Pakai Otomatis</button>' : ''); }
 function edLive() {
   const C = compute(ED), live = new Map(C.A.map(a => [a.name, a]));
   $$('#edBody .acard[data-i]').forEach(card => { const L = live.get((ED.agents[+card.dataset.i].name || '').trim()); const ps = card.querySelector('[data-sum="prod"]'), as = card.querySelector('[data-sum="att"]'), os = card.querySelector('[data-sum="obs"]'); if (ps) ps.innerHTML = prodSum(L); if (as) as.innerHTML = attSum(L); if (os) os.innerHTML = obsSum(L, qMonths(ST.period));
@@ -1600,7 +1600,7 @@ $('#edSave').onclick = async () => {
     else if (!r.json) localSave(clean);
     else toast('Gagal menyimpan: ' + (r.j.detail || r.j.error || ('HTTP ' + r.status)));
   } catch (err) { localSave(clean); }
-  btn.disabled = false; btn.textContent = 'Simpan online';
+  btn.disabled = false; btn.textContent = 'Simpan Online';
 };
 
 /* =================== detail produktivitas per bulan =================== */
@@ -1753,7 +1753,7 @@ function openObs(div) {
   const items = [...Array(10).keys()];
   el.innerHTML = `<div class="mdb" style="max-width:640px"><div class="mdh"><div><small>${T('obsTypes')}</small><h3>${T('obsOf')(nm)}</h3></div><button class="btn x">${T('close')}</button></div>
     ${can ? `<div class="obl ed">${items.map(i => `<label><b>${i + 1}</b><textarea class="inp" rows="2" data-op="${i}" placeholder="${T('obsPh')} ${i + 1}">${esc(pts[i] || '')}</textarea></label>`).join('')}</div><div class="cre"><button class="btn y sv">Simpan</button></div>`
-      : `<ol class="obl">${items.map(i => `<li>${pts[i] ? esc(pts[i]).replace(/\n/g, '<br>') : `<span class="mut">TBA</span>`}</li>`).join('')}</ol>`}</div>`;
+      : `<ol class="obl">${items.map(i => `<li>${pts[i] ? GXB(pts[i]).replace(/\n/g, '<br>') : `<span class="mut">TBA</span>`}</li>`).join('')}</ol>`}</div>`;
   document.body.appendChild(el);
   const close = () => el.remove(); el.querySelector('.x').onclick = close; el.addEventListener('click', e => { if (e.target === el) close(); });
   const sv = el.querySelector('.sv'); if (sv) sv.onclick = async () => { ST.data.obsPoints = ST.data.obsPoints || {}; ST.data.obsPoints[div] = items.map(i => el.querySelector(`[data-op="${i}"]`).value.trim()); await persistData('Poin observation tersimpan ✓'); close(); };
@@ -1763,7 +1763,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 $('#textBtn').onclick = async () => { if (!canEdit() || LOCKED[ST.period]) return;
   if (!TEXTING) { TEXTING = true; ST.textDirty = false; document.body.classList.add('texting'); $('#textBtn').textContent = '✓ Selesai edit text'; gtDeck(); toast('Klik teks di slide untuk mengubah · kosongkan untuk kembali ke teks asli'); return; }
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
-  TEXTING = false; document.body.classList.remove('texting'); $('#textBtn').textContent = '✎ Edit text'; gtDeck();
+  TEXTING = false; document.body.classList.remove('texting'); $('#textBtn').textContent = '✎ Edit Text'; gtDeck();
   if (ST.textDirty) { ST.textDirty = false; await persistData('Teks slide tersimpan ✓'); } };
 $('#presentBtn').onclick = () => present(0);
 $('#printBtn').onclick = () => window.print();
@@ -1780,5 +1780,6 @@ $('#printBtn').onclick = () => window.print();
   }, 30000);
 })();
 </script>
+<script src="gx-keys.js"></script>
 </body>
 </html>

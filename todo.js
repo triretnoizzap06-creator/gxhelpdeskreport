@@ -91,10 +91,36 @@ const docOf = async k => { const row = must(await db().from('gx_docs').select('d
 const saveDoc = async (k, fn) => { for (let t = 0; t < 6; t++) { const { d, rev } = await docOf(k); const r0 = fn(d); if (r0 === false) return false; const r = must(await db().rpc('gx_doc_save', { p_key: k, p_data: d, p_revision: rev })); if (!r || !r.conflict) return true; } throw new AppError('busy', 503, 'Server sibuk, coba lagi.'); };
 /* Due time (HH:MM) for gx_tasks lives in a side doc (gx_tasks.due is a date column) — map task id → time */
 const DT_KEY = 'task-due-time', okTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
-const dueTimes = async () => { const { d } = await docOf(DT_KEY); return (d && d.map) || {}; };
-const withTimes = async rows => { if (!rows || !rows.length) return rows || []; const m = await dueTimes(); rows.forEach(r => { if (r) r.due_time = (r.due && m[r.id]) || ''; }); return rows; };
-const setTimes = async pairs => { pairs = pairs.filter(p => p[0]); if (!pairs.length) return; const m = await dueTimes(); if (pairs.every(([id, t]) => (m[id] || '') === (t || ''))) return;
-  await saveDoc(DT_KEY, d => { d.map = d.map || {}; pairs.forEach(([id, t]) => { if (t) d.map[id] = t; else delete d.map[id]; }); }); };
+const dueTimes = async () => { const { d } = await docOf(DT_KEY); const m = { ...((d && d.map) || {}) }; Object.defineProperty(m, '__rep', { value: (d && d.rep) || {} }); return m; };
+/* Repeat rule (like Google Calendar) for tasks: { f: daily|weekdays|weekly|monthly|yearly, n: every N, d: [weekdays 0-6] (weekly), a: day of month (monthly/yearly), end: 'YYYY-MM-DD' }.
+   gx_tasks keep it in the same side doc (d.rep[id]); team board tasks keep it on the task. When a repeating task is set to DONE the next one is created. */
+const RFREQ = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'];
+const okRule = r => { if (!r || typeof r !== 'object' || !RFREQ.includes(r.f)) return null; const o = { f: r.f, n: Math.min(99, Math.max(1, Math.round(+r.n) || 1)) };
+  if (r.f === 'weekly') { const d = [...new Set((Array.isArray(r.d) ? r.d : []).map(Number).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(); if (d.length) o.d = d; }
+  if ((r.f === 'monthly' || r.f === 'yearly') && +r.a >= 1 && +r.a <= 31) o.a = Math.round(+r.a);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(r.end || '')) o.end = r.end; return o; };
+function nextDue(rule, from) {
+  if (!rule) return null; from = /^\d{4}-\d{2}-\d{2}$/.test(from || '') ? from : todayWita();
+  const D = x => new Date(x + 'T00:00:00Z'), b = D(from), n = rule.n || 1; let out = null;
+  if (rule.f === 'daily') { b.setUTCDate(b.getUTCDate() + n); out = b; }
+  else if (rule.f === 'weekdays') { do { b.setUTCDate(b.getUTCDate() + 1); } while (b.getUTCDay() === 0 || b.getUTCDay() === 6); out = b; }
+  else if (rule.f === 'weekly') { const days = rule.d && rule.d.length ? rule.d : [b.getUTCDay()], ws = x => { const y = new Date(x); y.setUTCDate(y.getUTCDate() - ((y.getUTCDay() + 6) % 7)); return y.getTime(); }, w0 = ws(b);
+    for (let i = 1; i <= 7 * n + 7 && !out; i++) { const c = D(from); c.setUTCDate(c.getUTCDate() + i); if (days.includes(c.getUTCDay()) && Math.round((ws(c) - w0) / 6048e5) % n === 0) out = c; } }
+  else { const add = rule.f === 'monthly' ? n : 12 * n, day = rule.a || +from.slice(8, 10), y = b.getUTCFullYear(), m = b.getUTCMonth() + add, last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); out = new Date(Date.UTC(y, m, Math.min(day, last))); }
+  if (!out) return null; const s = out.toISOString().slice(0, 10); return rule.end && s > rule.end ? null : s;
+}
+const withMeta = (rows, tm) => { (rows || []).forEach(r => { if (r) { r.due_time = (r.due && tm[r.id]) || ''; r.repeat = (tm.__rep && tm.__rep[r.id]) || null; } }); return rows; };
+const withTimes = async rows => { if (!rows || !rows.length) return rows || []; return withMeta(rows, await dueTimes()); };
+/* pairs: [id, time, rule?] — rule undefined = leave the repeat as it is, null = remove it */
+const setTimes = async pairs => { pairs = pairs.filter(p => p[0]); if (!pairs.length) return; const m = await dueTimes(), R = m.__rep, same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  if (pairs.every(([id, t, r]) => (m[id] || '') === (t || '') && (r === undefined || same(R[id], r)))) return;
+  await saveDoc(DT_KEY, d => { d.map = d.map || {}; d.rep = d.rep || {}; pairs.forEach(([id, t, r]) => { if (t) d.map[id] = t; else delete d.map[id]; if (r !== undefined) { if (r) d.rep[id] = r; else delete d.rep[id]; } }); }); };
+/* a repeating gx_task was just set to DONE → create the next one (month follows its due date) and move the repeat rule to it */
+async function spawnNext(row, tm) {
+  const rule = tm.__rep && tm.__rep[row.id]; if (!rule) return null; const due = nextDue(rule, row.due); if (!due) { await setTimes([[row.id, tm[row.id] || '', null]]); return null; }
+  const nx = must(await db().from('gx_tasks').insert({ ...clean({ ...row, month: due.slice(0, 7), status: 'NOT STARTED', due }) }).select('*').single());
+  await setTimes([[nx.id, tm[row.id] || '', rule], [row.id, tm[row.id] || '', null]]); nx.due_time = tm[row.id] || ''; nx.repeat = rule; return nx;
+}
 const rosterOf = (d, tm) => Array.isArray(d.roster) && d.roster.length ? d.roster : (MDEF[tm] || []).map(n => ({ name: n, nick: DEF_NICK[n] || n.split(' ')[0] }));
 const TEAM_L = t => t === 'AM' ? 'Account Manager' : 'Helpdesk';
 async function rosterMove(team, name, to, reason, by) {
@@ -134,7 +160,7 @@ export default async function handler(req, res) {
       if (req.method === 'GET') {
         const since = new Date(Date.now() - 62 * 864e5).toISOString();
         const [rq, tm] = await Promise.all([db().from('gx_tasks').select(TEAM_COLS).eq('team', team).or(`status.neq.DONE,updated_at.gte.${since}`).order('due', { ascending: true, nullsFirst: false }).order('updated_at', { ascending: false }).limit(300), dueTimes()]);
-        const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; }); return json(res, { tasks: rows });
+        const rows = withMeta(must(rq) || [], tm); return json(res, { tasks: rows });
       }
       if (req.method === 'PATCH') {
         const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);
@@ -143,8 +169,10 @@ export default async function handler(req, res) {
         if (!cur || cur.team !== team) return json(res, { error: 'not-found' }, 404);
         const upd = { team_note: str(b.team_note, 2000), team_by: str(b.team_by, 80) };
         if (STATUS.includes(b.status)) upd.status = b.status;
-        const row = must(await db().from('gx_tasks').update(upd).eq('id', id).select(TEAM_COLS).single());
-        await withTimes([row]); return json(res, { task: row });
+        const prev = must(await db().from('gx_tasks').select('status').eq('id', id).single());
+        const row = must(await db().from('gx_tasks').update(upd).eq('id', id).select('*').single()), tm = await dueTimes();
+        const next = row.status === 'DONE' && prev.status !== 'DONE' ? await spawnNext(row, tm) : null;
+        withMeta([row], await dueTimes()); return json(res, { task: row, next });
       }
       return json(res, { error: 'method' }, 405);
     }
@@ -195,8 +223,10 @@ export default async function handler(req, res) {
         else if (op === 'roster.del') { const name = nm(b.name); D.roster = D.roster.filter(x => x.name !== name); }
         else if (op === 'roster.edit') { const x = D.roster.find(y => y.name === nm(b.name)); if (x) x.nick = nm(b.nick) || x.nick; }
         else if (op === 'task.add') { const title = str(b.title, 300).trim(); if (!title) err = 'Judul task wajib diisi.';
-          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by) }); }
-        else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
+          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), ...(okRule(b.repeat) ? { repeat: okRule(b.repeat) } : {}) }); }
+        else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { const was = x.status; x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null;
+              if (b.status === 'DONE' && was !== 'DONE' && x.repeat) { const nd = nextDue(x.repeat, x.due); if (nd) D.tasks.unshift({ id: randomUUID(), title: x.title, by: x.by, assignee: x.assignee, due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), repeat: x.repeat }); delete x.repeat; } }
+            if ('repeat' in b) { const r = okRule(b.repeat); if (r) x.repeat = r; else delete x.repeat; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
             if (b.reply != null && spv) { x.spvReply = str(b.reply, 2000); x.spvAt = now; }   // balasan / hasil review SPV
             x.updated_at = now; x.upd_by = nm(b.by); } }
         else if (op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);
@@ -332,24 +362,22 @@ export default async function handler(req, res) {
     }
     /* ---------- Meetings · MoM (SPV only) ----------
        mom-notes   { meetings:[{id,date,title,blocks}], at, src }   ← Notulen Google Docs (synced via /mom-sync)
-       mom-teamhub { cols, tasks, at, project, name }               ← Teamhub board (synced via /mom-sync)
        mom-state   { items:{key:{s,todo,at}}, ai:{key:{s,pic,why,due}}, aiUntil }   ← SPV decisions / Claude triage
-       GET ?mom=1 → all · GET ?mom=sum → counts for the To-Do strip · POST ?mom=1 { op:notes|teamhub|set|ai } */
+       GET ?mom=1 → all · GET ?mom=sum → counts for the To-Do strip · POST ?mom=1 { op:notes|set|ai } */
     if (q.get('mom') != null) {
       if (!authed(req)) return json(res, { error: 'login-required', detail: 'Log in as SPV first (/spv).' }, 401);
-      const M = globalThis.GXMOMP, okKey = k => typeof k === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$|^th:[0-9a-f-]{36}$/.test(k), ST3 = ['follow', 'done', 'info'];
+      const M = globalThis.GXMOMP, okKey = k => typeof k === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$/.test(k), ST3 = ['follow', 'done', 'info'];
       const stateOf = d => ({ items: d.items && typeof d.items === 'object' ? d.items : {}, ai: d.ai && typeof d.ai === 'object' ? d.ai : {}, aiUntil: d.aiUntil || null, aiAt: d.aiAt || null });
       if (req.method === 'GET') {
-        const [n, t, st] = await Promise.all([docOf('mom-notes'), docOf('mom-teamhub'), docOf('mom-state')]);
+        const [n, st] = await Promise.all([docOf('mom-notes'), docOf('mom-state')]);
         const state = stateOf(st.d);
         if (q.get('mom') === 'sum') {
           const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10); let open = 0;
           (n.d.meetings || []).filter(m => m.date && m.date >= since).forEach(m => (m.blocks || []).forEach(b => { const k = M.keyOf(m.id, b.x), s = (state.items[k] && state.items[k].s) || (state.ai[k] && state.ai[k].s) || M.classify(b); if (s === 'follow') open++; }));
           const last = (n.d.meetings || []).filter(m => m.date).sort((a, b) => b.date.localeCompare(a.date))[0];
-          const thOpen = (t.d.tasks || []).filter(x => !/done|selesai/i.test(x.col || '') && !x.completed).length;
-          return json(res, { open, thOpen, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null, thAt: t.d.at || null });
+          return json(res, { open, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null });
         }
-        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, th: t.d.tasks ? t.d : null, state });
+        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, state });
       }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), now = new Date().toISOString();
@@ -361,12 +389,6 @@ export default async function handler(req, res) {
         if (!meetings.length) return json(res, { error: 'no-data', detail: 'No meetings found in the notulen.' }, 400);
         await saveDoc('mom-notes', d => { d.meetings = meetings; d.at = now; d.src = { doc: str(b.src && b.src.doc, 80), title: str(b.src && b.src.title, 160) }; });
         return json(res, { ok: true, at: now, n: meetings.length, blocks: meetings.reduce((a, m) => a + m.blocks.length, 0) });
-      }
-      if (b.op === 'teamhub') {
-        const th = M.parseTeamhub(b.raw);   // re-normalize server-side (lengths, fields)
-        if (!th.tasks.length) return json(res, { error: 'no-data', detail: 'No Teamhub tasks received.' }, 400);
-        await saveDoc('mom-teamhub', d => { Object.keys(d).forEach(k => delete d[k]); Object.assign(d, th, { at: now }); });
-        return json(res, { ok: true, at: now, n: th.tasks.length });
       }
       if (b.op === 'set') {
         if (!okKey(b.key)) return json(res, { error: 'bad-key' }, 400);
@@ -497,7 +519,7 @@ export default async function handler(req, res) {
       if (okMonth(from) && okMonth(to)) {
         if (from > to) return json(res, { error: 'bad-month' }, 400);
         const [rq, tm] = await Promise.all([db().from('gx_tasks').select('*').gte('month', from).lte('month', to).order('month').order('section').order('sort').order('created_at').limit(3000), dueTimes()]);
-        const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; }); return json(res, { tasks: rows });
+        const rows = withMeta(must(rq) || [], tm); return json(res, { tasks: rows });
       }
       const month = q.get('month');
       /* parallel: daftar bulan, task bulan ini & jam due dibaca sekaligus (lebih cepat) */
@@ -505,12 +527,12 @@ export default async function handler(req, res) {
         okMonth(month) ? db().from('gx_tasks').select('*').eq('month', month).order('section').order('sort').order('created_at') : Promise.resolve({ data: [] }), dueTimes()]);
       const months = [...new Set((must(mq) || []).map(r => r.month))].sort();
       if (!okMonth(month)) return json(res, { tasks: [], months });
-      const rows = must(rq) || []; rows.forEach(r => { r.due_time = (r.due && tm[r.id]) || ''; });
+      const rows = withMeta(must(rq) || [], tm);
       return json(res, { tasks: rows, months });
     }
     if (req.method === 'DELETE') {
       const id = q.get('id'); if (!id) return json(res, { error: 'bad-id' }, 400);
-      must(await db().from('gx_tasks').delete().eq('id', id)); await setTimes([[id, '']]);
+      must(await db().from('gx_tasks').delete().eq('id', id)); await setTimes([[id, '', null]]);
       return json(res, { ok: true });
     }
     if (req.method === 'POST') {
@@ -543,10 +565,13 @@ export default async function handler(req, res) {
         return json(res, { ok: true, imported: rows.length });
       }
       if (b.task) {
-        const t = clean(b.task), tm = t.due && okTime(b.task.due_time) ? b.task.due_time : '';
+        const t = clean(b.task), tm = t.due && okTime(b.task.due_time) ? b.task.due_time : '', rule = 'repeat' in b.task ? okRule(b.task.repeat) : undefined;
+        const prev = b.task.id ? must(await db().from('gx_tasks').select('status').eq('id', b.task.id).maybeSingle()) : null;
         const row = b.task.id ? must(await db().from('gx_tasks').update(t).eq('id', b.task.id).select('*').single()) : must(await db().from('gx_tasks').insert(t).select('*').single());
-        await setTimes([[row.id, tm]]); row.due_time = tm;
-        return json(res, { task: row });
+        await setTimes([[row.id, tm, rule]]); const M = await dueTimes(); withMeta([row], M);
+        const next = row.status === 'DONE' && (!prev || prev.status !== 'DONE') ? await spawnNext(row, M) : null;
+        if (next) row.repeat = null;
+        return json(res, { task: row, next });
       }
       return json(res, { error: 'bad-payload' }, 400);
     }

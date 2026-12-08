@@ -150,6 +150,10 @@
     {
       "src": "mom-sync.html",
       "use": "@vercel/static"
+    },
+    {
+      "src": "gx-repeat.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

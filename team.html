@@ -563,15 +563,16 @@ setTimeout(() => bootDone(true), 3500);
 function taskEdit(t) {
   const R = CFG.roster.map(r => r[0]), el = document.createElement('div'); el.className = 'md'; el.style.zIndex = 60;
   el.innerHTML = `<form class="mdb" style="max-width:480px"><h3>✎ Edit task</h3>
-    <div class="f"><label>Title</label><input data-f="title" value="${esc(t.title)}" maxlength="500" required></div>
+    <div class="f"><label>Title</label><textarea data-f="title" rows="2" maxlength="500" required>${esc(t.title)}</textarea></div>
     <div class="f"><label>PIC</label><select data-f="assignee"><option value="">Whole team</option>${[...new Set([...R, t.assignee].filter(Boolean))].map(n => `<option value="${esc(n)}" ${n === t.assignee ? 'selected' : ''}>${esc(nick(n) || n)}${R.includes(n) ? '' : ' (not in this team)'}</option>`).join('')}</select></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="f"><label>Due date &amp; time</label><div class="dtw"><input type="date" data-f="due" value="${esc(t.due || '')}"><input type="time" data-f="due_time" value="${esc(t.due_time || '')}" aria-label="Due time"></div></div>
       <div class="f"><label>Priority</label><select data-f="priority">${['High', 'Medium', 'Low'].map(p => `<option ${p === t.priority ? 'selected' : ''}>${p}</option>`).join('')}</select></div></div>
+    <div class="f"><label>Repeat</label>${GXREP.html(t.repeat, t.due)}</div>
     <div class="f"><label>Notes / instructions</label><textarea data-f="remarks" rows="3" maxlength="4000">${esc(t.remarks || '')}</textarea></div>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Save</button></div></form>`;
-  document.body.appendChild(el); el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
+  document.body.appendChild(el); GXREP.bind(el, el.querySelector('[data-f="due"]')); el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = k => el.querySelector(`[data-f="${k}"]`).value;
-    const body = { task: { ...t, title: v('title').trim(), assignee: v('assignee'), due: v('due') || null, due_time: v('due') ? v('due_time') : '', priority: v('priority'), remarks: v('remarks') } };
+    const body = { task: { ...t, title: v('title').trim(), assignee: v('assignee'), due: v('due') || null, due_time: v('due') ? v('due_time') : '', priority: v('priority'), remarks: v('remarks'), repeat: GXREP.read(el, v('due')) } };
     const r = await jget('/api/todo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.status === 200 && r.j.task) { Object.assign(t, r.j.task); el.remove(); render(); toast('Task updated ✓'); } else toast((r && r.j && (r.j.detail || r.j.error)) || 'Could not save'); };
 }
@@ -607,7 +608,7 @@ function whipModal(n, L, bySpv) {
   el.innerHTML = `<div class="mdb whipb"><div class="wstage">${whipCat()}<span class="wme">${esc((nick(n) || '?').slice(0, 2).toUpperCase())}</span></div>
     <h3>${bySpv ? `Gentle reminder sent to ${esc(nick(n))}` : `Hi ${esc(nick(n))}, gentle reminder`}</h3>
     <p class="wsub">${bySpv ? 'This reminder also pops up automatically when they open their dashboard.' : `${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — please wrap ${L.length > 1 ? 'them' : 'it'} up when you can.`}</p>
-    <ul class="wlist">${L.slice(0, 8).map(t => `<li><span class="wt">${esc(t.title.split('\n')[0])}</span><span class="wd">due ${esc(fmtDT(t))} · ${days(t.due)} day${days(t.due) > 1 ? 's' : ''} late</span></li>`).join('')}${L.length > 8 ? `<li class="wd">+${L.length - 8} more</li>` : ''}</ul>
+    <ul class="wlist">${L.slice(0, 8).map(t => `<li><span class="wt">${rich(t.title.split('\n')[0])}</span><span class="wd">due ${esc(fmtDT(t))} · ${days(t.due)} day${days(t.due) > 1 ? 's' : ''} late</span></li>`).join('')}${L.length > 8 ? `<li class="wd">+${L.length - 8} more</li>` : ''}</ul>
     <div class="mfoot"><span class="sp"></span>${bySpv ? '<button class="btn pri" data-wok>OK</button>' : '<button class="btn" data-wlater>Remind me in 1 hour</button><button class="btn pri" data-wgo>On it!</button>'}</div></div>`;
   document.body.appendChild(el); whipSound(); el.querySelector('.wstage').addEventListener('click', whipSound);
   el.onclick = e => { if (e.target.closest('[data-wlater]')) { try { localStorage.setItem('gx-whip-snooze', String(Date.now() + 3600e3)); } catch (er) {} el.remove(); }
@@ -625,13 +626,13 @@ function notifItems() {
     BT.filter(t => t.assignee === who && t.by && t.by !== who && t.status !== 'DONE').forEach(t => out.push({ id: 'as:' + t.id, ic: '📌', cls: 'b', tx: `<b>Task from ${esc(nick(t.by))}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtDT(t) : 'No due date', bt: t.id }));
     TASKS.filter(t => t.status !== 'DONE' && t.assignee === who && t.due && (t.due === t0 || t.due === tm)).forEach(t => out.push({ id: 'ds:' + t.id + ':' + t.due, ic: '📅', cls: 'o', tx: `<b>Due ${t.due === t0 ? 'today' : 'tomorrow'}</b> · ${esc(String(t.title).split('\n')[0])}`, sub: fmtDT(t), go: '#list' }));
     TASKS.filter(t => t.status === 'NOT STARTED' && t.assignee === who && (!t.due || t.due >= t0)).forEach(t => out.push({ id: 'nw:' + t.id, ic: '🆕', cls: 'b', tx: `<b>New task</b> · ${esc(String(t.title).split('\n')[0])}`, sub: t.due ? 'Due ' + fmtDT(t) : 'No due date', go: '#list' }));
-    BT.filter(t => t.spvReply && (t.by === who || t.assignee === who)).forEach(t => out.push({ id: 'rp:' + t.id + ':' + String(t.spvReply).length, ic: '⭐', cls: 'y', tx: `<b>Putri Izza replied</b> · ${esc(t.title)}`, sub: String(t.spvReply).slice(0, 80), bt: t.id }));
+    BT.filter(t => t.spvReply && (t.by === who || t.assignee === who)).forEach(t => out.push({ id: 'rp:' + t.id + ':' + String(t.spvReply).length, ic: '⭐', cls: 'y', tx: `<b>Putri Izza replied</b> · ${rich(t.title)}`, sub: String(t.spvReply).slice(0, 80), bt: t.id }));
     BN.filter(n => n.spvReply && n.by === who).forEach(n => out.push({ id: 'rn:' + n.id + ':' + String(n.spvReply).length, ic: '⭐', cls: 'y', tx: '<b>Putri Izza replied to your note</b>', sub: String(n.spvReply).slice(0, 80), nt: n.id }));
     EO.filter(r => r.by !== who && ((r.to || []).includes(who) || r.all) && recent(r.at)).forEach(r => out.push({ id: 'eo:' + r.id, ic: (r.to || []).includes(who) ? '📣' : '📝', cls: 'b', tx: (r.to || []).includes(who) ? `<b>${esc(nick(r.by))} mentioned you</b> · daily update` : `<b>Daily update from ${esc(nick(r.by))}</b> · to the team`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
     EO.filter(r => recent(r.at) && (r.by === who || (r.to || []).includes(who))).forEach(r => (r.comments || []).filter(c => c.by !== who).forEach(c => out.push({ id: 'ec:' + c.id, ic: '💬', cls: c.by === 'SPV' ? 'y' : 'b', tx: `<b>${c.by === 'SPV' ? 'Putri Izza' : esc(nick(c.by))} commented</b> · ${r.by === who ? 'your' : esc(nick(r.by)) + '’s'} daily update`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
     BN.filter(n => (n.to === who || !n.to) && n.by !== who && recent(n.at)).forEach(n => out.push({ id: 'nt:' + n.id, ic: '🗒', cls: 'b', tx: `<b>Note from ${esc(nick(n.by || ''))}</b>${n.to ? '' : ' · to the team'}`, sub: String(n.text || '').slice(0, 80), nt: n.id }));
   } else if (AUTH.spv) {
-    BT.filter(t => t.assignee === 'SPV' && t.status !== 'DONE').forEach(t => out.push({ id: 'rv:' + t.id + ':' + (t.updated_at || ''), ic: '📥', cls: 'b', tx: `<b>For your review</b> · ${esc(t.title)}`, sub: 'from ' + nick(t.by || ''), bt: t.id }));
+    BT.filter(t => t.assignee === 'SPV' && t.status !== 'DONE').forEach(t => out.push({ id: 'rv:' + t.id + ':' + (t.updated_at || ''), ic: '📥', cls: 'b', tx: `<b>For your review</b> · ${rich(t.title)}`, sub: 'from ' + nick(t.by || ''), bt: t.id }));
     EO.filter(r => !r.seen).forEach(r => out.push({ id: 'es:' + r.id, ic: '📝', cls: 'b', tx: `<b>Daily update · ${esc(nick(r.by))}</b>${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
     EO.filter(r => recent(r.at)).forEach(r => (r.comments || []).filter(c => c.by !== 'SPV').forEach(c => out.push({ id: 'ec:' + c.id, ic: '💬', cls: 'b', tx: `<b>${esc(nick(c.by))} commented</b> · ${esc(nick(r.by))}’s daily update`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
     BN.filter(n => (n.to === 'SPV' && !n.spvReply) || (!n.to && recent(n.at))).forEach(n => out.push({ id: 'ns:' + n.id, ic: '🗒', cls: 'b', tx: `<b>Note from ${esc(nick(n.by || ''))}</b>${n.to ? '' : ' · to the team'}`, sub: String(n.text || '').slice(0, 80), nt: n.id }));
@@ -678,7 +679,7 @@ function renderNudge() {
   renderBell();   // bell = new tasks / notes; this banner = overdue reminder (with the cat)
   const el = $('#nudge'); if (!el || !LOADED.t || !LOADED.b) return;
   let html = '';
-  if (ME && ME !== 'SPV') { const L = overdueOf(ME); if (L.length) html = `<b>Reminder:</b> ${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — ${L.slice(0, 3).map(t => `<span class="nt">${esc(t.title.split('\n')[0])} <i>· due ${esc(fmtDT(t))}</i></span>`).join('')}${L.length > 3 ? `<span class="nt">+${L.length - 3} more</span>` : ''}`; }
+  if (ME && ME !== 'SPV') { const L = overdueOf(ME); if (L.length) html = `<b>Reminder:</b> ${L.length} task${L.length > 1 ? 's are' : ' is'} past the due date — ${L.slice(0, 3).map(t => `<span class="nt">${rich(t.title.split('\n')[0])} <i>· due ${esc(fmtDT(t))}</i></span>`).join('')}${L.length > 3 ? `<span class="nt">+${L.length - 3} more</span>` : ''}`; }
   else if (AUTH.spv) { const P = CFG.roster.map(r => [r[0], overdueOf(r[0]).length]).filter(x => x[1]); if (P.length) html = `<b>Overdue in this team:</b> ${P.map(([n, k]) => `<span class="nt">${esc(nick(n))} <i>· ${k} task${k > 1 ? 's' : ''}</i></span>`).join('')}`; }
   if (!html) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="nudge"><div class="nmsg">${html}<button class="btn sm" type="button" data-nview>View tasks</button></div><div class="ntrack"><div class="walker">${greyCat(true)}</div></div></div>`;
@@ -749,7 +750,7 @@ const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); retu
 function xTable(L) {
   return `<div class="xwrap"><table class="xt"><thead><tr><th class="hm">Category</th><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
     ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td class="hm"><span class="xcat ${esc(t.category)}">${esc(t.category || '—')}</span></td>
-      <td><div class="ti">${esc(t.title)}</div>${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
+      <td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
       <td class="hm"><span class="xpri ${esc(t.priority)}">${esc(t.priority || '')}</span></td><td>${stSel(t, 'data-xs')}</td>
       <td><span class="xas">${t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.remarks)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -757,7 +758,7 @@ function taskView(t) {   // detail + update (status & note for SPV)
   const el = document.createElement('div'); el.className = 'md';
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${esc(String(t.title).split('\n')[0])}</h3>
     <div class="vmeta"><span class="tag">${esc(ymL(t.month))}</span><span class="tag acc">${t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span>${t.priority ? `<span class="tag ${esc(t.priority)}">${esc(t.priority)}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}${t.category ? `<span class="tag">${esc(t.category)}</span>` : ''}</div>
-    ${String(t.title).includes('\n') ? `<div class="vbox">${esc(t.title)}</div>` : ''}${t.remarks ? `<div class="f"><label>Remarks / instructions</label><div class="vbox">${rich(t.remarks)}</div></div>` : ''}${linkH(t)}
+    ${String(t.title).includes('\n') ? `<div class="vbox">${rich(t.title)}</div>` : ''}${t.remarks ? `<div class="f"><label>Remarks / instructions</label><div class="vbox">${rich(t.remarks)}</div></div>` : ''}${linkH(t)}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
     <div class="f"><label>Note / update for SPV</label><textarea rows="3" maxlength="2000" placeholder="Note / update for SPV…">${esc(t.team_note)}</textarea></div>
     ${t.team_by ? `<div class="upd">Last update by ${esc(nick(t.team_by))} · ${fmtT(t.updated_at)}</div>` : ''}
@@ -775,7 +776,7 @@ async function patch(t, upd) {
     render(); toast('Preview — saved in this browser only'); return; }
   let r, j = null;
   try { r = await fetch(`/api/todo?team=${TEAM}&id=${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: upd.status || t.status, team_note: upd.team_note != null ? upd.team_note : t.team_note, team_by: ME }) }); j = await r.json(); } catch (e) {}
-  if (r && r.status === 200 && j.task) { Object.assign(t, j.task); render(); toast('Saved ✓ — SPV can see this update'); }
+  if (r && r.status === 200 && j.task) { Object.assign(t, j.task); if (j.next && !TASKS.some(y => y.id === j.next.id)) TASKS.push(j.next); render(); toast(j.next ? '🔁 Done — next one created for ' + GXREP.fmt(j.next.due) : 'Saved ✓ — SPV can see this update'); }
   else toast('Save failed' + (j && j.error ? ': ' + j.error : ''));
 }
 $('#filter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { FILTER = b.dataset.f; render(); } };
@@ -803,8 +804,10 @@ function localOp(b, noStore) {   // preview tanpa server: logika sama dengan /ap
   if (b.op === 'roster.add') { if (D.roster.some(x => x.name.toLowerCase() === b.name.toLowerCase())) return 'Name already exists.'; D.roster.push({ name: b.name, nick: b.nick || b.name.split(' ')[0] }); }
   else if (b.op === 'roster.del') D.roster = D.roster.filter(x => x.name !== b.name);
   else if (b.op === 'roster.edit') { const x = D.roster.find(y => y.name === b.name); if (x) x.nick = b.nick || x.nick; }
-  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, due: b.due || '', due_time: b.due ? b.due_time || '' : '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by });
-  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { ['status', 'note', 'assignee', 'due', 'due_time', 'title'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); x.updated_at = now; x.upd_by = b.by; } }
+  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, due: b.due || '', due_time: b.due ? b.due_time || '' : '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by, ...(b.repeat ? { repeat: b.repeat } : {}) });
+  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { const was = x.status; ['status', 'note', 'assignee', 'due', 'due_time', 'title'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); if ('repeat' in b) { if (b.repeat) x.repeat = b.repeat; else delete x.repeat; }
+    if (b.status === 'DONE' && was !== 'DONE' && x.repeat && window.GXREP) { const nd = GXREP.next(x.repeat, x.due); if (nd) D.tasks.unshift({ id: id + 'n', title: x.title, by: x.by, assignee: x.assignee, due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by, repeat: x.repeat }); delete x.repeat; }
+    x.updated_at = now; x.upd_by = b.by; } }
   else if (b.op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);
   else if (b.op === 'note.add') D.notes.unshift({ id, by: b.by, to: b.to || '', text: b.text, at: now, pinned: false });
   else if (b.op === 'note.pin') { const x = D.notes.find(y => y.id === b.id); if (x) x.pinned = !x.pinned; }
@@ -852,14 +855,14 @@ function renderBoard() {
   const L = T.filter(pass).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999')), dn = L.filter(t => t.status === 'DONE').length;
   $('#btCnt').textContent = `${dn}/${L.length} done`;
   $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Note</th></tr></thead><tbody>
-    ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${esc(t.title)}</div>${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
+    ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
       <td>${stSel(t, 'data-bxs')}</td><td><span class="xas">${t.assignee === 'SPV' ? '⭐ Putri Izza<small>review</small>' : t.assignee ? esc(nick(t.assignee)) : 'Whole team'}</span></td>
       <td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.note)}</div></td></tr>`).join('')}</tbody></table></div>`
     : '<div class="xempty">No team tasks yet. Click <b>+ New task</b>.</div>';
 }
 function boardView(t) {
   const el = document.createElement('div'); el.className = 'md';
-  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${esc(t.title)}</h3>
+  el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${rich(t.title)}</h3>
     <div class="vmeta">${t.assignee === 'SPV' ? '<span class="tag spv">⭐ For Putri Izza · review</span>' : `<span class="tag acc">${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole team'}</span>`}${t.by ? `<span class="tag">by ${esc(nick(t.by))}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}</div>
     ${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
@@ -963,7 +966,7 @@ function noteModal() {
     <div class="f"><label>Note</label><textarea data-f="text" data-plain rows="4" maxlength="3000" required placeholder="Write your note…"></textarea></div>
     <p style="font-size:12px;color:var(--muted);margin:6px 0 0">It shows up in the 🔔 of the person you send it to.</p>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Send note</button></div></form>`;
-  document.body.appendChild(el); el.querySelector('textarea').focus();
+  document.body.appendChild(el); GXREP.bind(el, el.querySelector('[data-f="due"]')); el.querySelector('textarea').focus();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const tx = el.querySelector('[data-f="text"]').value.trim(), to = el.querySelector('[data-f="to"]').value; if (!tx) return;
     if (await bop({ op: 'note.add', text: tx, to }, true)) { el.remove(); toast('Note sent ✓' + (to ? ' — ' + (to === 'SPV' ? 'Putri Izza' : nick(to)) + ' will see it in the 🔔' : '')); } };
@@ -975,13 +978,15 @@ function taskModal(t) {
     <div class="f"><label>Task</label><textarea data-f="title" rows="2" maxlength="300" required>${esc(t ? t.title : '')}</textarea></div>
     <div class="f"><label>Assign to</label><select data-f="assignee"><option value="">Whole team</option><option value="SPV" ${t && t.assignee === 'SPV' ? 'selected' : ''}>⭐ SPV — send for review</option>${CFG.roster.map(([f, k]) => `<option value="${esc(f)}" ${(t ? t.assignee : ME) === f ? 'selected' : ''}>${esc(k)}${f === ME ? ' (me)' : ''}</option>`).join('')}</select></div>
     <div class="f"><label>Due date &amp; time (optional)</label><div class="dtw"><input type="date" data-f="due" value="${esc(t ? t.due : '')}"><input type="time" data-f="due_time" value="${esc(t ? t.due_time || '' : '')}" aria-label="Due time"></div></div>
+    <div class="f"><label>Repeat</label>${GXREP.html(t && t.repeat, t && t.due)}</div>
     ${t ? '' : '<div class="f"><label>Note (optional)</label><textarea data-f="note" rows="3" maxlength="2000"></textarea></div>'}
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">${t ? 'Save' : 'Create task'}</button></div></form>`;
   document.body.appendChild(el); el.querySelector('textarea').focus();
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = k => (el.querySelector(`[data-f="${k}"]`) || {}).value;
     const title = (v('title') || '').trim(); if (!title) return;
-    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '' } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', note: v('note') || '' });
+    const repeat = GXREP.read(el, v('due'));
+    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', repeat } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', note: v('note') || '', repeat });
     if (ok) { el.remove(); if (!t && v('assignee') && v('assignee') !== ME) toast(v('assignee') === 'SPV' ? 'Sent to Putri Izza for review ✓' : 'Task assigned to ' + nick(v('assignee')) + ' ✓'); } };
 }
 function rosterModal() {
@@ -1236,7 +1241,7 @@ function drawDesk() {
       ${cats.length ? `<div class="bar" style="margin-bottom:10px"><button class="chip" data-tcat="" aria-pressed="${!DK.cat}" type="button">All</button>${cats.map(c => `<button class="chip" data-tcat="${esc(c)}" aria-pressed="${DK.cat === c}" type="button">${esc(c)}</button>`).join('')}</div>` : ''}
       <p class="hint">Click <b>Copy</b> and paste into the chat. Variables: <code>{name}</code> customer name, <code>{agent}</code> ${esc(nick(n))}, <code>{tanggal}</code> today. Don't save customer phone numbers / emails in templates.</p><div class="tps" id="tps"></div>`;
     drawTpls(); }
-  else if (DK.tab === 'task') { const row = (t, src) => `<div class="card ${t.status === 'DONE' ? 'done' : ''}"><div class="ch"><div class="ti">${esc(t.title)}</div></div><div class="meta"><span class="tag">${src}</span>${t._tm && t._tm !== TEAM ? `<span class="tag">📁 ${t._tm === 'AM' ? 'from AM' : 'from Helpdesk'}</span>` : ''}<span class="tag">${esc(t.status)}</span>${t.assignee === 'SPV' ? '<span class="tag spv">⭐ Sent to SPV</span>' : ''}${t.due ? `<span class="tag">Due ${fmtDT(t)}</span>` : ''}</div>${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</div>`;
+  else if (DK.tab === 'task') { const row = (t, src) => `<div class="card ${t.status === 'DONE' ? 'done' : ''}"><div class="ch"><div class="ti">${rich(t.title)}</div></div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}<div class="meta"><span class="tag">${src}</span>${t._tm && t._tm !== TEAM ? `<span class="tag">📁 ${t._tm === 'AM' ? 'from AM' : 'from Helpdesk'}</span>` : ''}<span class="tag">${esc(t.status)}</span>${t.assignee === 'SPV' ? '<span class="tag spv">⭐ Sent to SPV</span>' : ''}${t.due ? `<span class="tag">Due ${fmtDT(t)}</span>` : ''}</div>${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</div>`;
     const all = [...S.map(t => row(t, 'From SPV')), ...T.map(t => row(t, t.assignee === 'SPV' ? 'Review request' : 'Team task'))];
     B.innerHTML = all.length ? all.join('') : '<div class="empty" style="padding:18px">No tasks for this person.</div>'; }
   else B.innerHTML = N.length ? N.map(x => `<div class="nt ${x.to === 'SPV' ? 'tospv' : ''}"><div class="nh"><b>${esc(x.by ? nick(x.by) : '—')}</b>${x.to ? ` → <b>${esc(nick(x.to))}</b>` : ''} · ${fmtT(x.at)}</div><div class="tx">${rich(x.text)}</div>${x.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(x.spvReply)}</div>` : ''}</div>`).join('') : '<div class="empty" style="padding:18px">No notes yet.</div>';
@@ -1850,7 +1855,7 @@ function saveCache() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 
 loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]') && !document.querySelector('.md')) { load(); loadBoard(); loadDesk(); loadOther(); } }, 60000);
 </script>
 <script src="visit-report.js"></script>
-<script>window.RTE_SEL='textarea:not([data-f="title"]):not([data-f="text"]):not([data-plain])';</script><script src="rte.js"></script>
+<script>window.RTE_SEL='textarea:not([data-f="text"]):not([data-plain])';</script><script src="gx-repeat.js"></script><script src="rte.js"></script>
 <script src="rfo-report.js"></script><script>window.gxMe = () => ME;</script><script src="season.js"></script>
 </body>
 </html>

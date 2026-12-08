@@ -2,7 +2,6 @@
    parseDoc(html): Google Docs "mobilebasic" HTML of the multi-tab notulen → [{ id, date, title, blocks:[{t,x,l,c}] }]
      t = 'h' topic · 'p' paragraph · 'li' bullet (l = indent level) · 'tr' table row · c = comment texts on that line
    classify(block) → 'follow' | 'done' | 'info'  (auto-detected; the SPV can override every line)
-   parseTeamhub(raw): payload from the Teamhub board grabber → normalized tasks
    Pure string functions (no DOM) so they also run inside the Docs page during a sync. */
 (function (root) {
   const MONTHS = { januari: 1, january: 1, jan: 1, februari: 2, february: 2, feb: 2, maret: 3, march: 3, mar: 3, april: 4, apr: 4, mei: 5, may: 5, juni: 6, june: 6, jun: 6, juli: 7, july: 7, jul: 7, agustus: 8, august: 8, agu: 8, aug: 8, september: 9, sep: 9, sept: 9, oktober: 10, october: 10, okt: 10, oct: 10, november: 11, nov: 11, desember: 12, december: 12, des: 12, dec: 12 };
@@ -82,23 +81,5 @@
   /* stable key for a line (survives re-sync as long as the text does not change) */
   function keyOf(mid, x) { let h = 2166136261; const s = String(x).toLowerCase().replace(/\s+/g, ' ').trim(); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return mid + ':' + (h >>> 0).toString(36); }
 
-  /* ---- Teamhub ---- */
-  function htmlLines(h) { return dec(String(h || '').replace(/<\/(p|li|h\d)>|<br\s*\/?>/gi, '\n').replace(/<li[^>]*>/gi, '• ').replace(/<[^>]+>/g, '')).split('\n').map(s => s.replace(/[ \s]+/g, ' ').trim()).filter(Boolean).join('\n'); }
-  function parseTeamhub(raw) {
-    raw = raw || {}; const users = raw.users || {}, slots = {}; (raw.slots || []).forEach(s => { if (s && s.id) slots[s.id] = String(s.title || '').slice(0, 60); });
-    const nm = id => users[id] || '';
-    const tasks = (raw.tasks || []).filter(t => t && t.id && !t.archived && !t.deleted).slice(0, 400).map(t => ({
-      id: String(t.id).slice(0, 40), title: String(t.title || '').slice(0, 300), col: slots[t.slotId] || '', colId: String(t.slotId || '').slice(0, 40), sort: String(t.sort || '').slice(0, 40),
-      due: /^\d{4}-\d{2}-\d{2}/.test(t.dueDate || '') ? String(t.dueDate).slice(0, 10) : null, completed: !!t.completed,
-      created: String(t.createdAt || '').slice(0, 30), updated: String(t.updatedAt || '').slice(0, 30),
-      who: (t.assignees || []).map(nm).filter(Boolean).slice(0, 12), body: htmlLines(t.content).slice(0, 4000),
-      subs: (t.subtasks || []).slice(0, 60).map(s => ({ title: String(s.title || '').slice(0, 300), done: !!s.completed, due: /^\d{4}-\d{2}-\d{2}/.test(s.dueDate || '') ? String(s.dueDate).slice(0, 10) : null, who: (s.assignees || []).map(nm).filter(Boolean).slice(0, 6) })),
-      comments: (t.comments || []).slice(0, 80).map(c => ({ at: String(c.createdAt || '').slice(0, 30), by: nm(c.user || c.createdById), text: htmlLines(c.content).slice(0, 6000) })).filter(c => c.text),
-    }));
-    return { project: String(raw.project || '').slice(0, 60), name: String(raw.name || '').slice(0, 120), cols: (raw.slots || []).map(s => ({ id: String(s.id).slice(0, 40), title: String(s.title || '').slice(0, 60) })).slice(0, 12), tasks };
-  }
-  /* dated lines inside Teamhub comments ("- 18/11/2025 …") → meeting day */
-  function datedLines(text) { const out = []; String(text || '').split('\n').forEach(l => { const m = l.match(/^[\s•\-–*]*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b\s*[:\-–]?\s*(.*)$/); if (m) { const d = dateOf(m[1]); if (d) out.push({ date: d, x: (m[2] || '').trim() }); } }); return out; }
-
-  root.GXMOMP = { parseDoc, classify, keyOf, parseTeamhub, dateOf, datedLines };
+  root.GXMOMP = { parseDoc, classify, keyOf, dateOf };
 })(typeof window !== 'undefined' ? window : globalThis);

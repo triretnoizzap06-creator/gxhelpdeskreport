@@ -73,15 +73,17 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
     return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m, i + 1)).toISOString().slice(0, 10)); };
   const people = (team, D) => { const by = {}; D.forEach(d => { const m = S.months[d.slice(0, 7)]; ((m && m[team]) || []).forEach(p => { (by[p.name] = by[p.name] || { nick: p.nick, days: {} }).days[d] = (p.days || {})[d]; }); }); return Object.entries(by); };
   const pill = (c, used) => { if (!c) return '<span class="c none">—</span>'; used && used.add(c); const x = (S.codes || {})[c] || {};
-    return `<span class="c" style="background:${esc(x.bg || '#EEE')};color:${esc(x.fg || '#111')}" title="${esc((x.label || c) + (x.time && x.time !== '—' ? ' · ' + x.time : ''))}">${esc(c)}</span>`; };
+    return `<span class="c" style="background:${esc(x.bg || '#EEE')};color:${esc(x.fg || '#111')}" title="${esc(lab(c, x) + (x.time && x.time !== '—' ? ' · ' + x.time : ''))}">${esc(c)}</span>`; };
   const TEAMS = [['HD', 'Helpdesk'], ['AM', 'Account Manager']];
+  /* arti kode shift versi SPV; kode lain pakai label dari CSO Workspace */
+  const SHIFT_NAME = { '1': 'Shift Pagi', 'CS2': 'Shift Siang', '1/2': 'Half Day', 'CS1.5': 'Office Hour', '0': 'Day Off' }, lab = (c, x) => SHIFT_NAME[c] || (x && x.label) || c;
 
   function renderNow() { const t = today(); $('#todayL').textContent = fmt(t, { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
     if (!S || !S.months || !S.months[t.slice(0, 7)]) { $('#now').innerHTML = '<div class="empty">No schedule for this month yet.</div>'; return; }
     const C = S.codes || {}, isOff = c => { const x = C[c] || {}; return !c || /off|libur|cuti|leave/i.test((x.type || '') + ' ' + (x.label || '')) || /^(OFF|L|C|CT)$/i.test(c); };
     $('#now').innerHTML = TEAMS.map(([k, title]) => { const P = people(k, [t]);
       const on = P.filter(([, p]) => !isOff(p.days[t])).sort((a, b) => String(a[1].days[t]).localeCompare(String(b[1].days[t]))), out = P.filter(([, p]) => isOff(p.days[t]));
-      return `<div class="grp"><b class="t">${title}</b>${on.length ? on.map(([n, p]) => { const x = C[p.days[t]] || {}; return `<div class="row">${pill(p.days[t])}<span><b>${esc(p.nick || n.split(' ')[0])}</b> <small>${esc([x.label, x.time && x.time !== '—' ? x.time : ''].filter(Boolean).join(' · '))}</small></span></div>`; }).join('') : '<div class="empty" style="padding:4px 0">Nobody on shift.</div>'}
+      return `<div class="grp"><b class="t">${title}</b>${on.length ? on.map(([n, p]) => { const x = C[p.days[t]] || {}; return `<div class="row">${pill(p.days[t])}<span><b>${esc(p.nick || n.split(' ')[0])}</b> <small>${esc([lab(p.days[t], x), x.time && x.time !== '—' ? x.time : ''].filter(Boolean).join(' · '))}</small></span></div>`; }).join('') : '<div class="empty" style="padding:4px 0">Nobody on shift.</div>'}
         ${out.length ? `<div class="row" style="margin-top:8px"><small>Off / leave: ${out.map(([n, p]) => esc(p.nick || n.split(' ')[0]) + (p.days[t] ? ' (' + esc(p.days[t]) + ')' : '')).join(', ')}</small></div>` : ''}</div>`; }).join(''); }
 
   function render() {
@@ -96,7 +98,7 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
       if (!P.length) return `<h3>${title}</h3><div class="empty">No schedule for this ${view}.</div>`;
       return `<h3>${title}</h3><div class="wrap"><table class="${view === 'month' ? 'm' : ''}"><thead><tr><th class="who">Name</th>${D.map(d => { const wd = new Date(d + 'T00:00:00Z').getUTCDay(); return `<th class="${d === t0 ? 'today ' : ''}${wd === 0 || wd === 6 ? 'we' : ''}">${fmt(d, { weekday: view === 'week' ? 'short' : 'narrow' })}<br><span>${+d.slice(8)}</span></th>`; }).join('')}</tr></thead>
         <tbody>${P.map(([n, p]) => `<tr><td class="who" title="${esc(n)}">${esc(p.nick || n.split(' ')[0])}</td>${D.map(d => `<td class="${d === t0 ? 'today' : ''}">${pill(p.days[d], used)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }).join('');
-    $('#leg').innerHTML = [...used].sort().map(c => { const x = C[c] || {}; return `<i>${pill(c)}${esc(x.label || '')}${x.time && x.time !== '—' ? ' ' + esc(x.time) : ''}</i>`; }).join('');
+    $('#leg').innerHTML = [...used].sort().map(c => { const x = C[c] || {}; return `<i>${pill(c)}${esc(lab(c, x))}${x.time && x.time !== '—' ? ' ' + esc(x.time) : ''}</i>`; }).join('');
     $('#foot').textContent = S.updatedAt ? 'Last synced ' + new Date(S.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ }) + ' WITA · months: ' + Object.keys(S.months).sort().join(', ') : '';
   }
   async function load() { try { const r = await fetch('/api/todo?shift=1', { cache: 'no-store' }); if (r.ok) { S = (await r.json()).shift; try { localStorage.setItem('gx-shift-cache', JSON.stringify(S)); } catch (e) {} } } catch (e) {} render(); }

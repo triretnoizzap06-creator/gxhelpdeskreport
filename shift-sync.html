@@ -27,7 +27,16 @@ code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
 
   <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="last"></div><div id="res"></div></div>
 
-  <div class="card"><h2>One-time setup</h2>
+  <div class="card" style="border-color:#F5C518"><h2>⚡ GX Live Sync — break & PC realtime (recommended)</h2>
+    <p style="margin:0 0 8px;color:var(--muted);font-size:14px">Keeps the <b>Virtual Office</b> realtime: who is at their PC, who is on ☕ <b>break</b> (from PC Room Monitor), and the shift schedule (every 30 min). It runs while one CSO Workspace tab stays open.</p>
+    <ol>
+      <li>Drag this button to the bookmarks bar (once): <a class="bm" id="bmLive" href="#" title="Drag me to the bookmarks bar">GX Live Sync</a> <span id="liveKey" style="font-size:12px;color:var(--muted)"></span></li>
+      <li>Open <a class="btn" href="https://cso-workspace.dps.globalxtreme.net/?tab=pcroom" target="_blank" rel="noopener">CSO Workspace · PC Room ↗</a> and click <b>GX Live Sync</b>. A small 🟢 badge appears bottom-right — keep that tab open (it can stay in the background).</li>
+    </ol>
+    <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">The bookmark holds a sync key that can only update PC/break status & the shift schedule — no CSO password or token is stored. <a href="#" id="liveReset">Reset key</a> (old bookmarks stop working).</p>
+    <div id="liveLast" style="margin-top:8px;font-size:13px"></div></div>
+
+  <div class="card"><h2>One-time setup (schedule only)</h2>
     <ol>
       <li>Show your bookmarks bar (Ctrl/⌘ + Shift + B).</li>
       <li>Drag this button to the bookmarks bar: <a class="bm" id="bm" href="#" title="Drag me to the bookmarks bar">GX Shift Sync</a></li>
@@ -62,6 +71,35 @@ const w=window.open('${ME}/shift-sync','gxshift');const msg={type:'gx-shift',mon
 const iv=setInterval(()=>{try{w.postMessage(msg,'${ME}');}catch(e){}if(++n>60)clearInterval(iv);},500);
 addEventListener('message',e=>{if(e.origin==='${ME}'&&e.data==='gx-shift-ok')clearInterval(iv);});}catch(e){alert('GX Shift Sync: '+e.message);}})();`;
   document.getElementById('bm').href = 'javascript:' + encodeURIComponent(BM.replace(/\n/g, ''));
+  /* GX Live Sync: relay PC/break tiap 30 detik + jadwal shift tiap 30 menit dari tab CSO yang terbuka */
+  const LIVE = k => `(()=>{if(location.origin!=='${CSO}')return alert('Open CSO Workspace first, then click GX Live Sync.');if(window.__gxLive)return alert('GX Live Sync is already running in this tab.');
+const K='${k}',ME='${ME}';let H=null,AG=null,agAt=0,shAt=0;
+const hdr=async()=>{const tok=JSON.parse(localStorage.getItem('sb-cso-workspace-auth-token')||'null');if(!tok||!tok.access_token)throw new Error('please log in to CSO Workspace');let key=H&&H.apikey;if(!key){const src=[...document.scripts].map(s=>s.src).concat([...document.querySelectorAll('link[rel=modulepreload]')].map(l=>l.href)).filter(Boolean);for(const u of src){const t=await(await fetch(u)).text();const m=t.match(/["'\`](eyJ[\\w-]{10,}\\.[\\w-]{10,}\\.[\\w-]{10,})["'\`]/);if(m){key=m[1];break;}}}H={apikey:key,Authorization:'Bearer '+tok.access_token};return H;};
+const g=async q=>{const r=await fetch('/supabase/rest/v1/'+q,{headers:await hdr()});if(!r.ok)throw new Error('read failed ('+r.status+')');return r.json();};
+const post=(q,b)=>fetch(ME+'/api/todo?'+q,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({...b,key:K})}).then(r=>r.ok);
+const bd=document.createElement('div');bd.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;background:#111;color:#fff;font:600 12px system-ui,sans-serif;padding:8px 13px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)';bd.textContent='GX Live Sync…';document.body.appendChild(bd);
+async function shift(){const now=new Date(Date.now()+8*36e5),m=now.toISOString().slice(0,7),[y,mm]=m.split('-').map(Number),last=new Date(Date.UTC(y,mm,0)).getUTCDate();
+const sub=await g('submissions?select=agent_id,date,shift_code&sub_division=in.(helpdesk,account_manager)&date=gte.'+m+'-01&date=lte.'+m+'-'+last+'&limit=5000');if(!sub.length)return;
+const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg'),teams={HD:[],AM:[]};AG.forEach(a=>{const days={};sub.filter(s=>s.agent_id===a.id).forEach(s=>{days[s.date]=s.shift_code;});(a.sub_division==='helpdesk'?teams.HD:teams.AM).push({name:a.name,nick:a.nickname||'',days});});
+const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});await post('shift=1',{months:[{month:m,teams}],codes});}
+async function tick(){try{if(!AG||Date.now()-agAt>6e5){AG=await g('agents?select=id,name,nickname,sub_division&sub_division=in.(helpdesk,account_manager)&active=eq.true&order=name.asc');agAt=Date.now();}
+const ids=AG.map(a=>a.id).join(','),d0=new Date(Date.now()+8*36e5).toISOString().slice(0,10),from=new Date(Date.parse(d0+'T00:00:00Z')-8*36e5).toISOString();
+const [ci,log]=await Promise.all([g('pc_checkins?select=agent_id,pc_id,status,since&agent_id=in.('+ids+')'),g('pc_checkin_log?select=agent_id,action,created_at&agent_id=in.('+ids+')&created_at=gte.'+from+'&order=created_at.asc&limit=2000')]);
+const people=AG.map(a=>{const c=ci.find(x=>x.agent_id===a.id&&x.status!=='free'),L=log.filter(x=>x.agent_id===a.id),z=L[L.length-1];let s='none',since=null;if(c){s='pc';since=c.since;}else if(z&&z.action==='break_start'){s='break';since=z.created_at;}else if(z&&z.action==='check_out'){s='out';since=z.created_at;}return{name:a.name,nick:a.nickname||'',team:a.sub_division==='helpdesk'?'HD':'AM',s,since};});
+const ok=await post('pc=1',{people});if(Date.now()-shAt>18e5){shAt=Date.now();shift().catch(()=>{});}
+bd.textContent=(ok?'🟢':'🔴')+' GX Live Sync · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · ☕ '+people.filter(p=>p.s==='break').length+' on break'+(ok?'':' (key rejected — get a new bookmark)');}catch(e){bd.textContent='🔴 GX Live Sync: '+e.message;}}
+window.__gxLive=setInterval(tick,30000);tick();})();`;
+  const bmL = document.getElementById('bmLive');
+  bmL.onclick = e => { e.preventDefault(); st.innerHTML = 'Drag <b>GX Live Sync</b> to your bookmarks bar, then click it on the CSO Workspace page.'; };
+  const setLive = async reset => { try { const r = await fetch('/api/todo?pc=key' + (reset ? '&reset=1' : ''), { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json();
+      if (!r.ok) { document.getElementById('liveKey').innerHTML = '<span class="bad">Log in as SPV on this dashboard to get the bookmark.</span>'; bmL.style.opacity = .4; return; }
+      bmL.href = 'javascript:' + encodeURIComponent(LIVE(j.key).replace(/\n/g, '')); bmL.style.opacity = 1; document.getElementById('liveKey').textContent = reset ? '✓ New key — drag the button again' : ''; } catch (e) {} };
+  document.getElementById('liveReset').onclick = e => { e.preventDefault(); if (confirm('Reset the GX Live Sync key? Bookmarks made before stop working.')) setLive(true); };
+  setLive(false);
+  const liveLast = async () => { try { const j = await (await fetch('/api/todo?pc=1', { cache: 'no-store' })).json(); const p = j && j.pc; if (!p) { document.getElementById('liveLast').textContent = 'Live sync has not run yet.'; return; }
+      const age = (Date.now() - Date.parse(p.at)) / 6e4, br = Object.entries(p.people).filter(([, x]) => x.s === 'break').map(([n, x]) => x.nick || n.split(' ')[0]);
+      document.getElementById('liveLast').innerHTML = (age < 3 ? '<span class="ok">● Live</span>' : '<span class="bad">● Not running</span>') + ` — last update ${esc(new Date(p.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))}${br.length ? ' · ☕ on break: ' + br.map(esc).join(', ') : ''}`; } catch (e) {} };
+  liveLast(); setInterval(liveLast, 30000);
   document.getElementById('bm').onclick = e => { e.preventDefault(); st.innerHTML = 'Drag the button to your bookmarks bar, then click it on the CSO Workspace page.'; };
 
   const showLast = async () => { try { const j = await (await fetch('/api/todo?shift=1', { cache: 'no-store' })).json(); const s = j && j.shift;

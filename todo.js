@@ -292,12 +292,34 @@ export default async function handler(req, res) {
     /* ---------- Dashboard VIP: 4 sub-dashboard (Masterlist VIP, Masterlist Intracity, Billing Reminder 25, DIA Outstanding)
        — tim (GX_TEAM_PASSWORD) atau SPV. Data di gx_docs; sync = server mengambil .xlsx dari Google Sheets ("Anyone with the link"). ---------- */
     /* ---------- shift schedule (synced from CSO Workspace by the SPV, read by the team dashboards) ---------- */
+    /* ---------- GX Live Sync (relay dari tab CSO Workspace yang terbuka) ----------
+       Kunci relay hanya bisa menulis status PC/break & jadwal shift; dibuat/diganti oleh SPV. Password/token CSO tidak pernah disimpan. */
+    const CSO_ORIGIN = 'https://cso-workspace.dps.globalxtreme.net';
+    const relayOk = async k => { if (!k || String(k).length < 20) return false; const { d } = await docOf('relay-key'); return !!(d && d.key && d.key === String(k)); };
+    if ((q.get('pc') != null || q.get('shift') != null) && req.headers.origin === CSO_ORIGIN) { res.setHeader('access-control-allow-origin', CSO_ORIGIN); res.setHeader('vary', 'origin'); }
+    if (req.method === 'OPTIONS' && (q.get('pc') != null || q.get('shift') != null)) { res.setHeader('access-control-allow-methods', 'GET,POST'); res.setHeader('access-control-allow-headers', 'content-type'); res.statusCode = 204; return res.end(); }
+    if (q.get('pc') != null) {
+      const KEY = 'pcroom-live';
+      if (req.method === 'GET') {
+        if (q.get('pc') === 'key') { if (!authed(req)) return json(res, { error: 'spv-login-required' }, 401);
+          let { d } = await docOf('relay-key'); if (!d || !d.key || q.get('reset') === '1') { const key = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '').slice(0, 8); await saveDoc('relay-key', x => { x.key = key; x.at = new Date().toISOString(); }); d = { key }; }
+          return json(res, { key: d.key }); }
+        const { d } = await docOf(KEY); return json(res, { pc: d && d.people ? { people: d.people, at: d.at || null } : null });
+      }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req);
+      if (!authed(req) && !(await relayOk(b.key))) return json(res, { error: 'no-access', detail: 'Kunci GX Live Sync tidak valid — ambil bookmark baru di /shift-sync.' }, 401);
+      const people = {}; (Array.isArray(b.people) ? b.people : []).slice(0, 80).forEach(x => { const n = str(x && x.name, 80).trim(); if (!n || !['pc', 'break', 'out', 'none'].includes(x.s)) return;
+        people[n] = { s: x.s, nick: str(x.nick, 40), team: x.team === 'AM' ? 'AM' : 'HD', since: /^\d{4}-\d{2}-\d{2}T/.test(x.since || '') ? String(x.since).slice(0, 30) : null, pc: str(x.pc, 30) }; });
+      const now = new Date().toISOString(); await saveDoc(KEY, d => { d.people = people; d.at = now; });
+      return json(res, { ok: true, at: now, n: Object.keys(people).length });
+    }
     if (q.get('shift') != null) {
       const KEY = 'team-shift-schedule';
       if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null } : null }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
-      if (!authed(req)) return json(res, { error: 'spv-login-required', detail: 'Login sebagai SPV untuk sync jadwal.' }, 401);
       const b = await readJson(req), now = new Date().toISOString();
+      if (!authed(req) && !(await relayOk(b.key))) return json(res, { error: 'spv-login-required', detail: 'Login sebagai SPV untuk sync jadwal.' }, 401);
       const months = (Array.isArray(b.months) ? b.months : []).filter(m => m && /^\d{4}-\d{2}$/.test(m.month)).slice(0, 3);
       if (!months.length) return json(res, { error: 'no-data', detail: 'Tidak ada data jadwal.' }, 400);
       const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 80), nick: str(p && p.nick, 30), days }; };

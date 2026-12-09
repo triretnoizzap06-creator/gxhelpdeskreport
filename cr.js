@@ -1,6 +1,6 @@
 /* Improvement boards (GX Connect Improvement · TMRW Labs Improvement) — tickets for the software team.
    GXCR.mount(el, { spv: true, board: 'gx'|'tmrw' })   → Helpdesk Management: add / edit / status / priority / images / comments
-   GXCR.mount(el, { key: '…', board })                 → /tickets viewer: read + comment only
+   GXCR.mount(el, { key: '…', board })                 → /tickets viewer: join with a name, then read + comment (with images) + edit/delete own comments
    Data: /api/todo?cr=<board> (GET board, POST ops), images: /api/todo?cr=<board>&img=<id>. */
 (function () {
   const ST = [['PROGRESS', 'In Progress', '#B45309', '#FEF3C7'], ['NOT_STARTED', 'Not Started', '#B91C1C', '#FEE2E2'], ['HOLD', 'Hold', '#4B5563', '#E5E7EB'], ['DONE', 'Done', '#15803D', '#DCFCE7']];
@@ -39,6 +39,13 @@
 .cr-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#E0E7FF;color:#3730A3}.cr-av.me{background:#FEF3C7;color:#92400E}
 .cr-cm b{font-size:13.5px}.cr-cm time{color:#8E8E93;font-size:12px;margin-left:6px}.cr-cm .t{white-space:pre-wrap;font-size:14px;margin-top:2px;line-height:1.45}.cr-cm .src{font-size:11px;color:#8E8E93;margin-left:6px}
 .cr-cbox{display:grid;gap:8px;margin-top:8px}.cr-cbox textarea{min-height:70px}
+.cr-cimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cr-cimgs .cr-ci{position:relative;width:84px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--c-line);background:#F4F4F5;cursor:zoom-in}.cr-cimgs img{width:100%;height:100%;object-fit:cover}
+.cr-cimgs .cr-ci button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;line-height:1}
+.cr-att{display:inline-flex;align-items:center;gap:6px;border:1px dashed #C7C7CC;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--c-mut);cursor:pointer}.cr-att:hover{border-color:var(--c-ink);color:var(--c-ink)}
+.cr-cm .ed{font-size:11px;color:#8E8E93;margin-left:6px}.cr-cm .ca{margin-left:6px;border:0;background:none;color:#6E6E73;font-size:12px;font-weight:600;cursor:pointer;padding:1px 4px;border-radius:6px}.cr-cm .ca:hover{background:#F4F4F5;color:var(--c-ink)}
+.cr-join{max-width:420px;margin:40px auto;background:#fff;border:1px solid var(--c-line);border-radius:18px;padding:26px}.cr-join h2{margin:0 0 6px;font-size:20px}.cr-join p{margin:0 0 16px;color:var(--c-mut);font-size:14px;line-height:1.5}.cr-join form{display:grid;gap:10px}
+.cr-who{font-size:12.5px;color:var(--c-mut)}.cr-who button{border:0;background:none;color:#2563EB;font-weight:600;cursor:pointer;font-size:12.5px;padding:0}
+.cr-vw{font-size:12px;color:var(--c-mut);margin:-6px 0 12px}
 .cr-row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cr-zoom{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:20px;cursor:zoom-out}.cr-zoom img{max-width:100%;max-height:100%;border-radius:8px}
 .cr-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1D1D1F;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:95}
@@ -58,11 +65,16 @@
 
   function mount(root, opt) {
     if (!document.getElementById('cr-css')) { const st = document.createElement('style'); st.id = 'cr-css'; st.textContent = css; document.head.appendChild(st); }
-    const SPV = !!opt.spv, KEY = opt.key || '', BID = opt.board === 'tmrw' ? 'tmrw' : 'gx', Q = (KEY ? '&k=' + encodeURIComponent(KEY) : ''), CRQ = '/api/todo?cr=' + BID;
-    const S = { board: null, f: 'ALL', q: '', open: null, imgs: {} };
+    const SPV = !!opt.spv, KEY = opt.key || '', BID = opt.board === 'tmrw' ? 'tmrw' : 'gx', CRQ = '/api/todo?cr=' + BID;
+    /* viewer identity: name + random browser id (lets them edit / delete their own comments) */
+    const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
+    let ME = SPV ? 'Putri Izza' : ls('gx-cr-name'), VID = SPV ? '' : ls('gx-cr-vid');
+    if (!SPV && !/^[a-z0-9]{16,40}$/.test(VID)) { VID = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(36).padStart(2, '0')).join('').replace(/[^a-z0-9]/g, '').padEnd(20, '0').slice(0, 24); ls('gx-cr-vid', VID); }
+    const Q = (KEY ? '&k=' + encodeURIComponent(KEY) : '') + (VID ? '&v=' + VID : '');
+    const S = { board: null, f: 'ALL', q: '', open: null, imgs: {}, pend: [], edit: null, editImgs: [] };
     let seenAt = ''; try { seenAt = localStorage.getItem('gx-cr-seen-' + BID + (SPV ? '-spv' : '-v')) || ''; } catch (e) {}
     root.classList.add('cr'); root.innerHTML = '<div class="cr-empty">Loading tickets…</div>';
-    const api = async (body) => { const r = await fetch(CRQ + Q, body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ('Error ' + r.status)); return j; };
+    const api = async (body) => { const r = await fetch(CRQ + Q, body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(VID ? { ...body, vid: VID } : body) } : { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ('Error ' + r.status)); return j; };
     const img = async id => { if (S.imgs[id]) return S.imgs[id]; const r = await fetch(CRQ + '&img=' + encodeURIComponent(id) + Q, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); return (S.imgs[id] = j.data || ''); };
     const lastAct = t => (t.comments || []).reduce((a, c) => c.at > a ? c.at : a, t.updated_at || t.at || '');
     const isNew = t => (t.comments || []).some(c => c.src !== 'gdoc' && c.at > seenAt && (SPV ? !c.spv : c.spv));
@@ -74,20 +86,27 @@
         return `<section class="cr-grp"><div class="cr-gh"><span style="width:9px;height:9px;border-radius:50%;background:${fg}"></span>${lab} · ${L.length}</div><div class="cr-list">${L.map((t, ix) => { const c = (t.comments || []), lc = c[c.length - 1];
           return `<button class="cr-row" type="button" data-t="${esc(t.id)}"><span class="cr-no">${ix + 1}</span><span><div class="cr-tt">${esc(t.title)}${isNew(t) ? '<span class="cr-new">NEW</span>' : ''}</div><div class="cr-pv">${esc(plainTx(lc ? lc.by + ': ' + lc.text : String(t.body || '').split('\n').find(Boolean) || ''))}</div></span>
             <span class="cr-meta">${(t.imgs || []).length ? '🖼 ' + t.imgs.length : ''}${c.length ? '<span>💬 ' + c.length + '</span>' : ''}<span>${fmtS(lastAct(t))}</span>${t.priority === 'HIGH' ? ppill('HIGH') : ''}${pill(t.status)}</span></button>`; }).join('')}</div></section>`; }).join('');
-      root.innerHTML = `<div class="cr-hd"><div><h2>${esc(B.title || 'Improvement')}</h2><p>${esc(B.to ? 'To: ' + B.to : '')}${B.to ? ' · ' : ''}${T.length} tickets${SPV ? '' : ' · you can read and comment'}</p></div><span class="cr-sp"></span>
+      root.innerHTML = `<div class="cr-hd"><div><h2>${esc(B.title || 'Improvement')}</h2><p>${esc(B.to ? 'To: ' + B.to : '')}${B.to ? ' · ' : ''}${T.length} tickets${SPV ? '' : ' · you can read and comment'}</p>${SPV ? '' : `<div class="cr-who">Joined as <b>${esc(ME)}</b> · <button type="button" data-cr-rename>Change name</button></div>`}</div><span class="cr-sp"></span>
         ${SPV ? `<button class="cr-b" type="button" data-cr-link>🔗 Copy Viewer Link</button><a class="cr-b" data-cr-open target="_blank" rel="noopener" href="/tickets?b=${BID}&k=${esc(B.key || '')}">Open Viewer ↗</a><button class="cr-b pri" type="button" data-cr-add>+ New Request</button>` : ''}</div>
+        ${SPV && (B.viewers || []).length ? `<div class="cr-vw">👥 Joined via link: ${B.viewers.slice().sort((a, b) => String(b.last || b.at).localeCompare(String(a.last || a.at))).map(v => `<b title="Last active ${esc(fmt(v.last || v.at))}">${esc(v.name)}</b>`).join(', ')}</div>` : ''}
         <div class="cr-bar">${[['ALL', 'All', T.length], ...ST.map(s => [s[0], s[1], cnt(s[0])])].map(([k, l, n]) => `<button class="cr-chip" type="button" data-f="${k}" aria-pressed="${S.f === k}">${l}<b>${n}</b></button>`).join('')}<span class="cr-sp"></span><input class="cr-q" type="search" placeholder="Search tickets…" value="${esc(S.q)}" aria-label="Search tickets"></div>
         ${groups || '<div class="cr-list"><div class="cr-empty">No tickets match.</div></div>'}`;
     }
-    async function load() { try { const j = await api(); S.board = j.board; list(); if (S.open) detail(S.open, true); } catch (e) { root.innerHTML = `<div class="cr-empty">${esc(e.message)}</div>`; } }
+    async function load() { if (!SPV && !ME) return gate(); try { const j = await api(); S.board = j.board; list(); if (S.open) detail(S.open, true); } catch (e) { root.innerHTML = `<div class="cr-empty">${esc(e.message)}</div>`; } }
+    function gate(prev) {
+      root.innerHTML = `<div class="cr-join"><h2>👋 Join the ${BID === 'tmrw' ? 'TMRW Labs' : 'GX Connect'} Improvement board</h2><p>Enter your name to view the tickets. Your name is shown on every comment you write, and you can edit or delete your own comments later.</p>
+        <form data-join><input class="cr-in" data-jn placeholder="Your full name (e.g. Wawan Rahmawan)" maxlength="60" required value="${esc(prev || '')}" aria-label="Your name"><button class="cr-b pri" type="submit">Join →</button></form></div>`;
+      const f = root.querySelector('[data-join]'), i = f.querySelector('[data-jn]'); i.focus();
+      f.onsubmit = async e => { e.preventDefault(); const nm = i.value.trim().replace(/\s+/g, ' '); if (nm.length < 2) { toast('Please write your name'); return; }
+        try { await api({ op: 'join', by: nm }); ME = nm; ls('gx-cr-name', nm); load(); } catch (er) { toast(er.message); } };
+    }
     function markSeen() { try { const t = new Date().toISOString(); localStorage.setItem('gx-cr-seen-' + BID + (SPV ? '-spv' : '-v'), t); } catch (e) {} }
 
     let MD = null;
     function detail(id, keep) {
       const t = (S.board.tickets || []).find(x => x.id === id); if (!t) { if (MD) MD.remove(); MD = null; S.open = null; return; }
-      S.open = id; const draft = keep && MD ? (MD.querySelector('[data-cbox]') || {}).value : '';
+      S.open = id; const draft = keep && MD ? (MD.querySelector('[data-cbox]') || {}).value : '', edDraft = keep && MD ? (MD.querySelector('[data-edt]') || {}).value : undefined;
       if (!MD) { MD = document.createElement('div'); MD.className = 'cr-md'; document.body.appendChild(MD); MD.addEventListener('click', onMd); MD.addEventListener('paste', onPaste); }
-      let name = ''; try { name = localStorage.getItem('gx-cr-name') || ''; } catch (e) {}
       MD.innerHTML = `<div class="cr-mb" role="dialog" aria-modal="true" aria-label="${esc(t.title)}"><div class="cr-mh"><h3>${esc(t.title)}</h3>${ppill(t.priority)}${pill(t.status)}<button class="cr-x" type="button" data-close aria-label="Close">✕</button></div>
         <div style="font-size:12px;color:#8E8E93">Created ${fmt(t.at)}${t.solvedAt ? ' · solved ' + fmt(t.solvedAt) : ''}</div>
         ${SPV ? `<div class="cr-row2" style="gap:18px;align-items:flex-end"><div><div class="cr-lab">Status</div><div class="cr-seg">${['NOT_STARTED', 'HOLD', 'PROGRESS', 'DONE'].map(x => STL[x]).map(([k, l, fg, bg]) => `<button type="button" data-st="${k}" style="${normS(t.status) === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div></div>
@@ -100,16 +119,28 @@
         <div class="cr-imgs">${(t.imgs || []).map(i => `<div class="cr-im" data-im="${esc(i)}"><img alt="Screenshot" data-src="${esc(i)}">${SPV ? `<button type="button" data-rmimg="${esc(i)}" aria-label="Remove image">✕</button>` : ''}</div>`).join('')}
           ${SPV ? '<label class="cr-add">＋ Add Screenshot<br><small>or paste (Ctrl/⌘+V)</small><input type="file" accept="image/*" multiple hidden data-file></label>' : (t.imgs || []).length ? '' : '<div style="color:#8E8E93;font-size:13px">No screenshots.</div>'}</div>
         <div class="cr-lab">Comments · ${(t.comments || []).length}</div>
-        <div>${(t.comments || []).map(c => `<div class="cr-cm"><span class="cr-av ${c.spv || c.by === 'Putri Izza' ? 'me' : ''}">${esc(ini(c.by))}</span><div style="flex:1"><b>${esc(c.by)}</b><time>${fmt(c.at)}</time>${c.src === 'gdoc' ? '<span class="src">· from Google Doc</span>' : ''}${SPV ? ` <button class="cr-b sm" style="padding:1px 7px;margin-left:6px" type="button" data-rmc="${esc(c.id)}" aria-label="Delete comment">✕</button>` : ''}<div class="t">${rich(c.text)}</div></div></div>`).join('') || '<div style="color:#8E8E93;font-size:13px">No comments yet.</div>'}</div>
-        <div class="cr-cbox">${SPV ? '' : `<input class="cr-in" data-nm placeholder="Your name (e.g. Wawan Rahmawan)" value="${esc(name)}" maxlength="60">`}<textarea class="cr-ta" data-cbox placeholder="Write a comment / progress update…" maxlength="3000">${esc(draft || '')}</textarea><div class="cr-row2"><span class="cr-sp"></span><button class="cr-b pri" type="button" data-send>Send Comment</button></div></div></div>`;
+        <div>${(t.comments || []).map(c => { const ed = S.edit === c.id, can = SPV || c.mine;
+          return `<div class="cr-cm" data-cid="${esc(c.id)}"><span class="cr-av ${c.spv || c.by === 'Putri Izza' ? 'me' : ''}">${esc(ini(c.by))}</span><div style="flex:1;min-width:0"><b>${esc(c.by)}</b><time>${fmt(c.at)}</time>${c.editedAt ? '<span class="ed">· edited</span>' : ''}${c.src === 'gdoc' ? '<span class="src">· from Google Doc</span>' : ''}${can && !ed ? `<button class="ca" type="button" data-edc="${esc(c.id)}">✎ Edit</button><button class="ca" type="button" data-rmc="${esc(c.id)}" aria-label="Delete comment">✕ Delete</button>` : ''}
+            ${ed ? `<textarea class="cr-ta" data-edt maxlength="3000" style="margin-top:6px">${esc(edDraft != null ? edDraft : (c.text || ''))}</textarea><div class="cr-cimgs">${S.editImgs.map(i => `<div class="cr-ci"><img alt="Attachment" data-src="${esc(i)}"><button type="button" data-rmei="${esc(i)}" aria-label="Remove image">✕</button></div>`).join('')}</div>
+              <div class="cr-row2" style="margin-top:6px"><label class="cr-att">📎 Attach Image<input type="file" accept="image/*" multiple hidden data-efile></label><span class="cr-sp"></span><button class="cr-b sm" type="button" data-edcancel>Cancel</button><button class="cr-b dk sm" type="button" data-edsave>Save</button></div>`
+            : `${c.text ? `<div class="t">${rich(c.text)}</div>` : ''}${(c.imgs || []).length ? `<div class="cr-cimgs">${c.imgs.map(i => `<div class="cr-ci cr-im"><img alt="Attachment" data-src="${esc(i)}"></div>`).join('')}</div>` : ''}`}</div></div>`; }).join('') || '<div style="color:#8E8E93;font-size:13px">No comments yet.</div>'}</div>
+        <div class="cr-cbox"><textarea class="cr-ta" data-cbox placeholder="${SPV ? 'Write a comment / progress update…' : 'Write a comment as ' + esc(ME) + '… (you can paste images)'}" maxlength="3000">${esc(draft || '')}</textarea>
+          ${S.pend.length ? `<div class="cr-cimgs">${S.pend.map(i => `<div class="cr-ci"><img alt="Attachment" data-src="${esc(i)}"><button type="button" data-rmpi="${esc(i)}" aria-label="Remove image">✕</button></div>`).join('')}</div>` : ''}
+          <div class="cr-row2"><label class="cr-att">📎 Attach Image<input type="file" accept="image/*" multiple hidden data-cfile></label><span class="cr-sp"></span><button class="cr-b pri" type="button" data-send>Send Comment</button></div></div></div>`;
       MD.querySelectorAll('img[data-src]').forEach(async im => { im.src = await img(im.dataset.src); });
     }
     async function upload(files) { const t = (S.board.tickets || []).find(x => x.id === S.open); if (!t) return; const ids = [...(t.imgs || [])];
       for (const f of files) { try { const j0 = await shrink(f); const j = await api({ op: 'img.add', ...j0 }); S.imgs[j.id] = j0.data; ids.push(j.id); } catch (e) { toast(e.message); } }
       try { const j = await api({ op: 'ticket.upd', id: t.id, imgs: ids }); S.board = j.board; detail(t.id, true); list(); toast('Screenshot added ✓'); } catch (e) { toast(e.message); } }
-    function onPaste(e) { if (!SPV) return; const f = [...(e.clipboardData || {}).items || []].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()); if (f.length) { e.preventDefault(); upload(f); } }
+    /* images attached to a comment (new comment or the one being edited) */
+    async function attach(files, toEdit) { for (const f of files) { try { const j0 = await shrink(f); const j = await api({ op: 'img.add', ...j0 }); S.imgs[j.id] = j0.data; (toEdit ? S.editImgs : S.pend).push(j.id); } catch (e) { toast(e.message); } }
+      if (S.open) detail(S.open, true); }
+    function onPaste(e) { const f = [...(e.clipboardData || {}).items || []].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()); if (!f.length) return;
+      const rt = e.target.closest && e.target.closest('.rte'), box = rt ? rt.previousElementSibling : e.target;
+      if (box && box.matches && box.matches('[data-cbox]')) { e.preventDefault(); return attach(f, false); } if (box && box.matches && box.matches('[data-edt]')) { e.preventDefault(); return attach(f, true); }
+      if (SPV) { e.preventDefault(); upload(f); } }
     async function onMd(e) {
-      if (e.target === MD || e.target.closest('[data-close]')) { MD.remove(); MD = null; S.open = null; return; }
+      if (e.target === MD || e.target.closest('[data-close]')) { MD.remove(); MD = null; S.open = null; S.pend = []; S.edit = null; return; }
       const zi = e.target.closest('.cr-im img'); if (zi && !e.target.closest('[data-rmimg]')) { const z = document.createElement('div'); z.className = 'cr-zoom'; z.innerHTML = `<img alt="Screenshot" src="${zi.src}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
       const t = (S.board.tickets || []).find(x => x.id === S.open); if (!t) return;
       /* optimistic: tampilan langsung berubah, simpan di belakang; kalau gagal dikembalikan */
@@ -122,24 +153,31 @@
       if (e.target.closest('[data-save]')) { const ti = MD.querySelector('[data-ti]').value, bo = MD.querySelector('[data-bo]').value; return go({ op: 'ticket.upd', id: t.id, title: ti, body: bo }, 'Saved ✓', x => { if (ti.trim()) x.title = ti.trim(); x.body = bo; }); }
       if (e.target.closest('[data-del]')) { if (confirm('Delete ticket "' + t.title + '"? This cannot be undone.')) { await go({ op: 'ticket.del', id: t.id }, 'Ticket deleted'); MD && MD.remove(); MD = null; S.open = null; } return; }
       const ri = e.target.closest('[data-rmimg]'); if (ri) { e.stopPropagation(); const L2 = (t.imgs || []).filter(x => x !== ri.dataset.rmimg); return go({ op: 'ticket.upd', id: t.id, imgs: L2 }, 'Screenshot removed', x => { x.imgs = L2; }); }
+      const rp = e.target.closest('[data-rmpi]'); if (rp) { e.stopPropagation(); S.pend = S.pend.filter(x => x !== rp.dataset.rmpi); detail(t.id, true); return; }
+      const re = e.target.closest('[data-rmei]'); if (re) { e.stopPropagation(); S.editImgs = S.editImgs.filter(x => x !== re.dataset.rmei); detail(t.id, true); return; }
+      const ec = e.target.closest('[data-edc]'); if (ec) { const c = (t.comments || []).find(x => x.id === ec.dataset.edc); S.edit = c.id; S.editImgs = [...(c.imgs || [])]; detail(t.id, true); const ta = MD.querySelector('[data-edt] + .rte') || MD.querySelector('[data-edt]'); if (ta) ta.focus(); return; }
+      if (e.target.closest('[data-edcancel]')) { S.edit = null; S.editImgs = []; detail(t.id, true); return; }
+      if (e.target.closest('[data-edsave]')) { const cid = S.edit, tx = MD.querySelector('[data-edt]').value.trim(), im = [...S.editImgs]; if (!tx && !im.length) { toast('A comment cannot be empty'); return; }
+        S.edit = null; S.editImgs = []; return go({ op: 'cmt.upd', id: t.id, cid, text: tx, imgs: im }, 'Comment updated ✓', x => { const c = (x.comments || []).find(y => y.id === cid); if (c) { c.text = tx; c.imgs = im; c.editedAt = new Date().toISOString(); } }); }
       const rc = e.target.closest('[data-rmc]'); if (rc) { if (confirm('Delete this comment?')) go({ op: 'cmt.del', id: t.id, cid: rc.dataset.rmc }, '', x => { x.comments = (x.comments || []).filter(c => c.id !== rc.dataset.rmc); }); return; }
-      if (e.target.closest('[data-send]')) { const tx = MD.querySelector('[data-cbox]').value.trim(), nm = SPV ? 'Putri Izza' : (MD.querySelector('[data-nm]').value || '').trim();
-        if (!nm) { toast('Please write your name first'); MD.querySelector('[data-nm]').focus(); return; } if (!tx) return;
-        if (!SPV) try { localStorage.setItem('gx-cr-name', nm); } catch (er) {}
-        MD.querySelector('[data-cbox]').value = ''; if (!(await go({ op: 'comment', id: t.id, by: nm, text: tx }, 'Comment sent ✓', x => { (x.comments = x.comments || []).push({ id: 'tmp' + Date.now(), by: nm, text: tx, at: new Date().toISOString(), spv: SPV }); }))) { const cb = MD && MD.querySelector('[data-cbox]'); if (cb) cb.value = tx; } }
+      if (e.target.closest('[data-send]')) { const tx = MD.querySelector('[data-cbox]').value.trim(), nm = ME, im = [...S.pend];
+        if (!nm) return gate(); if (!tx && !im.length) return;
+        MD.querySelector('[data-cbox]').value = ''; S.pend = [];
+        if (!(await go({ op: 'comment', id: t.id, by: nm, text: tx, imgs: im }, 'Comment sent ✓', x => { (x.comments = x.comments || []).push({ id: 'tmp' + Date.now(), by: nm, text: tx, imgs: im, at: new Date().toISOString(), spv: SPV, mine: true }); }))) { S.pend = im; detail(t.id, true); const cb = MD && MD.querySelector('[data-cbox]'); if (cb) cb.value = tx; } }
     }
     root.addEventListener('change', e => { if (e.target.matches('[data-file]')) upload([...e.target.files]); });
-    document.addEventListener('change', e => { if (MD && MD.contains(e.target) && e.target.matches('[data-file]')) upload([...e.target.files]); });
+    document.addEventListener('change', e => { if (!MD || !MD.contains(e.target)) return; if (e.target.matches('[data-file]')) upload([...e.target.files]); if (e.target.matches('[data-cfile]')) attach([...e.target.files], false); if (e.target.matches('[data-efile]')) attach([...e.target.files], true); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && MD && !document.querySelector('.cr-zoom')) { MD.remove(); MD = null; S.open = null; } });
     root.addEventListener('input', e => { if (e.target.matches('.cr-q')) { S.q = e.target.value; const pos = e.target.selectionStart; list(); const q = root.querySelector('.cr-q'); q.focus(); q.setSelectionRange(pos, pos); } });
     root.addEventListener('click', async e => {
+      if (e.target.closest('[data-cr-rename]')) { const old = ME; ME = ''; ls('gx-cr-name', null); gate(old); return; }
       const f = e.target.closest('[data-f]'); if (f) { S.f = f.dataset.f; list(); return; }
       const r = e.target.closest('[data-t]'); if (r) { detail(r.dataset.t); return; }
       if (e.target.closest('[data-cr-link]')) { const u = new URL('/tickets?b=' + BID + '&k=' + (S.board.key || ''), location.href).href; try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓ — send it to the software team'); } catch (er) { prompt('Viewer link:', u); } return; }
       if (e.target.closest('[data-cr-add]')) { const title = prompt('New request — short title (e.g. "Export Excel - add CID column"):'); if (!title || !title.trim()) return;
         try { const j = await api({ op: 'ticket.add', title: title.trim(), status: 'NOT_STARTED', priority: 'NORMAL', body: 'Current:\n\nRequest:\n\nPurpose:' }); S.board = j.board; list(); detail(j.item.id); toast('Request created — add details & screenshots'); } catch (er) { toast(er.message); } }
     });
-    load(); setInterval(() => { if (!document.hidden && !MD) load(); }, 60000); setTimeout(markSeen, 4000);
+    load(); setInterval(() => { if (!document.hidden && !MD && (SPV || ME)) load(); }, 60000); setTimeout(markSeen, 4000);
     return { reload: load };
   }
   window.GXCR = { mount };

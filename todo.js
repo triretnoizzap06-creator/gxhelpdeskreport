@@ -410,25 +410,28 @@ export default async function handler(req, res) {
     }
     /* ---------- Change Requests (GX Connect tickets for the software team) ----------
        doc cr-board { key, title, to, tickets:[{id,no,status,title,body,imgs[],comments[]}] }, images in cr-img-<id>.
-       SPV edits everything; whoever holds the viewer key (?k=) can read and comment only. */
+       SPV edits everything; whoever holds the viewer key (?k=) must join with a name, then can read, comment (with images) and edit/delete their own comments.
+       Viewer identity = random browser id (vid) — never returned to others; comments carry mine:true for their author. */
     if (q.get('cr') != null) {
-      const BID = q.get('cr') === 'tmrw' ? 'tmrw' : 'gx', CRK = BID === 'tmrw' ? 'cr-board-tmrw' : 'cr-board', spv = authed(req), k = String(q.get('k') || '');
+      const BID = q.get('cr') === 'tmrw' ? 'tmrw' : 'gx', CRK = BID === 'tmrw' ? 'cr-board-tmrw' : 'cr-board', spv = authed(req), k = String(q.get('k') || ''), okVid = v => /^[a-z0-9]{16,40}$/.test(String(v || ''));
       const DEF_T = { gx: 'GX Connect Improvement', tmrw: 'TMRW Labs Improvement' }[BID];
       /* statuses follow the to-do list: Not Started / In Progress / Hold / Done (old SOLVED → DONE, PLAN → NOT_STARTED) */
       const ST4 = ['NOT_STARTED', 'PROGRESS', 'HOLD', 'DONE'], PRI = ['HIGH', 'NORMAL', 'LOW'];
       const normT = t => { if (t.status === 'SOLVED') t.status = 'DONE'; if (t.status === 'PLAN') t.status = 'NOT_STARTED'; if (!ST4.includes(t.status)) t.status = 'NOT_STARTED'; if (!PRI.includes(t.priority)) t.priority = 'NORMAL'; return t; };
       const { d: CB } = await docOf(CRK); const hasKey = !!(CB && CB.key && k && k.length >= 16 && k === CB.key);
       if (!spv && !hasKey) return json(res, { error: 'no-access', detail: 'Link viewer tidak valid.' }, 403);
-      const pub = D => { const o = { ...D, board: BID, title: (D && D.title) || DEF_T, tickets: ((D && D.tickets) || []).map(normT) }; if (!spv) delete o.key; return o; };
+      const pub = (D, vid) => { const o = { ...D, board: BID, title: (D && D.title) || DEF_T, tickets: ((D && D.tickets) || []).map(normT).map(t => ({ ...t, comments: (t.comments || []).map(c => { const { vid: cv, ...r } = c; r.mine = spv ? !!c.spv : !!(vid && cv && cv === vid); return r; }) })),
+        viewers: ((D && D.viewers) || []).map(x => ({ name: x.name, at: x.at, last: x.last })) }; if (!spv) delete o.key; return o; };
       if (req.method === 'GET') {
         const img = q.get('img');
-        if (img) { if (!/^i[a-z0-9]{1,20}$/.test(img) || (!spv && !(CB.tickets || []).some(t => (t.imgs || []).includes(img)))) return json(res, { error: 'not-found' }, 404);
+        if (img) { if (!/^i[a-z0-9]{1,20}$/.test(img) || (!spv && !(CB.tickets || []).some(t => (t.imgs || []).includes(img) || (t.comments || []).some(c => (c.imgs || []).includes(img))))) return json(res, { error: 'not-found' }, 404);
           const { d } = await docOf('cr-img-' + img); if (!d || !d.data) return json(res, { error: 'not-found' }, 404); res.setHeader('cache-control', 'private, max-age=86400'); return json(res, { data: d.data, w: d.w, h: d.h }); }
-        return json(res, { board: pub(CB || {}), spv });
+        return json(res, { board: pub(CB || {}, okVid(q.get('v')) ? q.get('v') : ''), spv });
       }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
-      const b = await readJson(req), op = b.op, now = new Date().toISOString();
-      if (op !== 'comment' && !spv) return json(res, { error: 'spv-login-required', detail: 'Viewer hanya bisa menambah komentar.' }, 401);
+      const b = await readJson(req), op = b.op, now = new Date().toISOString(), vid = okVid(b.vid) ? b.vid : '';
+      if (!spv && !['join', 'comment', 'cmt.upd', 'cmt.del', 'img.add'].includes(op)) return json(res, { error: 'spv-login-required', detail: 'Viewers can only comment.' }, 401);
+      if (!spv && !vid) return json(res, { error: 'join-required', detail: 'Please join with your name first.' }, 401);
       if (op === 'img.add') {   // SPV uploads a screenshot (already resized in the browser)
         const data = String(b.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 1600000) return json(res, { error: 'bad-image', detail: 'Gambar tidak valid / terlalu besar.' }, 400);
         const id = 'i' + randomUUID().replace(/-/g, '').slice(0, 12);
@@ -439,9 +442,16 @@ export default async function handler(req, res) {
         D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = DEF_T; D.tickets.forEach(normT);
         const T = D.tickets.find(t => t.id === b.id);
         const imgs = a => (Array.isArray(a) ? a : []).filter(x => /^i[a-z0-9]{1,20}$/.test(x)).slice(0, 20);
-        if (op === 'comment') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; } const text = str(b.text, 3000).trim(), by = spv ? 'Putri Izza' : str(b.by, 60).trim();
-          if (!text || !by) { err = 'Nama dan komentar wajib diisi.'; return false; }
-          (T.comments = T.comments || []).push(out = { id: 'm' + randomUUID().replace(/-/g, '').slice(0, 10), by, text, at: now, spv: !!spv }); T.comments = T.comments.slice(-200); T.updated_at = now; }
+        const join = nm => { D.viewers = Array.isArray(D.viewers) ? D.viewers : []; let x = D.viewers.find(y => y.vid === vid); if (!x) { x = { vid, name: nm, at: now }; D.viewers.push(x); D.viewers = D.viewers.slice(-100); } x.name = nm; x.last = now; };
+        const cmt = () => T && (T.comments || []).find(c => c.id === b.cid), own = c => spv || (c && c.vid && c.vid === vid);
+        if (op === 'join') { const nm = str(b.by, 60).trim(); if (!nm || spv) { err = 'Name is required.'; return false; } join(nm); out = { name: nm }; }
+        else if (op === 'comment') { if (!T) { err = 'Tiket tidak ditemukan.'; return false; } const text = str(b.text, 3000).trim(), by = spv ? 'Putri Izza' : str(b.by, 60).trim(), im = imgs(b.imgs).slice(0, 8);
+          if ((!text && !im.length) || !by) { err = 'Name and a comment (or image) are required.'; return false; }
+          if (!spv) join(by);
+          (T.comments = T.comments || []).push(out = { id: 'm' + randomUUID().replace(/-/g, '').slice(0, 10), by, text, at: now, spv: !!spv, ...(im.length ? { imgs: im } : {}), ...(spv ? {} : { vid }) }); T.comments = T.comments.slice(-200); T.updated_at = now; }
+        else if (op === 'cmt.upd') { const c = cmt(); if (!c) { err = 'Comment not found.'; return false; } if (!own(c)) { err = 'You can only edit your own comments.'; return false; }
+          const text = b.text != null ? str(b.text, 3000).trim() : c.text, im = b.imgs != null ? imgs(b.imgs).slice(0, 8) : (c.imgs || []);
+          if (!text && !im.length) { err = 'A comment cannot be empty.'; return false; } c.text = text; if (im.length) c.imgs = im; else delete c.imgs; c.editedAt = now; T.updated_at = now; out = c; }
         else if (op === 'ticket.add') { const title = str(b.title, 200).trim(); if (!title) { err = 'Judul wajib diisi.'; return false; }
           const no = D.tickets.reduce((a, t) => Math.max(a, +t.no || 0), 0) + 1;
           D.tickets.push(out = { id: 'c' + randomUUID().replace(/-/g, '').slice(0, 10), no, status: ST4.includes(b.status) ? b.status : 'NOT_STARTED', priority: PRI.includes(b.priority) ? b.priority : 'NORMAL', title, body: str(b.body, 8000), imgs: imgs(b.imgs), comments: [], at: now, updated_at: now }); }
@@ -451,13 +461,13 @@ export default async function handler(req, res) {
           if (PRI.includes(b.priority)) T.priority = b.priority;
           if (b.imgs != null) T.imgs = imgs(b.imgs); T.updated_at = now; out = T; }
         else if (op === 'ticket.del') { D.tickets = D.tickets.filter(t => t.id !== b.id); }
-        else if (op === 'cmt.del') { if (T) T.comments = (T.comments || []).filter(c => c.id !== b.cid); }
+        else if (op === 'cmt.del') { const c = cmt(); if (c && !own(c)) { err = 'You can only delete your own comments.'; return false; } if (T) T.comments = (T.comments || []).filter(x => x.id !== b.cid); }
         else if (op === 'meta') { if (b.title != null) D.title = str(b.title, 120).trim() || D.title; if (b.to != null) D.to = str(b.to, 120); if (b.resetKey) D.key = randomUUID().replace(/-/g, '').slice(0, 24); }
         else { err = 'Unknown op.'; return false; }
         D.updatedAt = now;
       });
       if (err) return json(res, { error: 'bad-request', detail: err }, 400);
-      return json(res, { ok: true, item: out, board: pub(NB) });
+      return json(res, { ok: true, item: out && out.vid ? (({ vid: _, ...r }) => ({ ...r, mine: true }))(out) : out, board: pub(NB, vid) });
     }
     if (q.get('vip') != null) {
       if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'team-login-required' }, 401);

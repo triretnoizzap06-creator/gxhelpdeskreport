@@ -225,6 +225,7 @@ export default async function handler(req, res) {
         else if (op === 'task.add') { const title = str(b.title, 300).trim(); if (!title) err = 'Judul task wajib diisi.';
           else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), ...(okRule(b.repeat) ? { repeat: okRule(b.repeat) } : {}) }); }
         else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { const was = x.status; x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null;
+              if (b.status === 'DONE' && was !== 'DONE' && x.eos) { const e = (D.eos || []).find(y => y.id === x.eos); if (e && (e.to || []).includes(x.assignee)) e.ack = { ...(e.ack && typeof e.ack === 'object' ? e.ack : {}), [x.assignee]: now }; }
               if (b.status === 'DONE' && was !== 'DONE' && x.repeat) { const nd = nextDue(x.repeat, x.due); if (nd) D.tasks.unshift({ id: randomUUID(), title: x.title, by: x.by, assignee: x.assignee, due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), repeat: x.repeat }); delete x.repeat; } }
             if ('repeat' in b) { const r = okRule(b.repeat); if (r) x.repeat = r; else delete x.repeat; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
             if (b.reply != null && spv) { x.spvReply = str(b.reply, 2000); x.spvAt = now; }   // balasan / hasil review SPV
@@ -237,16 +238,24 @@ export default async function handler(req, res) {
         /* End-of-shift report: always goes to the SPV, plus any teammates picked for the next shift */
         else if (op === 'eos.add') { const text = str(b.text, 4000).trim(), by = nm(b.by), R = rosterOf(D, team).map(x => x.name);
           if (!text) err = 'Update harian kosong.'; else if (!by || by === 'SPV') err = 'Pilih nama kamu dulu.';
-          else { D.eos = Array.isArray(D.eos) ? D.eos : []; D.eos.unshift({ id: randomUUID(), by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
-            text, to: (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R.includes(n)).slice(0, 12), all: !!b.all, seen: false }); } }
+          else { D.eos = Array.isArray(D.eos) ? D.eos : []; const eid = randomUUID(), RR = rosterOf(D, team), nk = (RR.find(x => x.name === by) || {}).nick || by.split(' ')[0];
+            const to = (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R.includes(n)).slice(0, 12);
+            /* 🤝 serah terima (@mention di kolom Hand Over) → langsung jadi task untuk orang itu; ✓ Done di task = handover selesai */
+            const ho = (Array.isArray(b.ho) ? b.ho : []).map(h => ({ to: nm(h && h.to), text: str(h && h.text, 260).trim() })).filter(h => h.to && h.to !== by && R.includes(h.to) && h.text).slice(0, 12);
+            const hoDue = /^\d{4}-\d{2}-\d{2}$/.test(b.ho_due || '') ? b.ho_due : '';
+            ho.forEach(h => { if (!to.includes(h.to)) to.push(h.to); D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + h.text, 300), by, assignee: h.to, due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid }); });
+            D.eos.unshift({ id: eid, by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
+            text, to, all: !!b.all, seen: false, ...(ho.length ? { ho: ho.map(h => h.to) } : {}) }); } }
         else if (op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; const tx = str(b.reply, 2000).trim(); if (tx) (x.comments = Array.isArray(x.comments) ? x.comments : []).push({ id: randomUUID(), by: 'SPV', at: now, text: tx }); } }
         /* comments on a daily update — anyone in the team (or the SPV) */
         else if (op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id), text = str(b.text, 2000).trim(), by = nm(b.by);
           if (!x) err = 'Update tidak ditemukan.'; else if (!text) err = 'Komentar kosong.'; else if (!by) err = 'Pilih nama kamu dulu.';
-          else { x.comments = (Array.isArray(x.comments) ? x.comments : []).concat({ id: randomUUID(), by, at: now, text }).slice(-60); if (by === 'SPV') x.seen = true; } }
+          else { const R2 = rosterOf(D, team).map(y => y.name), cto = (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R2.includes(n)).slice(0, 12);
+            x.comments = (Array.isArray(x.comments) ? x.comments : []).concat({ id: randomUUID(), by, at: now, text, ...(cto.length ? { to: cto } : {}) }).slice(-60); if (by === 'SPV') x.seen = true; } }
         /* yang di-@mention menandai titipan / handover sudah ditangani → hilang dari "Handover for You" di dashboard-nya */
         else if (op === 'eos.ack') { const x = (D.eos || []).find(y => y.id === b.id), by = nm(b.by);
-          if (!x) err = 'Update tidak ditemukan.'; else if (!by || !(x.to || []).includes(by)) err = 'Hanya yang di-mention yang bisa menandai.'; else x.ack = { ...(x.ack && typeof x.ack === 'object' ? x.ack : {}), [by]: b.undo ? undefined : now }; }
+          if (!x) err = 'Update tidak ditemukan.'; else if (!by || !(x.to || []).includes(by)) err = 'Hanya yang di-mention yang bisa menandai.'; else { x.ack = { ...(x.ack && typeof x.ack === 'object' ? x.ack : {}), [by]: b.undo ? undefined : now };
+            if (!b.undo) D.tasks.forEach(t => { if (t.eos === x.id && t.assignee === by && t.status !== 'DONE') { t.status = 'DONE'; t.doneAt = now; t.updated_at = now; t.upd_by = by; } }); } }
         else if (op === 'eos.del') { const x = (D.eos || []).find(y => y.id === b.id); if (x && (spv || x.by === nm(b.by))) D.eos = D.eos.filter(y => y.id !== b.id); }
         else if (op === 'presence') { const who = forWho || nm(b.by), st = String(b.status || ''); if (!who) err = 'Nama wajib.'; else if (!/^(work|break|meet|izin|sick|cuti)$/.test(st)) err = 'Status tidak valid.';
           else { D.presence[who] = { s: st, at: now, by: forWho ? 'SPV' : who }; for (const k of Object.keys(D.presence)) if (Date.now() - Date.parse(D.presence[k].at) > 864e5) delete D.presence[k]; } }   // status Virtual Office
@@ -335,14 +344,19 @@ export default async function handler(req, res) {
         if (q.get('pc') === 'key') { if (!authed(req)) return json(res, { error: 'spv-login-required' }, 401);
           let { d } = await docOf('relay-key'); if (!d || !d.key || q.get('reset') === '1') { const key = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '').slice(0, 8); await saveDoc('relay-key', x => { x.key = key; x.at = new Date().toISOString(); }); d = { key }; }
           return json(res, { key: d.key }); }
+        /* one-click ↻ Sync: the open GX Live Sync tab asks every few seconds whether the SPV pressed Sync */
+        if (q.get('pc') === 'want') { const { d } = await docOf(KEY); return json(res, { want: !!(d && d.shiftReq && Date.now() - Date.parse(d.shiftReq) < 10 * 6e4) }); }
         const { d } = await docOf(KEY); return json(res, { pc: d && d.people ? { people: d.people, at: d.at || null } : null });
       }
+      if (req.method === 'POST' && q.get('pc') === 'req') { if (!authed(req)) return json(res, { error: 'spv-login-required' }, 401);
+        const now = new Date().toISOString(); let at = null; await saveDoc(KEY, d => { d.shiftReq = now; at = d.at || null; });
+        return json(res, { ok: true, req: now, live: !!(at && Date.now() - Date.parse(at) < 3 * 6e4), liveAt: at }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req);
       if (!authed(req) && !(await relayOk(b.key))) return json(res, { error: 'no-access', detail: 'Kunci GX Live Sync tidak valid — ambil bookmark baru di /shift-sync.' }, 401);
       const people = {}; (Array.isArray(b.people) ? b.people : []).slice(0, 80).forEach(x => { const n = str(x && x.name, 80).trim(); if (!n || !['pc', 'break', 'out', 'none'].includes(x.s)) return;
         people[n] = { s: x.s, nick: str(x.nick, 40), team: x.team === 'AM' ? 'AM' : 'HD', since: /^\d{4}-\d{2}-\d{2}T/.test(x.since || '') ? String(x.since).slice(0, 30) : null, pc: str(x.pc, 30) }; });
-      const now = new Date().toISOString(); await saveDoc(KEY, d => { d.people = people; d.at = now; });
+      const now = new Date().toISOString(); await saveDoc(KEY, d => { d.people = people; d.at = now; d.shiftReq = d.shiftReq || null; });
       return json(res, { ok: true, at: now, n: Object.keys(people).length });
     }
     if (q.get('shift') != null) {
@@ -358,6 +372,7 @@ export default async function handler(req, res) {
       await saveDoc(KEY, d => { d.months = {};   // keep only the active month(s) just synced
         months.forEach(m => { d.months[m.month] = { HD: (m.teams && Array.isArray(m.teams.HD) ? m.teams.HD : []).slice(0, 40).map(person), AM: (m.teams && Array.isArray(m.teams.AM) ? m.teams.AM : []).slice(0, 40).map(person), syncedAt: now }; });
         d.codes = codes; d.updatedAt = now; });
+      await saveDoc('pcroom-live', d => { d.shiftReq = null; }).catch(() => {});   // a pending ↻ Sync request is now done
       return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
     }
     /* ---------- Meetings · MoM (SPV only) ----------

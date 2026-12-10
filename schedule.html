@@ -41,7 +41,7 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
 </style>
 </head>
 <body>
-<header class="top"><a href="/"><img src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="clk" id="clk"></div><a class="btn" href="/shift-sync" title="SPV: bring the latest schedule in from CSO Workspace">↻ Sync</a><a class="btn" href="/">Home</a></header>
+<header class="top"><a href="/"><img src="wordmark.png" alt="GlobalXtreme"></a><div class="sp"></div><div class="clk" id="clk"></div><button class="btn" type="button" id="syncBtn" title="SPV: pull the latest schedule from CSO Workspace">↻ Sync</button><a class="btn" href="/">Home</a></header>
 <main>
   <div class="hero"><div class="ic">📅</div><div><h1>Shift Schedule</h1><p>Helpdesk &amp; Account Manager · synced from CSO Workspace</p></div></div>
 
@@ -107,6 +107,22 @@ td.who,th.who{text-align:left;font-weight:700;position:sticky;left:0;background:
     if (n) { off = n.dataset.nav === '0' ? 0 : off + +n.dataset.nav; render(); } });
   const tick = () => { $('#clk').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: TZ }).replace(',', '') + ' WITA'; };
   tick(); setInterval(tick, 15000); render(); load(); setInterval(load, 10 * 60e3);
+  /* ↻ Sync — one click: asks the open GX Live Sync tab (CSO Workspace) to send the schedule now, then waits for it */
+  const sb = $('#syncBtn'); let syncing = false;
+  const note = (h, bad) => { let n = $('#syncNote'); if (!n) { n = document.createElement('div'); n.id = 'syncNote'; n.style.cssText = 'max-width:1100px;margin:10px auto 0;padding:10px 14px;border-radius:12px;font-size:13.5px;border:1px solid var(--line);background:#fff'; document.querySelector('header').after(n); } n.style.borderColor = bad ? '#FCA5A5' : 'var(--line)'; n.innerHTML = h; };
+  sb.onclick = async () => { if (syncing) return; syncing = true; const was = S && S.updatedAt; sb.textContent = '↻ Syncing…'; sb.disabled = true;
+    try { const r = await fetch('/api/todo?pc=req', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' });
+      if (r.status === 401) { note('🔒 Only the SPV can sync the schedule — <a href="/login?next=%2Fschedule">log in as SPV</a>.', true); return; }
+      const j = await r.json();
+      if (!j.live) { window.open('https://cso-workspace.dps.globalxtreme.net/?tab=pcroom', 'gxcso');
+        note('🔌 The CSO Workspace sync tab is not running. In the CSO Workspace tab that just opened, click your <b>GX Live Sync</b> bookmark once (no bookmark yet? get it at <a href="/shift-sync">/shift-sync</a>). Waiting… after that, ↻ Sync is one click as long as that tab stays open.'); }
+      else note('🔄 Pulling the latest schedule from CSO Workspace…');
+      const end = Date.now() + (j.live ? 60e3 : 180e3);
+      while (Date.now() < end) { await new Promise(x => setTimeout(x, 3000)); const q = await fetch('/api/todo?shift=1', { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+        if (q && q.shift && q.shift.updatedAt && q.shift.updatedAt !== was) { S = q.shift; try { localStorage.setItem('gx-shift-cache', JSON.stringify(S)); } catch (e) {} render(); note('<span style="color:#1E9E50;font-weight:700">✓ Schedule synced</span> · ' + new Date(S.updatedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }) + ' WITA'); setTimeout(() => { const n = $('#syncNote'); if (n) n.remove(); }, 6000); return; } }
+      note('⚠ No answer from CSO Workspace. Make sure the CSO Workspace tab with <b>GX Live Sync</b> (🟢 badge) is open and you are logged in there, then press ↻ Sync again.', true);
+    } catch (e) { note('⚠ Sync failed: ' + esc(e.message), true); }
+    finally { syncing = false; sb.disabled = false; sb.textContent = '↻ Sync'; } };
 }
 </script>
 </body>

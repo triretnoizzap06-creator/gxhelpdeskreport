@@ -106,7 +106,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .qn .qa{display:flex;gap:2px;opacity:.6}.qn:hover .qa{opacity:1}.qn .qa button{border:0;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer;font-size:12.5px;width:28px;height:28px;border-radius:50%}.qn .qa button:hover{background:rgba(118,118,128,.22)}
 .qn.pinned{border-color:rgba(245,197,24,.7);box-shadow:0 0 0 1px rgba(245,197,24,.5),0 8px 24px rgba(0,0,0,.06)}.qn .qpinb{font-size:12px;margin-right:4px}
 .qn .qa button.on{background:rgba(245,197,24,.3)}.qn .qgrip{display:none;cursor:grab;touch-action:none}[data-sort] .qn .qgrip{display:inline-block}
-[data-sort] .qn{touch-action:pan-y;user-select:none;-webkit-user-select:none}.qn.qdrag{position:relative;z-index:30;cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:none;opacity:.96}
+[data-sort] .qn{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.qn.qdrag{position:relative;z-index:30;cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:none;opacity:.96}
 body.qsorting{cursor:grabbing}.tn-hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .qn .qt{font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:rgba(118,118,128,.1);border-radius:16px 16px 16px 6px;padding:10px 12px}
 .qn footer{display:flex;justify-content:flex-end;margin-top:10px}.qn .qc{background:rgba(10,132,255,.12);color:#0A64C8;border-radius:99px;padding:1px 8px;font-weight:600;font-size:11.5px}
@@ -257,6 +257,11 @@ body.tnp-on{overflow:hidden}
 .hov-b{flex:1;min-width:0}.hov-m{font-size:13px}.hov-m span{color:var(--muted);font-size:12px;margin-left:4px}
 .hov-t{font-size:13.5px;line-height:1.5;white-space:pre-wrap;margin-top:4px;max-height:7.5em;overflow:auto}
 .hov-a{display:flex;flex-direction:column;gap:6px;flex:none}
+.atw{position:relative}.atbd{position:absolute;inset:0;margin:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;overflow:hidden;pointer-events:none;border-style:solid;border-color:transparent;color:var(--ink,#1D1D1F)}.atbd .atm{color:#0A66C2;background:rgba(10,102,194,.09);border-radius:4px}
+textarea.at-on{position:relative;background:transparent!important;color:transparent!important;caret-color:var(--ink,#1D1D1F)}textarea.at-on::placeholder{color:#9CA3AF}textarea.at-on::selection{background:rgba(10,102,194,.25);color:transparent}
+.atdd{position:absolute;left:0;top:calc(100% + 4px);z-index:60;min-width:220px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:4px;max-height:240px;overflow:auto}
+.atdd button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}.atdd button[aria-selected=true],.atdd button:hover{background:#EEF4FF}.atdd i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#0A66C2;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.atdd small{display:block;color:var(--muted);font-size:11.5px}
+.atpop{position:fixed;right:16px;top:72px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}.atpop a{display:flex;gap:10px;align-items:flex-start;background:#1D1D1F;color:#fff;text-decoration:none;border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.28);font-size:13.5px;line-height:1.4;cursor:pointer}.atpop a b{display:block;font-size:12px;color:#7DD3FC}.atpop a span{flex:1;min-width:0}.atpop a i{font-style:normal;color:#A1A1AA;font-size:18px;line-height:1;padding:0 2px}
 @media (max-width:640px){.hov-it{flex-wrap:wrap}.hov-a{flex-direction:row;width:100%;justify-content:flex-end}}
 .xsec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
 .xsec-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--y);flex-wrap:wrap}.xsec-h h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.xsec-h .cnt{font-size:12px;color:var(--muted);font-weight:600}
@@ -619,6 +624,7 @@ function notifItems() {
     BN.filter(n => n.spvReply && n.by === who).forEach(n => out.push({ id: 'rn:' + n.id + ':' + String(n.spvReply).length, ic: '⭐', cls: 'y', tx: '<b>Putri Izza replied to your note</b>', sub: String(n.spvReply).slice(0, 80), nt: n.id }));
     EO.filter(r => r.by !== who && ((r.to || []).includes(who) || r.all) && recent(r.at)).forEach(r => out.push({ id: 'eo:' + r.id, ic: (r.to || []).includes(who) ? '📣' : '📝', cls: 'b', tx: (r.to || []).includes(who) ? `<b>${esc(nick(r.by))} mentioned you</b> · daily update` : `<b>Daily update from ${esc(nick(r.by))}</b> · to the team`, sub: String(r.text || '').slice(0, 80), eo: r.id }));
     EO.filter(r => recent(r.at) && (r.by === who || (r.to || []).includes(who))).forEach(r => (r.comments || []).filter(c => c.by !== who).forEach(c => out.push({ id: 'ec:' + c.id, ic: '💬', cls: c.by === 'SPV' ? 'y' : 'b', tx: `<b>${c.by === 'SPV' ? 'Putri Izza' : esc(nick(c.by))} commented</b> · ${r.by === who ? 'your' : esc(nick(r.by)) + '’s'} daily update`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
+    EO.filter(r => recent(r.at) && r.by !== who && !(r.to || []).includes(who)).forEach(r => (r.comments || []).filter(c => c.by !== who && (c.to || []).includes(who)).forEach(c => out.push({ id: 'cm:' + c.id, ic: '📣', cls: 'b', tx: `<b>${c.by === 'SPV' ? 'Putri Izza' : esc(nick(c.by))} mentioned you</b> · in a comment`, sub: String(c.text || '').slice(0, 80), eo: r.id })));
     BN.filter(n => (n.to === who || !n.to) && n.by !== who && recent(n.at)).forEach(n => out.push({ id: 'nt:' + n.id, ic: '🗒', cls: 'b', tx: `<b>Note from ${esc(nick(n.by || ''))}</b>${n.to ? '' : ' · to the team'}`, sub: String(n.text || '').slice(0, 80), nt: n.id }));
   } else if (AUTH.spv) {
     BT.filter(t => t.assignee === 'SPV' && t.status !== 'DONE').forEach(t => out.push({ id: 'rv:' + t.id + ':' + (t.updated_at || ''), ic: '📥', cls: 'b', tx: `<b>For your review</b> · ${rich(t.title)}`, sub: 'from ' + nick(t.by || ''), bt: t.id }));
@@ -647,8 +653,22 @@ $('#handover').addEventListener('click', async e => {
   if (o) return eosView(r);
   if (await bop({ op: 'eos.ack', id: r.id }, true)) { renderHandover(); toast('✓ Marked done — ' + nick(r.by) + ' can see it'); }
 });
+/* pop-up (top right) the first time someone @mentions you — click opens the update */
+function mentionPop() {
+  const who = ME && ME !== 'SPV' ? ME : null; if (!who || !BD || !BD.data) return; let F; try { F = new Set(JSON.parse(localStorage.getItem('gx-at-pop') || '[]')); } catch (e) { F = new Set(); }
+  const lim = Date.now() - 2 * 864e5, L = [];
+  ((BD.data.eos) || []).forEach(r => { if (Date.parse(r.at || 0) < lim) return;
+    if (r.by !== who && (r.to || []).includes(who) && !(r.ack && r.ack[who])) L.push({ k: 'e:' + r.id, r, head: (r.ho || []).includes(who) ? `🤝 ${nick(r.by)} handed over a task to you` : `📣 ${nick(r.by)} mentioned you`, tx: String(r.text || '') });
+    (r.comments || []).forEach(c => { if (c.by !== who && (c.to || []).includes(who)) L.push({ k: 'c:' + c.id, r, head: `📣 ${c.by === 'SPV' ? 'Putri Izza' : nick(c.by)} mentioned you in a comment`, tx: String(c.text || '') }); }); });
+  const N = L.filter(x => !F.has(x.k)); if (!N.length) return;
+  let box = document.querySelector('.atpop'); if (!box) { box = document.createElement('div'); box.className = 'atpop'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  N.slice(0, 4).forEach(x => { F.add(x.k); const a = document.createElement('a'); a.innerHTML = `<span><b>${esc(x.head)}</b>${esc(x.tx.replace(/\*\*/g, '').slice(0, 140))}</span><i title="Dismiss" aria-label="Dismiss">×</i>`;
+    a.onclick = e => { a.remove(); if (!e.target.closest('i')) eosView(x.r); }; box.prepend(a); });
+  while (box.children.length > 4) box.lastChild.remove();
+  try { localStorage.setItem('gx-at-pop', JSON.stringify([...F].slice(-300))); } catch (e) {}
+}
 function renderBell() {
-  renderHandover();
+  renderHandover(); mentionPop();
   const b = $('#bell'), P = $('#bellP'); if (!b || !LOADED.t || !LOADED.b) return;
   const L = notifItems(), seen = seenSet(), un = L.filter(x => !seen.has(x.id)).length, od = L.filter(x => x.cls === 'r').length;
   const bd = b.querySelector('.bdg'); bd.hidden = !un; bd.textContent = un > 9 ? '9+' : un; b.classList.toggle('ring', !!un);
@@ -737,9 +757,8 @@ const stSel = (t, attr) => `<select class="xst ${String(t.status).replace(/\s/g,
 const dueH = t => t.due ? `<span class="xdue ${pastDue(t) ? 'late' : ''}">${fmtDT(t)}</span>` : '<span class="xdue" style="color:var(--muted)">—</span>';
 const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); return L.length ? `<div class="lks">${L.map(l => `<a class="lk" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" title="${esc(l.url)}">${LINKSVG}${esc(l.label || new URL(l.url).hostname)}</a>`).join('')}</div>` : ''; };
 function xTable(L) {
-  return `<div class="xwrap"><table class="xt"><thead><tr><th class="hm">Category</th><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
-    ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td class="hm"><span class="xcat ${esc(t.category)}">${esc(t.category || '—')}</span></td>
-      <td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's Update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
+  return `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
+    ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's Update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
       <td class="hm"><span class="xpri ${esc(t.priority)}">${esc(t.priority || '')}</span></td><td>${stSel(t, 'data-xs')}</td>
       <td><span class="xas">${t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.remarks)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -877,6 +896,35 @@ function noteView(n) {
 }
 /* ================= Daily update (simple daily note → SPV, @mention a teammate for handover, comments) ================= */
 const mentionsIn = tx => CFG.roster.filter(([f, k]) => f !== ME && new RegExp('@' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(tx)).map(([f]) => f);
+/* IG-style @mention: dropdown while typing "@", mentions shown in blue inside the box */
+function atBind(ta) {
+  if (!ta || ta.__at) return; ta.__at = 1;
+  const w = document.createElement('div'); w.className = 'atw'; ta.parentNode.insertBefore(w, ta); w.appendChild(ta);
+  const bd = document.createElement('div'); bd.className = 'atbd'; bd.setAttribute('aria-hidden', 'true'); w.insertBefore(bd, ta);
+  const cs = getComputedStyle(ta); ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderRadius', 'backgroundColor', 'textIndent'].forEach(k => { bd.style[k] = cs[k]; });
+  ta.classList.add('at-on');
+  const RO = () => CFG.roster.filter(([f]) => f !== ME), rx = () => { const k = RO().map(([, n]) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length); return k.length ? new RegExp('@(' + k.join('|') + ')\\b', 'gi') : null; };
+  const paint = () => { const r = rx(), v = esc(ta.value); bd.innerHTML = (r ? v.replace(r, m => `<span class="atm">${m}</span>`) : v) + '\n'; bd.scrollTop = ta.scrollTop; };
+  let dd = null, sel = 0, hit = null;
+  const close = () => { if (dd) dd.remove(); dd = null; hit = null; };
+  const look = () => { const c = ta.selectionStart, pre = ta.value.slice(0, c), m = pre.match(/(^|\s)@([\w.-]*)$/); if (!m) return close();
+    const q = m[2].toLowerCase(), L = RO().filter(([f, n]) => !q || n.toLowerCase().startsWith(q) || f.toLowerCase().split(' ').some(p => p.startsWith(q))).slice(0, 6); if (!L.length) return close();
+    hit = { from: c - m[2].length - 1, to: c, L }; sel = Math.min(sel, L.length - 1);
+    if (!dd) { dd = document.createElement('div'); dd.className = 'atdd'; dd.setAttribute('role', 'listbox'); w.appendChild(dd); dd.addEventListener('mousedown', e => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); pick(+b.dataset.i); } }); }
+    dd.innerHTML = L.map(([f, n], i) => `<button type="button" role="option" data-i="${i}" aria-selected="${i === sel}"><i>${esc(n.slice(0, 1).toUpperCase())}</i><span><b>@${esc(n)}</b><small>${esc(f)}</small></span></button>`).join(''); };
+  const pick = i => { if (!hit) return; const n = hit.L[i][1], v = ta.value, ins = '@' + n + ' '; ta.value = v.slice(0, hit.from) + ins + v.slice(hit.to).replace(/^\s/, ''); const p = hit.from + ins.length; ta.setSelectionRange(p, p); close(); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); };
+  ta.addEventListener('input', () => { paint(); sel = 0; look(); }); ta.addEventListener('scroll', () => { bd.scrollTop = ta.scrollTop; });
+  ta.addEventListener('click', look); ta.addEventListener('blur', () => setTimeout(close, 120));
+  ta.addEventListener('keydown', e => { if (!dd || !hit) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hit.L.length) % hit.L.length; look(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); pick(sel); } else if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+  new ResizeObserver(paint).observe(ta); paint();
+}
+/* handover lines → one task per @mentioned teammate (the line they're mentioned in) */
+function handoverOf(hand) {
+  const out = [], lines = String(hand || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+  lines.forEach(l => mentionsIn(l).forEach(f => { const t = l.replace(/^[-•*\d.)\s]+/, '').trim(); const ex = out.find(h => h.to === f); if (ex) ex.text = (ex.text + ' · ' + t).slice(0, 260); else out.push({ to: f, text: t.slice(0, 260) }); }));
+  return out;
+}
 function eosModal() {
   if (!ME || ME === 'SPV') { if (ME === 'SPV') return toast('Daily updates are written by team members'); needLogin(); return; }
   const el = document.createElement('div'); el.className = 'md';
@@ -884,13 +932,13 @@ function eosModal() {
     <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px">Short is fine — what you did, any struggle, anything to hand over.</p>
     <div class="f"><label>✅ What I Did Today</label><div class="eos-chips" style="margin-bottom:6px"><button type="button" class="eos-chip" data-q="All good today ✓">All Good Today ✓</button></div><textarea data-f="did" data-plain rows="3" maxlength="1500" placeholder="e.g. Follow up 5 VIP tickets, recap billing Padma done"></textarea></div>
     <div class="f"><label>⚠ Struggle / Blocker <span style="font-weight:400;color:var(--muted)">(optional)</span></label><textarea data-f="hard" data-plain rows="2" maxlength="800" placeholder="e.g. Customer hard to reach, waiting for NOC"></textarea></div>
-    <div class="f"><label>🤝 Hand Over / Titip ke Teman <span style="font-weight:400;color:var(--muted)">(optional — use @name)</span></label><textarea data-f="hand" data-plain rows="2" maxlength="800" placeholder="e.g. @Sevia please follow up the Padma invoice tomorrow morning"></textarea></div>
+    <div class="f"><label>🤝 Hand Over / Titip ke Teman <span style="font-weight:400;color:var(--muted)">(optional — use @name)</span></label><textarea data-f="hand" data-plain rows="2" maxlength="800" placeholder="Type @ to pick a teammate — e.g. @Sevia please follow up the Padma invoice tomorrow morning"></textarea><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Everyone you @mention here automatically gets a task (due tomorrow) on their dashboard.</div></div>
     <div class="f"><label>Send To</label><div class="eos-chips">
       <span class="eos-chip lock">☑ ⭐ Putri Izza</span>
       <button type="button" class="eos-chip" data-all aria-pressed="false">☐ 👥 Whole Team</button>
       ${CFG.roster.filter(([f]) => f !== ME).map(([f, k]) => `<button type="button" class="eos-chip" data-to="${esc(f)}" data-nk="${esc(k)}" aria-pressed="false">☐ @${esc(k)}</button>`).join('')}</div></div>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">Send Update</button></div></form>`;
-  document.body.appendChild(el); const q = k => el.querySelector(`[data-f="${k}"]`); q('did').focus();
+  document.body.appendChild(el); const q = k => el.querySelector(`[data-f="${k}"]`); ['did', 'hard', 'hand'].forEach(k => atBind(q(k))); q('did').focus();
   const pick = new Set(); let all = false;
   const paint = () => { el.querySelectorAll('[data-to]').forEach(c => { const on = pick.has(c.dataset.to); c.setAttribute('aria-pressed', on); c.textContent = (on ? '☑' : '☐') + ' @' + c.dataset.nk; });
     const a = el.querySelector('[data-all]'); a.setAttribute('aria-pressed', all); a.textContent = (all ? '☑' : '☐') + ' 👥 Whole team'; };
@@ -903,12 +951,13 @@ function eosModal() {
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const did = q('did').value.trim(), hard = q('hard').value.trim(), hand = q('hand').value.trim();
     if (!did && !hard && !hand) return toast('Write a short update first');
     const tx = [did && '✅ ' + did, hard && '⚠ Struggle: ' + hard, hand && '🤝 Hand over: ' + hand].filter(Boolean).join('\n\n'), to = [...pick];
-    if (await bop({ op: 'eos.add', text: tx, date: witaToday(), shift: '', to, all }, true)) { el.remove(); toast('Update sent ✓ — Putri Izza' + (all ? ' + whole team' : '') + (to.length ? ' + @' + to.map(nick).join(', @') : '')); } };
+    const ho = handoverOf(hand), hoDue = new Date(Date.parse(witaToday() + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+    if (await bop({ op: 'eos.add', text: tx, date: witaToday(), shift: '', to, all, ho, ho_due: hoDue }, true)) { el.remove(); toast('Update sent ✓ — Putri Izza' + (all ? ' + whole team' : '') + (to.length ? ' + @' + to.map(nick).join(', @') : '') + (ho.length ? ' · ' + ho.length + ' handover task' + (ho.length > 1 ? 's' : '') + ' created' : '')); } };
 }
 const atHi = tx => rich(tx).replace(/(^|\s)@([A-Za-z][\w.-]*)/g, '$1<b style="color:#0A66C2">@$2</b>');
 function eosView(r0) {
   const el = document.createElement('div'); el.className = 'md';
-  const draw = () => { const r = ((BD.data || {}).eos || []).find(x => x.id === r0.id) || r0, mine = r.by === ME, C = r.comments || [];
+  let draw = () => { const r = ((BD.data || {}).eos || []).find(x => x.id === r0.id) || r0, mine = r.by === ME, C = r.comments || [];
     el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true" style="max-width:560px"><h3>📝 Daily Update · ${esc(nick(r.by))}</h3>
       <div class="vmeta"><span class="tag acc">${esc(fmtD(r.date))}</span><span class="tag">${fmtT(r.at)}</span>${r.all ? '<span class="tag">👥 Whole team</span>' : ''}${(r.to || []).map(n => `<span class="tag">@${esc(nick(n))}</span>`).join('')}${AUTH.spv && !r.seen ? '<span class="eos-new">NEW</span>' : ''}</div>
       <div class="vbox">${atHi(r.text)}</div>${r.ack && Object.keys(r.ack).length ? `<div style="margin-top:8px;font-size:12.5px;color:#15803D;font-weight:600">✓ Handover done by ${Object.keys(r.ack).map(n => esc(nick(n))).join(', ')}</div>` : ''}${r.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(r.spvReply)}</div>` : ''}
@@ -916,10 +965,11 @@ function eosView(r0) {
         ${C.map(c => `<div style="padding:8px 10px;border-radius:10px;background:${c.by === 'SPV' ? '#FFFBEB' : '#F7F7F9'};margin-bottom:6px;font-size:13px"><b>${c.by === 'SPV' ? '⭐ Putri Izza' : esc(nick(c.by))}</b> <span style="color:var(--muted);font-size:11.5px">${fmtT(c.at)}</span><div style="white-space:pre-line;margin-top:2px">${atHi(c.text)}</div></div>`).join('') || '<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">No comments yet.</div>'}
         ${ME || AUTH.spv ? `<div style="display:flex;gap:8px;align-items:flex-end"><textarea data-plain rows="2" maxlength="2000" placeholder="Write a comment…" style="flex:1"></textarea><button type="button" class="btn pri" data-ecmt>Send</button></div>` : ''}</div>
       <div class="mfoot">${mine || AUTH.spv ? '<button type="button" class="btn danger" data-edel>Delete</button>' : ''}<span class="sp"></span>${AUTH.spv && !r.seen && !PREVIEW ? '<button type="button" class="btn" data-eseen>✓ Mark as Seen</button>' : ''}<button type="button" class="btn" data-x>Close</button></div></div>`; };
+  const draw0 = draw; draw = () => { draw0(); atBind(el.querySelector('textarea')); };
   document.body.appendChild(el); draw();
   el.onclick = async e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
     if (e.target.closest('[data-ecmt]')) { const tx = el.querySelector('textarea').value.trim(); if (!tx) return; if (!ME && !AUTH.spv) return needLogin();
-      if (await bop({ op: 'eos.cmt', id: r0.id, text: tx, ...(AUTH.spv && (!ME || ME === 'SPV') ? { as: 'SPV' } : {}) }, true)) draw(); return; }
+      if (await bop({ op: 'eos.cmt', id: r0.id, text: tx, to: mentionsIn(tx), ...(AUTH.spv && (!ME || ME === 'SPV') ? { as: 'SPV' } : {}) }, true)) draw(); return; }
     if (e.target.closest('[data-eseen]')) { if (await bop({ op: 'eos.seen', id: r0.id }, true)) draw(); return; }
     if (e.target.closest('[data-edel]') && confirm('Delete this update?') && await bop({ op: 'eos.del', id: r0.id })) el.remove(); };
 }
@@ -1110,10 +1160,17 @@ function bindTplSort(root) {
     const before = st.card.getBoundingClientRect(); st.grid.insertBefore(st.card, after ? tgt.nextSibling : tgt);
     const now = st.card.getBoundingClientRect(); st.x += now.left - before.left; st.y += now.top - before.top; st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
   });
-  const end = async () => { if (!st) return; const was = st.on, grid = st.grid; clear(); if (!was) return;
+  let ending = false; const end = async () => { if (!st || ending) return; ending = true; setTimeout(() => { ending = false; }, 50); const was = st.on, grid = st.grid; clear(); if (!was) return;
     const ids = [...grid.querySelectorAll('.qn')].map(c => c.dataset.qn); await dop({ op: 'tpl.order', name: grid.dataset.sort, ids }, true); toast('Order saved ✓'); };
-  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', () => clear());
-  root.addEventListener('click', e => { if (document.body.classList.contains('qsorting')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', () => { if (st && st.on) return; clear(); });
+  /* HP: setelah tahan, geser jari tidak boleh men-scroll halaman (kalau tidak, browser membatalkan drag) */
+  root.addEventListener('touchmove', e => { if (st && st.on) { e.preventDefault(); const t = e.touches[0]; if (t) root.dispatchEvent(new PointerEvent('pointermove', { clientX: t.clientX, clientY: t.clientY, bubbles: true })); } }, { passive: false });
+  root.addEventListener('touchend', () => { if (st && st.on) end(); }); root.addEventListener('touchcancel', () => { if (st && st.on) end(); });
+  root.addEventListener('contextmenu', e => { if (st || e.target.closest('[data-sort] .qn')) e.preventDefault(); });
+  root.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('[data-sort]')) e.preventDefault(); });
+  let lastSort = 0; const end0 = end;
+  root.addEventListener('click', e => { if (document.body.classList.contains('qsorting') || Date.now() - lastSort < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  root.addEventListener('pointerup', () => { if (document.body.classList.contains('qsorting')) lastSort = Date.now(); }, true);
 }
 function bindTnp(el) {
   bindTplSort(el);

@@ -330,7 +330,7 @@ const INV25 = [   // [team, assignee, group, link Account Data, label, cara kiri
 const inv25Title = group => 'Update INV VIP tgl 25 — ' + group;
 const inv25Tasks = ym => INV25.map(([team, assignee, group, url, label, how], i) => ({ month: ym, section: 'MONTHLY', category: 'VIP', title: inv25Title(group),
   links: [L(label || 'Account Data', url), L('Reminder Bill 25 — VIP', T_LINK.bill + '#gid=138707526')].filter(l => l.url), priority: 'High', status: 'NOT STARTED',
-  remarks: INV25_NOTE + '\n\nCara kirim (' + group + '):\n' + how, sort: 900 + i, assignee, team, due: ym + '-25' }));
+  remarks: '', sort: 900 + i, assignee, team, due: ym + '-25' }));
 /* task gabungan versi lama (1 task berisi beberapa group) → diganti 1 task per group */
 const inv25Legacy = () => ST.tasks.filter(t => t.team && /^Update INV VIP tgl 25 — /.test(t.title) && !INV25.some(r => inv25Title(r[2]) === t.title));
 const DIA_NEW = 'https://docs.google.com/spreadsheets/d/1p2rNp5duqp8zvWIqDWFznzCkv4TUBXY3E2WJEd_J5U0/edit?usp=sharing';
@@ -699,7 +699,7 @@ $('#inv25Btn').onclick = async () => {
   toast(`${add.length} team tasks created ✓`); fillMonths();
 };
 /* DIA: mulai Nov 2026 pakai sheet Outstanding Bills — Dedicated Package yang baru */
-/* 🏢 Intracity — 1 monthly task per partner, due the 25th, links crawled from Reminder Bill - VIP › Reminder Intracity.
+/* 🏢 Intracity — 1 monthly task per partner (every month), due the 15th, links crawled from Reminder Bill - VIP › Reminder Intracity.
    Assignee by nickname → full name + team are looked up in the live HD / AM rosters (fallback below). Created automatically once per month when /spv opens. */
 const INTRA = [
   ['CAI', 'Almira', 'https://docs.google.com/spreadsheets/d/16PzC9LjmtsJ_E5lItkaywvYUZ7uHHZA7RHxQHR500oU/edit', 'Account Data - CAI'],
@@ -735,7 +735,7 @@ async function ensureIntracity() {
   let n = 0;
   for (const [i, [g, nk, url, label]] of miss.entries()) { const p = who(nk); if (!p) continue;
     if (await saveTask({ month: ST.month, section: 'MONTHLY', category: 'Intracity', title: intraTitle(g), links: [L(label, url), L('Reminder Bill — Intracity', INTRA_SHEET)], priority: 'High', status: 'NOT STARTED',
-      remarks: 'Update recap billing ' + g + ' (Intracity) setiap tanggal 25 — cara kirim & PIC partner ada di sheet Reminder Bill › Reminder Intracity.', sort: 950 + INTRA.findIndex(r => r[0] === g), assignee: p.name, team: p.team, due: ST.month + '-25' }, true)) n++; }
+      remarks: '', sort: 950 + INTRA.findIndex(r => r[0] === g), assignee: p.name, team: p.team, due: ST.month + '-15' }, true)) n++; }
   try { localStorage.setItem(flag, '1'); } catch (e) {}
   if (n) { toast(n + ' Intracity billing tasks created for ' + ymLabel(ST.month) + ' ✓'); fillMonths(); }
 }

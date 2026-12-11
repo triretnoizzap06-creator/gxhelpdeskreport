@@ -767,7 +767,7 @@ const dueH = t => t.due ? `<span class="xdue ${pastDue(t) ? 'late' : ''}">${fmtD
 const linkH = t => { const L = (t.links || []).filter(l => safeUrl(l.url)); return L.length ? `<div class="lks">${L.map(l => `<a class="lk" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener" title="${esc(l.url)}">${LINKSVG}${esc(l.label || new URL(l.url).hostname)}</a>`).join('')}</div>` : ''; };
 function xTable(L) {
   return `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th class="hm">Priority</th><th>Status</th><th>Assign</th><th>Due</th><th class="hm">Remarks</th></tr></thead><tbody>
-    ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's Update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday()).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
+    ${L.map(t => `<tr data-id="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${/end-of-shift|daily operations/i.test(t.title) ? `<div class="eos-btns" style="margin-top:6px"><button type="button" class="btn sm pri" data-eos>✍ Today's Update</button><button type="button" class="btn sm" data-eosl>💬 Updates${(() => { const n = ((BD.data || {}).eos || []).filter(r => r.date === witaToday() && (!ME || ME === 'SPV' || r.by === ME)).length; return n ? ' · ' + n + ' today' : ''; })()}</button></div>` : ''}${linkH(t)}${t.team_note && !(/end-of-shift|daily operations/i.test(t.title) && (!ME || ME === 'SPV' || t.team_by !== ME)) ? `<div class="xtn"><b>${esc(nick(t.team_by) || 'Team')}:</b> ${rich(t.team_note)}</div>` : ''}</td>
       <td class="hm"><span class="xpri ${esc(t.priority)}">${esc(t.priority || '')}</span></td><td>${stSel(t, 'data-xs')}</td>
       <td><span class="xas">${t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.remarks)}</div></td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -1050,7 +1050,7 @@ function eosView(r0) {
 }
 function eosHistory(day0) {
   const el = document.createElement('div'); el.className = 'md'; const t0 = witaToday(); let sel = day0 || t0, cur = sel.slice(0, 7);
-  const vis = () => ((BD.data || {}).eos || []).filter(r => AUTH.spv || r.by === ME || r.all || (r.to || []).includes(ME));
+  const vis = () => ((BD.data || {}).eos || []).filter(r => AUTH.spv || r.by === ME || (SHOWTM && r.all) || (r.to || []).includes(ME));
   const draw = () => { const L = vis(), cnt = {}; L.forEach(r => { cnt[r.date] = (cnt[r.date] || 0) + 1; });
     const [y, m] = cur.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), pad = (first.getUTCDay() + 6) % 7;
     const ds = d => `${cur}-${String(d).padStart(2, '0')}`;

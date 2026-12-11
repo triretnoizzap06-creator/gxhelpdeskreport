@@ -485,7 +485,7 @@ export default async function handler(req, res) {
       /* SPV: move a ticket (with its comments & screenshots) to another board · one-time: GX One requests on GX Connect → GX One Improvement */
       if (op === 'ticket.move' || op === 'migrate.gxone') {
         const to = op === 'migrate.gxone' ? 'gxone' : String(b.to || ''); if (!CRKEY[to] || to === BID) return json(res, { error: 'bad-request', detail: 'Pilih board tujuan.' }, 400);
-        const isOne = t => /\bgx\s*-?\s*one\b|\bgxone\b/i.test(String(t.title || '') + ' ' + String(t.body || '').slice(0, 400));
+        const isOne = t => /^\s*gx\s*-?\s*one\s+request/i.test(String(t.title || ''));   // only tickets titled "GX One Request…"
         let moved = [];
         await saveDoc(CRK, D => { D.tickets = Array.isArray(D.tickets) ? D.tickets : [];
           if (op === 'migrate.gxone') { if (BID !== 'gx' || D.gxoneMoved) return false; moved = D.tickets.filter(isOne); D.gxoneMoved = now; }

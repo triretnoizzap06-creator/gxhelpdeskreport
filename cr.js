@@ -38,7 +38,7 @@
 .cr-cm{display:flex;gap:10px;padding:10px 0;border-top:1px solid #F2F2F4}.cr-cm:first-child{border-top:0}
 .cr-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#E0E7FF;color:#3730A3}.cr-av.me{background:#FEF3C7;color:#92400E}
 .cr-cm b{font-size:13.5px}.cr-cm time{color:#8E8E93;font-size:12px;margin-left:6px}.cr-cm .t{white-space:pre-wrap;font-size:14px;margin-top:2px;line-height:1.45}.cr-cm .src{font-size:11px;color:#8E8E93;margin-left:6px}
-.cr-chk{display:grid;gap:2px;margin:2px 0 6px}.cr-chi{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:9px;font-size:14px;line-height:1.45;cursor:pointer}.cr-chi:hover{background:#F4F4F5}.cr-chi input{width:17px;height:17px;margin:2px 0 0;accent-color:#1E9E50;flex:none;cursor:pointer}.cr-chi.on span{color:#8E8E93;text-decoration:line-through}.cr-chh{font-size:12.5px;font-weight:700;color:#3A3A3C;margin:8px 8px 2px}.cr-prog{font-size:11.5px;font-weight:700;color:#1E9E50}
+.cr-chk{display:grid;gap:2px;margin:2px 0 6px}.cr-chi{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:9px;font-size:14px;line-height:1.45;cursor:pointer}.cr-chi:hover{background:#F4F4F5}.cr-chi input{width:17px;height:17px;margin:2px 0 0;accent-color:#1E9E50;flex:none;cursor:pointer}.cr-chi.on span{color:#8E8E93;text-decoration:line-through}.cr-chh{font-size:13px;font-weight:700;color:#1D1D1F;margin:10px 8px 2px}.cr-chn{font-size:13px;color:#6E6E73;margin:2px 8px 2px 34px;line-height:1.45}.cr-prog{font-size:11.5px;font-weight:700;color:#1E9E50}
 .cr-cbox{display:grid;gap:8px;margin-top:8px}.cr-cbox textarea{min-height:70px}
 .cr-cimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cr-cimgs .cr-ci{position:relative;width:84px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--c-line);background:#F4F4F5;cursor:zoom-in}.cr-cimgs img{width:100%;height:100%;object-fit:cover}
 .cr-cimgs .cr-ci button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;line-height:1}
@@ -56,13 +56,20 @@
   const rich = s => esc(s).replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<b>$1</b>');
   const plainTx = s => String(s == null ? '' : s).replace(/\*\*/g, '');
   /* ✅ Details as a checklist: every line of the request is an item ("- [x]" = done). Lines ending with ":" stay as small headings. */
-  const CHK = /^\s*(?:[-*•]|\d+[.)])?\s*\[( |x|X)\]\s*(.*)$/;
-  const chkItems = body => String(body || '').split('\n').map((l, i) => { const m = l.match(CHK); if (m) return { i, done: m[1] !== ' ', text: m[2] };
-    const t = l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim(); if (!t) return null; if (/:\s*$/.test(t) && t.length < 80) return { i, head: true, text: t }; return { i, done: false, text: t }; }).filter(Boolean);
-  const chkCount = body => { const L = chkItems(body).filter(x => !x.head); return { n: L.length, d: L.filter(x => x.done).length }; };
-  const chkToggle = (body, i) => { const L = String(body || '').split('\n'), l = L[i], m = l.match(CHK); const t = m ? m[2] : l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim(); L[i] = '- [' + (m && m[1] !== ' ' ? ' ' : 'x') + '] ' + t; return L.join('\n'); };
+  const CHK = /^\s*(?:[-•]|\*(?!\*)|\d+[.)])?\s*\[( |x|X)\]\s*(.*)$/, BUL = /^\s*(?:[-•–]|\*(?!\*)|\d+[.)])\s+/;
+  const unb = t => String(t).replace(/^\*\*([\s\S]*)\*\*$/, '$1').trim();
+  /* tasks = bullet / numbered / [ ] lines (or every line when the request has no bullets); bold lines or lines ending with ":" = headings; "Current:/Expected:…" lines = plain notes */
+  const chkItems = body => { const L = String(body || '').split('\n'), anyBul = L.some(l => CHK.test(l) || BUL.test(l));
+    return L.map((l, i) => { const m = l.match(CHK); if (m) return { i, done: m[1] !== ' ', text: m[2] };
+      const raw = l.trim(); if (!raw) return null; const isB = BUL.test(l), t = isB ? l.replace(BUL, '').trim() : raw;
+      if (/^\*\*[^*]+\*\*:?$/.test(raw) || (/:\**\s*$/.test(raw) && raw.length < 90)) return { i, head: true, text: unb(raw.replace(/:\s*$/, ':')) };
+      if (!isB && (anyBul || /^(current|expected|purpose|tujuan|saat ini|note|catatan)\s*:/i.test(raw))) return { i, note: true, text: raw };
+      return { i, done: false, text: t }; }).filter(Boolean); };
+  const chkCount = body => { const L = chkItems(body).filter(x => !x.head && !x.note); return { n: L.length, d: L.filter(x => x.done).length }; };
+  const chkToggle = (body, i) => { const L = String(body || '').split('\n'), l = L[i], m = l.match(CHK); const t = m ? m[2] : l.replace(BUL, '').trim(); L[i] = '- [' + (m && m[1] !== ' ' ? ' ' : 'x') + '] ' + t; return L.join('\n'); };
+  const rich2 = t => rich(t).replace(/\*\*/g, '');
   const chkHtml = (t, can) => { const L = chkItems(t.body); if (!L.length) return ''; const c = chkCount(t.body);
-    return `<div class="cr-lab">Checklist · ${c.d}/${c.n} done</div><div class="cr-chk">${L.map(x => x.head ? `<div class="cr-chh">${rich(x.text)}</div>` : `<label class="cr-chi${x.done ? ' on' : ''}"><input type="checkbox" data-chk="${x.i}" ${x.done ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${rich(x.text)}</span></label>`).join('')}</div>`; };
+    return `<div class="cr-lab">Checklist · ${c.d}/${c.n} done</div><div class="cr-chk">${L.map(x => x.head ? `<div class="cr-chh">${rich2(x.text)}</div>` : x.note ? `<div class="cr-chn">${rich2(x.text)}</div>` : `<label class="cr-chi${x.done ? ' on' : ''}"><input type="checkbox" data-chk="${x.i}" ${x.done ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${rich2(x.text)}</span></label>`).join('')}</div>`; };
   const fmt = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : '';
   const fmtS = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Makassar' }) : '';
   const ppill = p => { const x = PRL[p] || PRL.NORMAL; return `<span class="cr-pill" style="color:${x[2]};background:${x[3]};font-weight:700">${x[1]}</span>`; };

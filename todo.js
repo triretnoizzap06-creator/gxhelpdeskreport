@@ -182,7 +182,7 @@ export default async function handler(req, res) {
       const team = String(q.get('board')).toUpperCase(); if (!TEAMS.includes(team)) return json(res, { error: 'bad-team' }, 400);
       const key = 'team-board-' + team.toLowerCase();
       const read = async () => { const row = must(await db().from('gx_docs').select('data,revision').eq('key', key).maybeSingle()); const d = (row && row.data) || {};
-        return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], eos: Array.isArray(d.eos) ? d.eos : [], presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
+        return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], eos: Array.isArray(d.eos) ? d.eos : [], tcm: d.tcm && typeof d.tcm === 'object' && !Array.isArray(d.tcm) ? d.tcm : {}, presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
       if (req.method === 'GET' && q.get('att')) { const id = String(q.get('att')); if (!/^a[a-z0-9]{8,30}$/.test(id)) return json(res, { error: 'not-found' }, 404);
         const { d } = await docOf('bd-att-' + id); if (!d || !d.data || d.team !== team) return json(res, { error: 'not-found' }, 404); res.setHeader('cache-control', 'private, max-age=86400'); return json(res, { data: d.data, name: d.name, type: d.type }); }
       if (req.method === 'GET') { let [sc, r] = await Promise.all([readSchedule(), read()]); if (await runSchedule(sc)) [sc, r] = await Promise.all([readSchedule(), read()]); return json(res, { board: r.data, revision: r.revision, canRoster: authed(req) || teamAuthed(req), schedule: sc.list.filter(x => x.team === team || x.to === team) }); }
@@ -254,12 +254,26 @@ export default async function handler(req, res) {
             const ho = (Array.isArray(b.ho) ? b.ho : []).map(h => ({ to: nm(h && h.to), text: str(h && h.text, 260).trim() })).filter(h => h.to && h.to !== by && R.includes(h.to) && h.text).slice(0, 12);
             const hoDue = /^\d{4}-\d{2}-\d{2}$/.test(b.ho_due || '') ? b.ho_due : '';
             /* hand-over lines without an @mention → one Team Task for the whole team */
-            (Array.isArray(b.hoAll) ? b.hoAll : []).map(x => str(x, 260).trim()).filter(Boolean).slice(0, 12).forEach(tx => D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + tx, 300), by, assignee: '', due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid }));
+            /* …but if the update is sent to specific people (Send To / @), the hand-over goes to each of them instead of the whole team */
+            const hoTo = b.all ? [''] : (to.length ? to : ['']);
+            (Array.isArray(b.hoAll) ? b.hoAll : []).map(x => str(x, 260).trim()).filter(Boolean).slice(0, 12).forEach(tx => hoTo.forEach(asg => D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + tx, 300), by, assignee: asg, due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid })));
             ho.forEach(h => { if (!to.includes(h.to)) to.push(h.to); D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + h.text, 300), by, assignee: h.to, due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid }); });
             D.eos.unshift({ id: eid, by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
             text, to, all: !!b.all, seen: false, ...(ho.length ? { ho: ho.map(h => h.to) } : {}) }); } }
         else if (op === 'eos.seen') { const x = (D.eos || []).find(y => y.id === b.id); if (x) { x.seen = true; const tx = str(b.reply, 2000).trim(); if (tx) (x.comments = Array.isArray(x.comments) ? x.comments : []).push({ id: randomUUID(), by: 'SPV', at: now, text: tx }); } }
         /* comments on a daily update — anyone in the team (or the SPV) */
+        /* 💬 comments on tasks the SPV assigned to the team (Daily Task / Monthly) — kept per task id; @Putri → 'SPV' gets it in the 🔔 */
+        else if (op === 'tc.add' || op === 'tc.upd' || op === 'tc.del') { const by = nm(b.by), tid = str(b.id, 60); D.tcm = D.tcm && typeof D.tcm === 'object' ? D.tcm : {};
+          const L = Array.isArray(D.tcm[tid]) ? D.tcm[tid] : [], R3 = rosterOf(D, team).map(y => y.name), c = L.find(y => y.id === b.cid);
+          if (!tid || !by) err = 'Pilih nama kamu dulu.';
+          else if (op === 'tc.add') { const text = str(b.text, 2000).trim(); if (!text) err = 'Komentar kosong.';
+            else { const to = (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && (n === 'SPV' || R3.includes(n))).slice(0, 12);
+              D.tcm[tid] = L.concat({ id: randomUUID(), by, at: now, text, tt: str(b.tt, 160), asg: str(b.asg, 80), ...(to.length ? { to } : {}) }).slice(-80); } }
+          else if (!c) err = 'Komentar tidak ditemukan.';
+          else if (c.by !== by && !spv) err = 'Hanya bisa mengubah komentar sendiri.';
+          else if (op === 'tc.upd') { const text = str(b.text, 2000).trim(); if (!text) err = 'Komentar kosong.'; else { c.text = text; c.editedAt = now; } }
+          else D.tcm[tid] = L.filter(y => y.id !== b.cid);
+          const ks = Object.keys(D.tcm); if (ks.length > 400) ks.sort((x, y) => String((D.tcm[x].slice(-1)[0] || {}).at).localeCompare(String((D.tcm[y].slice(-1)[0] || {}).at))).slice(0, ks.length - 400).forEach(k => delete D.tcm[k]); }
         else if (op === 'eos.cmt') { const x = (D.eos || []).find(y => y.id === b.id), text = str(b.text, 2000).trim(), by = nm(b.by);
           if (!x) err = 'Update tidak ditemukan.'; else if (!text) err = 'Komentar kosong.'; else if (!by) err = 'Pilih nama kamu dulu.';
           else { const R2 = rosterOf(D, team).map(y => y.name), cto = (Array.isArray(b.to) ? b.to : []).map(nm).filter(n => n && n !== by && R2.includes(n)).slice(0, 12);

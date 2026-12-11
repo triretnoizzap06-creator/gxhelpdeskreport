@@ -604,6 +604,18 @@ async function delTask(id) {
   if (r.status === 200) { ST.tasks = ST.tasks.filter(x => x.id !== id); renderTodo(); toast('Task deleted'); return true; }
   banner('e', errText(r)); return false;
 }
+/* 💬 comments the team writes on tasks you assigned (stored on the team board) — reply here, @Nick notifies them */
+async function tcMount(el, t) {
+  const box = el.querySelector('#tcList'), inp = el.querySelector('#tcIn'); let R = [];
+  const nk = n => n === 'SPV' ? 'Putri Izza' : ((R.find(x => x.name === n) || {}).nick || String(n).split(' ')[0]);
+  const load = async () => { try { const j = await (await fetch('/api/todo?board=' + t.team, { cache: 'no-store', credentials: 'same-origin' })).json(); R = (j.board && j.board.roster) || []; return ((j.board && j.board.tcm) || {})[String(t.id)] || []; } catch (e) { return null; } };
+  const paint = L => { if (!L) { box.textContent = 'Comments unavailable offline.'; return; } box.innerHTML = L.length ? L.map(c => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;color:var(--ink)"><b>${esc(nk(c.by))}</b> <span style="color:var(--muted);font-size:11.5px">${new Date(c.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${c.editedAt ? ' · edited' : ''}</span>${(c.to || []).includes('SPV') ? ' <span style="color:#0A66C2;font-size:11.5px;font-weight:700">@you</span>' : ''} <button type="button" class="btn sm" data-tcx="${esc(c.id)}" style="padding:0 7px;float:right" title="Delete">✕</button><div style="white-space:pre-line;margin-top:2px">${rich(c.text).replace(/(^|\s)@([A-Za-z][\w.-]*)/g, '$1<b style="color:#0A66C2">@$2</b>')}</div></div>`).join('') : 'No comments yet.'; };
+  const post = async body => { const r = await fetch('/api/todo?board=' + t.team, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, by: 'SPV', id: String(t.id) }) }); const j = await r.json().catch(() => ({})); if (!r.ok) { toast(j.detail || j.error || 'Not sent'); return null; } return (((j.board || {}).tcm) || {})[String(t.id)] || []; };
+  paint(await load());
+  el.querySelector('#tcSend').onclick = async () => { const tx = inp.value.trim(); if (!tx) return; const to = R.filter(x => new RegExp('@' + String(x.nick || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(tx)).map(x => x.name);
+    const L = await post({ op: 'tc.add', text: tx, to, tt: String(t.title).split('\n')[0].slice(0, 160), asg: t.assignee || '' }); if (L) { inp.value = ''; paint(L); toast('Comment sent ✓'); } };
+  box.addEventListener('click', async e => { const x = e.target.closest('[data-tcx]'); if (!x || !confirm('Delete this comment?')) return; const L = await post({ op: 'tc.del', cid: x.dataset.tcx }); if (L) paint(L); });
+}
 function taskModal(t) {
   const isNew = !t.id;
   const el = document.createElement('div'); el.className = 'md';
@@ -621,10 +633,13 @@ function taskModal(t) {
       <div class="f"><label>Repeat</label>${GXREP.html(t.repeat, t.due)}</div>
       <div class="f full"><label>Remarks / Instructions</label><textarea data-f="remarks" rows="3">${esc(t.remarks)}</textarea></div>
       ${t.team_note ? `<div class="f full"><label>Note from the Team</label><div class="tnbox"><b>${esc(t.team_by || 'Team')}:</b> ${rich(t.team_note)}</div></div>` : ''}
+      ${t.team && !isNew ? `<div class="f full"><label>💬 Comments with the team</label><div id="tcList" style="font-size:13.5px;color:var(--muted)">Loading…</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><textarea id="tcIn" data-plain rows="2" maxlength="2000" placeholder="Reply… (type @Nick to notify a teammate)" style="flex:1"></textarea><button type="button" class="btn pri" id="tcSend">Send</button></div></div>` : ''}
     </div>
     <div class="mfoot">${isNew ? '' : '<button class="btn danger" data-act="del">Delete</button>'}<span class="sp"></span><button class="btn" data-act="x">Cancel</button><button class="btn pri" data-act="ok">Save</button></div></div>`;
   document.body.appendChild(el);
   el.querySelector('[data-f="as"]').value = asKey(t); GXREP.bind(el, el.querySelector('[data-f="due"]'));
+  if (t.team && !isNew) tcMount(el, t);
   const lr = el.querySelector('#lrows');
   const addRow = (l = { label: '', url: '' }) => { const d = document.createElement('div'); d.className = 'lrow'; d.innerHTML = `<input placeholder="Link title" value="${esc(l.label)}"><input placeholder="https://…" value="${esc(l.url)}"><button class="btn sm" type="button">✕</button>`; d.querySelector('button').onclick = () => d.remove(); lr.appendChild(d); };
   (t.links || []).forEach(addRow); el.querySelector('#addL').onclick = () => addRow();

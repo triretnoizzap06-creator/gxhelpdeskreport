@@ -263,6 +263,10 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
 .atdd button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}.atdd button[aria-selected=true],.atdd button:hover{background:#EEF4FF}.atdd i{font-style:normal;width:26px;height:26px;border-radius:50%;background:#0A66C2;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}.atdd small{display:block;color:var(--muted);font-size:11.5px}
 .atpop{position:fixed;right:16px;top:72px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}.atpop a{display:flex;gap:10px;align-items:flex-start;background:#1D1D1F;color:#fff;text-decoration:none;border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.28);font-size:13.5px;line-height:1.4;cursor:pointer}.atpop a b{display:block;font-size:12px;color:#7DD3FC}.atpop a span{flex:1;min-width:0}.atpop a i{font-style:normal;color:#A1A1AA;font-size:18px;line-height:1;padding:0 2px}
 @media (max-width:640px){.hov-it{flex-wrap:wrap}.hov-a{flex-direction:row;width:100%;justify-content:flex-end}}
+.tdy-it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}.tdy-it:first-of-type{border-top:0}.tdy-it:hover{background:#FAFAFB}.tdy-b{flex:1;min-width:0}.tdy-m{font-size:12.5px;color:var(--muted)}.tdy-m b{color:var(--ink);font-size:13.5px;margin-right:6px}.tdy-t{white-space:pre-line;font-size:13.5px;line-height:1.45;margin-top:3px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.tdy-e{padding:14px 16px;color:var(--muted);font-size:13px}
+.atc{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px;background:#EEF4FF;color:#1D4ED8;border:0;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.lrow{display:grid;grid-template-columns:1fr 1.6fr auto;gap:6px;margin-bottom:6px}.lrow button{padding:0 10px}.apend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.apend span{display:inline-flex;align-items:center;gap:4px;background:#F4F4F5;border-radius:8px;padding:4px 8px;font-size:12px}.apend button{border:0;background:none;cursor:pointer;color:#6E6E73;font-size:13px;padding:0 2px}
+.attz{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:20px;cursor:zoom-out}.attz img{max-width:100%;max-height:100%;border-radius:8px}
 .xsec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px;overflow:hidden}
 .xsec-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--y);flex-wrap:wrap}.xsec-h h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.xsec-h .cnt{font-size:12px;color:var(--muted);font-weight:600}
 .xwrap{overflow-x:auto}.xt{width:100%;border-collapse:collapse;font-size:13px}
@@ -308,10 +312,11 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
   <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
-  <section class="desks"><div class="tools-h"><h2>Desks</h2><span class="sp"></span><span style="font-size:12px;color:var(--muted)">Each person's own desk — photo, message templates, tasks &amp; notes.</span><button class="btn pri" id="myDesk" type="button">🪑 My Desk</button></div><div class="dgrid" id="desks"></div></section>
+  <div id="desks" hidden></div><button id="myDesk" type="button" hidden></button>
   <div id="banner"></div><div id="sched"></div>
   <div class="kpis" id="kpis"></div>
   <div class="bar" id="filter"></div>
+  <div id="tdy"></div>
   <div id="handover"></div>
   <div id="list"></div>
   <section class="board" id="board"><div class="tools-h"><h2>Tasks from Teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks &amp; notes show up in the 🔔 at the top.</span><button class="btn" id="nAdd" type="button">✉ Write Note</button><button class="btn pri" id="btAdd" type="button">+ New Task</button></div>
@@ -549,7 +554,7 @@ $('#tools').onclick = async e => {
 };
 loadTools();
 
-let TASKS = [], FILTER = 'all', PREVIEW = false, LOADED = { t: false, b: false, d: false };
+let FSET = false, SHOWTM = false, TASKS = [], FILTER = 'all', PREVIEW = false, LOADED = { t: false, b: false, d: false };
 /* no stale/default data on open: sections stay hidden until the latest tasks, board & desks have arrived */
 function bootDone(force) { if (!document.body.classList.contains('booting')) return; if (force || (LOADED.t && LOADED.b && LOADED.d)) document.body.classList.remove('booting'); }
 setTimeout(() => bootDone(true), 3500);
@@ -606,7 +611,7 @@ function whipModal(n, L, bySpv) {
     <div class="mfoot"><span class="sp"></span>${bySpv ? '<button class="btn pri" data-wok>OK</button>' : '<button class="btn" data-wlater>Remind Me in 1 Hour</button><button class="btn pri" data-wgo>On It!</button>'}</div></div>`;
   document.body.appendChild(el); whipSound(); el.querySelector('.wstage').addEventListener('click', whipSound);
   el.onclick = e => { if (e.target.closest('[data-wlater]')) { try { localStorage.setItem('gx-whip-snooze', String(Date.now() + 3600e3)); } catch (er) {} el.remove(); }
-    else if (e.target.closest('[data-wgo]')) { el.remove(); FILTER = ME && ME !== 'SPV' ? 'p:' + ME : 'all'; render(); const t = document.querySelector('#tasks, .tasks'); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+    else if (e.target.closest('[data-wgo]')) { el.remove(); FILTER = ME && ME !== 'SPV' ? 'mine' : 'all'; FSET = true; render(); const t = document.querySelector('#tasks, .tasks'); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
     else if (e.target.closest('[data-wok]') || e.target === el) el.remove(); };
 }
 /* Reminder banner on each person's own dashboard — grey cat patrols back and forth and cracks the whip while tasks are overdue */
@@ -692,7 +697,7 @@ function renderNudge() {
   else if (AUTH.spv) { const P = CFG.roster.map(r => [r[0], overdueOf(r[0]).length]).filter(x => x[1]); if (P.length) html = `<b>Overdue in this team:</b> ${P.map(([n, k]) => `<span class="nt">${esc(nick(n))} <i>· ${k} task${k > 1 ? 's' : ''}</i></span>`).join('')}`; }
   if (!html) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="nudge"><div class="nmsg">${html}<button class="btn sm" type="button" data-nview>View Tasks</button></div><div class="ntrack"><div class="walker">${greyCat(true)}</div></div></div>`;
-  el.querySelector('[data-nview]').onclick = () => { FILTER = AUTH.spv || !ME || ME === 'SPV' ? 'all' : 'p:' + ME; render(); const t = document.querySelector('#list'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  el.querySelector('[data-nview]').onclick = () => { FILTER = AUTH.spv || !ME || ME === 'SPV' ? 'all' : 'mine'; FSET = true; render(); const t = document.querySelector('#list'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 }
 function maybeWhip() { renderNudge();
   if (!LOADED.t || !LOADED.b || !ME || ME === 'SPV' || maybeWhip.done) return; const L = overdueOf(ME); if (!L.length) return; maybeWhip.done = true;
@@ -740,8 +745,11 @@ function render() {
   const open = TASKS.filter(t => t.status !== 'DONE'), late = open.filter(t => t.due && t.due < today());
   $('#kpis').innerHTML = `<div class="kpi"><span>Active tasks</span><b>${open.length}</b></div><div class="kpi o"><span>In progress</span><b>${open.filter(t => t.status === 'IN PROGRESS').length}</b></div>
     <div class="kpi r"><span>Overdue</span><b>${late.length}</b></div><div class="kpi g"><span>Done (60 days)</span><b>${TASKS.length - open.length}</b></div>`;
-  const F = [['all', 'All Team Tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
-  $('#filter').innerHTML = F.map(([k, l]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === FILTER}">${esc(l)}</button>`).join('');
+  const isMem = !!(ME && ME !== 'SPV');
+  if (!FSET) FILTER = isMem ? 'mine' : 'all';   // logged in as a team member → only their own tasks first
+  const F = isMem ? [['mine', '👤 My Tasks'], ...(SHOWTM ? [['all', 'All Team Tasks'], ...CFG.roster.filter(([f]) => f !== ME).map(([f, k]) => ['p:' + f, k])] : [])] : [['all', 'All Team Tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
+  $('#filter').innerHTML = F.map(([k, l]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === FILTER}">${esc(l)}</button>`).join('') + (isMem ? `<button class="chip" data-ftm aria-expanded="${SHOWTM}">${SHOWTM ? '✕ Hide Teammates' : "👥 See Teammates' Tasks"}</button>` : '');
+  renderToday();
   const list = TASKS.filter(t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? mine(t) : true) : t.assignee === FILTER.slice(2) || !t.assignee);
   const SEC = [['DAILY', 'Daily Task', 'Routine', 1], ['ONEOFF', 'One-time Task', '', 1], ['MONTHLY', 'Monthly Task', 'Routine', 1], ['FERRE', "Pak Ferre's Tasks", '', 0], ['', 'Other tasks', '', 0]];
   const secOf = t => { const k = String(t.section || '').toUpperCase(); if (k === 'WEEKLY') return 'ONEOFF';   // no Weekly section on the team dashboard — shown as one-time
@@ -787,7 +795,7 @@ async function patch(t, upd) {
   if (r && r.status === 200 && j.task) { Object.assign(t, j.task); if (j.next && !TASKS.some(y => y.id === j.next.id)) TASKS.push(j.next); render(); toast(j.next ? '🔁 Done — next one created for ' + GXREP.fmt(j.next.due) : 'Saved ✓ — SPV can see this update'); }
   else toast('Save failed' + (j && j.error ? ': ' + j.error : ''));
 }
-$('#filter').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { FILTER = b.dataset.f; render(); } };
+$('#filter').onclick = e => { if (e.target.closest('[data-ftm]')) { SHOWTM = !SHOWTM; if (!SHOWTM) { FILTER = 'mine'; } FSET = true; return render(); } const b = e.target.closest('[data-f]'); if (b) { FILTER = b.dataset.f; FSET = true; render(); } };
 $('#list').onclick = e => {
   if (e.target.closest('[data-eos]')) return eosModal();
   if (e.target.closest('[data-eosl]')) return eosHistory();
@@ -812,8 +820,8 @@ function localOp(b, noStore) {   // preview tanpa server: logika sama dengan /ap
   if (b.op === 'roster.add') { if (D.roster.some(x => x.name.toLowerCase() === b.name.toLowerCase())) return 'Name already exists.'; D.roster.push({ name: b.name, nick: b.nick || b.name.split(' ')[0] }); }
   else if (b.op === 'roster.del') D.roster = D.roster.filter(x => x.name !== b.name);
   else if (b.op === 'roster.edit') { const x = D.roster.find(y => y.name === b.name); if (x) x.nick = b.nick || x.nick; }
-  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, due: b.due || '', due_time: b.due ? b.due_time || '' : '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by, ...(b.repeat ? { repeat: b.repeat } : {}) });
-  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { const was = x.status; ['status', 'note', 'assignee', 'due', 'due_time', 'title'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); if ('repeat' in b) { if (b.repeat) x.repeat = b.repeat; else delete x.repeat; }
+  else if (b.op === 'task.add') D.tasks.unshift({ id, title: b.title, by: b.by, assignee: b.assignee, links: b.links || [], atts: b.atts || [], due: b.due || '', due_time: b.due ? b.due_time || '' : '', note: b.note || '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by, ...(b.repeat ? { repeat: b.repeat } : {}) });
+  else if (b.op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (x) { const was = x.status; ['status', 'note', 'assignee', 'due', 'due_time', 'title', 'links', 'atts'].forEach(k => { if (b[k] != null) x[k] = b[k]; }); if ('repeat' in b) { if (b.repeat) x.repeat = b.repeat; else delete x.repeat; }
     if (b.status === 'DONE' && was !== 'DONE' && x.repeat && window.GXREP) { const nd = GXREP.next(x.repeat, x.due); if (nd) D.tasks.unshift({ id: id + 'n', title: x.title, by: x.by, assignee: x.assignee, due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: b.by, repeat: x.repeat }); delete x.repeat; }
     x.updated_at = now; x.upd_by = b.by; } }
   else if (b.op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);
@@ -857,13 +865,49 @@ const fmtDT = t => t && t.due ? fmtD(t.due) + (t.due_time ? ' · ' + t.due_time 
 /* late = past the due date, or due today and the due time has passed (WITA) */
 const pastDue = t => { if (!t || !t.due || t.status === 'DONE') return false; const t0 = witaToday(); if (t.due < t0) return true; if (t.due > t0 || !t.due_time) return false; return new Date(Date.now() + 8 * 36e5).toISOString().slice(11, 16) > t.due_time; };
 const fmtT = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/* 📎 task attachments: images are resized in the browser, PDFs up to ~1.4 MB */
+const attH = t => (t.atts || []).length ? `<div class="lks">${t.atts.map(a => `<button type="button" class="atc" data-att="${esc(a.id)}" data-aty="${esc(a.type)}" data-anm="${esc(a.name)}" title="Open attachment">${a.type === 'application/pdf' ? '📄' : '🖼'} ${esc(a.name)}</button>`).join('')}</div>` : '';
+function fileData(f) { return new Promise((ok, no) => {
+  if (/^image\//.test(f.type) && !/gif/.test(f.type)) { const img = new Image(), u = URL.createObjectURL(f); img.onload = () => { const M = 1600, k = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); }; img.onerror = () => no(new Error('Cannot read the image')); img.src = u; return; }
+  const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Cannot read the file')); r.readAsDataURL(f); }); }
+async function attUpload(f) {
+  if (!/^image\/|^application\/pdf$/.test(f.type)) { toast('Only images or PDF can be attached'); return null; }
+  if (!ME) { needLogin(); return null; }
+  try { const data = await fileData(f); if (data.length > 1900000) { toast('File too big (max ±1.4 MB)'); return null; }
+    const name = (f.name && f.name !== 'image.png' ? f.name : 'Screenshot ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '.jpg').slice(0, 80), type = data.slice(5, data.indexOf(';'));
+    if (!BD.online) { const id = 'al' + Date.now().toString(36); try { sessionStorage.setItem('gx-att-' + id, data); } catch (e) {} return { id, name, type }; }
+    const r = await jget('/api/todo?board=' + TEAM, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'att.add', by: ME, name, data }) });
+    if (r && r.status === 200 && r.j.att) return r.j.att; toast('Upload failed — ' + ((r && r.j && (r.j.detail || r.j.error)) || 'check your connection')); } catch (e) { toast(e.message); }
+  return null;
+}
+document.addEventListener('click', async e => { const b = e.target.closest('[data-att]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  let data = null; try { data = sessionStorage.getItem('gx-att-' + b.dataset.att); } catch (er) {}
+  if (!data) { const r = await jget('/api/todo?board=' + TEAM + '&att=' + encodeURIComponent(b.dataset.att)); data = r && r.status === 200 && r.j.data; }
+  if (!data) return toast('Attachment not found');
+  if (/^data:image\//.test(data)) { const z = document.createElement('div'); z.className = 'attz'; z.innerHTML = `<img alt="${esc(b.dataset.anm)}" src="${data}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
+  const bin = atob(data.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })); const w = window.open(url, '_blank'); if (!w) { const a = document.createElement('a'); a.href = url; a.download = b.dataset.anm || 'attachment.pdf'; a.click(); } }, true);
+/* 📝 Today's Updates — only today's daily updates (history via 📅), sits above the Daily Task list with + Add Task */
+function renderToday() {
+  const el = $('#tdy'); if (!el) return; const t0 = witaToday(), who = ME && ME !== 'SPV' ? ME : null;
+  const L = (((BD.data || {}).eos) || []).filter(r => r.date === t0 && (AUTH.spv || !who || r.by === who || r.all || (r.to || []).includes(who))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const mineDone = who && L.some(r => r.by === who);
+  el.innerHTML = `<div class="xsec"><div class="xsec-h"><h2>📝 Today's Updates</h2><span class="cnt">${new Date(t0 + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${L.length} update${L.length === 1 ? '' : 's'}</span><span class="sp" style="flex:1"></span>
+    <button type="button" class="btn sm" data-tdyh>📅 History</button>${who ? `<button type="button" class="btn sm${mineDone ? '' : ' pri'}" data-tdyw>✍ ${mineDone ? 'Add Another Update' : "Write Today's Update"}</button>` : ''}<button type="button" class="btn sm pri" data-tdya>+ Add Task</button></div>
+    ${L.length ? L.map(r => { const c = (r.comments || []).length; return `<div class="tdy-it" data-tdyo="${esc(r.id)}"><span class="hov-av">${esc(nick(r.by).slice(0, 1).toUpperCase())}</span><div class="tdy-b"><div class="tdy-m"><b>${esc(nick(r.by))}</b>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${r.all ? ' · 👥 team' : ''}${c ? ' · 💬 ' + c : ''}</div><div class="tdy-t">${atHi(r.text)}</div></div></div>`; }).join('') : `<div class="tdy-e">No updates yet today.${who ? ' Write yours at the end of your shift ✍' : ''}</div>`}</div>`;
+}
+$('#tdy').addEventListener('click', e => {
+  if (e.target.closest('[data-tdya]')) return taskModal();
+  if (e.target.closest('[data-tdyw]')) return eosModal();
+  if (e.target.closest('[data-tdyh]')) return eosHistory();
+  const o = e.target.closest('[data-tdyo]'); if (o) { const r = (((BD.data || {}).eos) || []).find(x => x.id === o.dataset.tdyo); if (r) eosView(r); } });
 function renderBoard() {
   const T = BD.data.tasks || [];
   const pass = t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? (t.assignee === ME || t.by === ME || !t.assignee) : true) : (t.assignee === FILTER.slice(2) || (!t.assignee));
   const L = T.filter(pass).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999')), dn = L.filter(t => t.status === 'DONE').length;
   $('#btCnt').textContent = `${dn}/${L.length} done`;
   $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Note</th></tr></thead><tbody>
-    ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
+    ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${linkH(t)}${attH(t)}${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
       <td>${stSel(t, 'data-bxs')}</td><td><span class="xas">${t.assignee === 'SPV' ? '⭐ Putri Izza<small>review</small>' : t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td>
       <td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.note)}</div></td></tr>`).join('')}</tbody></table></div>`
     : '<div class="xempty">No team tasks yet. Click <b>+ New task</b>.</div>';
@@ -872,7 +916,7 @@ function boardView(t) {
   const el = document.createElement('div'); el.className = 'md';
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${rich(t.title)}</h3>
     <div class="vmeta">${t.assignee === 'SPV' ? '<span class="tag spv">⭐ For Putri Izza · review</span>' : `<span class="tag acc">${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole Team'}</span>`}${t.by ? `<span class="tag">by ${esc(nick(t.by))}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}</div>
-    ${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}
+    ${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}${linkH(t)}${attH(t)}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
     <div class="f"><label>Note / Update</label><textarea rows="3" maxlength="2000" placeholder="Note / update…">${esc(t.note)}</textarea></div>
     ${t.upd_by ? `<div class="upd">Last update by ${esc(nick(t.upd_by))} · ${fmtT(t.updated_at)}</div>` : ''}
@@ -1019,13 +1063,23 @@ function taskModal(t) {
     <div class="f"><label>Due Date &amp; Time (optional)</label><div class="dtw"><input type="date" data-f="due" value="${esc(t ? t.due : '')}"><input type="time" data-f="due_time" value="${esc(t ? t.due_time || '' : '')}" aria-label="Due time"></div></div>
     <div class="f"><label>Repeat</label>${GXREP.html(t && t.repeat, t && t.due)}</div>
     ${t ? '' : '<div class="f"><label>Note (optional)</label><textarea data-f="note" rows="3" maxlength="2000"></textarea></div>'}
+    <div class="f"><label>🔗 Links (optional)</label><div data-lrows></div><button type="button" class="btn sm" data-addl>+ Link</button></div>
+    <div class="f"><label>📎 Attachments (optional — image or PDF, you can also paste a screenshot)</label><div class="apend" data-apend></div><label class="btn sm" style="margin-top:6px;cursor:pointer">📎 Attach File<input type="file" accept="image/*,application/pdf" multiple hidden data-afile></label></div>
     <div class="mfoot"><span class="sp"></span><button type="button" class="btn" data-x>Cancel</button><button class="btn pri">${t ? 'Save' : 'Create task'}</button></div></form>`;
   document.body.appendChild(el); el.querySelector('textarea').focus();
-  el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
+  const LR = el.querySelector('[data-lrows]'), AP = el.querySelector('[data-apend]'); let atts = [...((t && t.atts) || [])], busy = 0;
+  const addL = (l = {}) => { const r = document.createElement('div'); r.className = 'lrow'; r.innerHTML = `<input data-ll placeholder="Title (e.g. Account Data)" maxlength="80" value="${esc(l.label || '')}"><input data-lu placeholder="https://…" value="${esc(l.url || '')}" inputmode="url"><button type="button" class="btn" aria-label="Remove link">✕</button>`; r.querySelector('button').onclick = () => r.remove(); LR.appendChild(r); return r; };
+  ((t && t.links) || []).forEach(addL);
+  const paintA = () => { AP.innerHTML = atts.map((a, i) => `<span>${a.type === 'application/pdf' ? '📄' : '🖼'} ${esc(a.name)}<button type="button" data-arm="${i}" aria-label="Remove">✕</button></span>`).join('') + (busy ? '<span>Uploading…</span>' : ''); };
+  const addFiles = async files => { for (const f of files) { busy++; paintA(); const a = await attUpload(f); busy--; if (a) atts.push(a); paintA(); } };
+  paintA(); el.querySelector('[data-afile]').onchange = e => addFiles([...e.target.files]);
+  el.addEventListener('paste', e => { const f = [...((e.clipboardData || {}).items || [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean); if (f.length) { e.preventDefault(); addFiles(f); } });
+  el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove(); if (e.target.closest('[data-addl]')) { addL().querySelector('input').focus(); return; } const rm = e.target.closest('[data-arm]'); if (rm) { atts.splice(+rm.dataset.arm, 1); paintA(); } };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const v = k => (el.querySelector(`[data-f="${k}"]`) || {}).value;
     const title = (v('title') || '').trim(); if (!title) return;
-    const repeat = GXREP.read(el, v('due'));
-    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', repeat } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', note: v('note') || '', repeat });
+    const repeat = GXREP.read(el, v('due')); if (busy) return toast('Wait — the attachment is still uploading');
+    const links = [...LR.querySelectorAll('.lrow')].map(r => ({ label: r.querySelector('[data-ll]').value.trim(), url: r.querySelector('[data-lu]').value.trim() })).filter(l => l.url).map(l => ({ ...l, url: /^https?:\/\//i.test(l.url) ? l.url : 'https://' + l.url }));
+    const ok = await bop(t ? { op: 'task.upd', id: t.id, title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', repeat, links, atts } : { op: 'task.add', title, assignee: v('assignee'), due: v('due'), due_time: v('due') ? v('due_time') : '', note: v('note') || '', repeat, links, atts });
     if (ok) { el.remove(); if (!t && v('assignee') && v('assignee') !== ME) toast(v('assignee') === 'SPV' ? 'Sent to Putri Izza for review ✓' : 'Task assigned to ' + nick(v('assignee')) + ' ✓'); } };
 }
 function rosterModal() {
@@ -1918,5 +1972,6 @@ loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.h
 <script src="visit-report.js"></script>
 <script>window.RTE_SEL='textarea:not([data-f="text"]):not([data-plain])';</script><script src="gx-keys.js"></script><script src="gx-repeat.js"></script><script src="rte.js"></script>
 <script src="rfo-report.js"></script><script>window.gxMe = () => ME;</script><script src="season.js"></script>
+<script src="gx-nav.js" defer></script>
 </body>
 </html>

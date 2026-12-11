@@ -23,7 +23,7 @@ code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
 <body>
 <main>
   <h1>📅 Shift Sync</h1>
-  <p class="sub">Brings the active month's Helpdesk &amp; Account Manager shift schedule from CSO Workspace into the team dashboards. No password or token is stored — it runs in your own logged-in browser.</p>
+  <p class="sub">Brings the active month's Helpdesk &amp; Account Manager shift schedule from CSO Workspace <b>Public Recap</b> (exactly as published, incl. swaps) into the team dashboards. No password or token is stored — it runs in your own logged-in browser.</p>
 
   <div class="card"><h2>Status</h2><div id="st">Checking…</div><div id="last"></div><div id="res"></div></div>
 
@@ -54,19 +54,19 @@ code{background:#F4F4F5;border-radius:6px;padding:1px 6px;font-size:13px}
   const CSO = 'https://cso-workspace.dps.globalxtreme.net', ME = location.origin;
   const st = document.getElementById('st'), res = document.getElementById('res'), last = document.getElementById('last');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* Public Recap reader (CSO Workspace ?tab=publik) — only the Helpdesk and Account Manager tables, exactly as published */
+  const PUB = "const pubRecap=async()=>{const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];\nconst hex=c=>{const m=String(c).match(/[0-9.]+/g);if(!m||m.length<3||(m[3]!=null&&+m[3]===0))return '';return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('');};\nconst ttl=t=>{let el=t;for(let k=0;k<8&&el;k++){el=el.parentElement;if(!el)break;const tx=[...el.childNodes].filter(n=>!(n.contains&&n.contains(t))).map(n=>n.textContent).join(' ').trim();if(tx)return tx;}return '';};\nlet f=null,d=document;if(!/tab=publik/.test(location.search)){f=document.createElement('iframe');f.style.cssText='position:fixed;left:-4000px;top:0;width:1600px;height:900px;opacity:0;pointer-events:none';f.src='/?tab=publik';document.body.appendChild(f);}\ntry{let last='',same=0;for(let i=0;i<90;i++){await new Promise(x=>setTimeout(x,700));d=f?f.contentDocument:document;if(!d)continue;const T=[...d.querySelectorAll('table')].filter(t=>/^(Helpdesk|Account Manager)/.test(ttl(t)));const sig=T.map(t=>t.innerText.length).join(',');if(T.length===2&&sig===last){if(++same>=2)break;}else same=0;last=sig;}\nconst hd=[...d.querySelectorAll('h1,h2,h3')].map(x=>x.textContent).find(x=>/Schedule Recap/.test(x))||'';const mm=hd.match(/(January|February|March|April|May|June|July|August|September|October|November|December) ([0-9]{4})/);if(!mm)throw new Error('Public Recap not found');\nconst m=mm[2]+'-'+String(MN.indexOf(mm[1])+1).padStart(2,'0'),teams={HD:[],AM:[]},col={};\n[...d.querySelectorAll('table')].forEach(t=>{const tt=ttl(t),k=/^Helpdesk/.test(tt)?'HD':/^Account Manager/.test(tt)?'AM':'';if(!k)return;const H=[...t.rows[0].cells].map(c=>parseInt(c.textContent,10));\n[...t.rows].slice(1).forEach(r=>{if(r.cells.length<3)return;const name=r.cells[0].textContent.trim().replace(/^[0-9]+[.] */,'');if(!name)return;const days={};\n[...r.cells].slice(1).forEach((c,i)=>{const dn=H[i+1],v=c.textContent.trim();if(!dn||!v)return;days[m+'-'+String(dn).padStart(2,'0')]=v;if(!col[v]){const st=getComputedStyle(c);col[v]={bg:hex(st.backgroundColor),fg:hex(st.color)};}});teams[k].push({name,nick:'',days});});});\nif(!teams.HD.length&&!teams.AM.length)throw new Error('Helpdesk / Account Manager not found in Public Recap');return{month:m,teams,col};}finally{if(f)f.remove();}};";
   /* bookmarklet: runs on CSO Workspace with the user's own session, reads HD + AM shifts, hands them to this page */
   const BM = `(async()=>{try{if(location.origin!=='${CSO}')return alert('Open CSO Workspace first, then click GX Shift Sync.');
 const tok=JSON.parse(localStorage.getItem('sb-cso-workspace-auth-token')||'null');if(!tok||!tok.access_token)return alert('Please log in to CSO Workspace first.');
 const src=[...document.scripts].map(s=>s.src).concat([...document.querySelectorAll('link[rel=modulepreload]')].map(l=>l.href)).filter(Boolean);let key='';
 for(const u of src){const t=await(await fetch(u)).text();const m=t.match(/["'\`](eyJ[\\w-]{10,}\\.[\\w-]{10,}\\.[\\w-]{10,})["'\`]/);if(m){key=m[1];break;}}
 const H={apikey:key,Authorization:'Bearer '+tok.access_token};const g=async q=>{const r=await fetch('/supabase/rest/v1/'+q,{headers:H});if(!r.ok)throw new Error('read failed ('+r.status+')');return r.json();};
-const now=new Date(Date.now()+8*36e5),months=[0].map(k=>new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+k,1)).toISOString().slice(0,7));
-const ag=await g('agents?select=id,name,nickname,sub_division,active&sub_division=in.(helpdesk,account_manager)&active=eq.true&order=name.asc');
-const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg');const out=[];
-for(const m of months){const[y,mm]=m.split('-').map(Number),last=new Date(Date.UTC(y,mm,0)).getUTCDate();
-const sub=await g('submissions?select=agent_id,date,shift_code&sub_division=in.(helpdesk,account_manager)&date=gte.'+m+'-01&date=lte.'+m+'-'+last+'&limit=5000');if(!sub.length)continue;
-const teams={HD:[],AM:[]};ag.forEach(a=>{const days={};sub.filter(s=>s.agent_id===a.id).forEach(s=>{days[s.date]=s.shift_code;});(a.sub_division==='helpdesk'?teams.HD:teams.AM).push({name:a.name,nick:a.nickname||'',days});});out.push({month:m,teams});}
-const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});
+${PUB}
+const ag=await g('agents?select=name,nickname&sub_division=in.(helpdesk,account_manager)');
+const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg');const P=await pubRecap();const nk={};ag.forEach(a=>{nk[a.name]=a.nickname||'';});
+['HD','AM'].forEach(k=>P.teams[k].forEach(p=>{p.nick=nk[p.name]||'';}));const out=[{month:P.month,teams:P.teams}];
+const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});Object.entries(P.col).forEach(([c,x])=>{const o=codes[c]||{label:c};codes[c]={...o,bg:x.bg||o.bg,fg:x.fg||o.fg};});
 const w=window.open('${ME}/shift-sync','gxshift');const msg={type:'gx-shift',months:out,codes};let n=0;
 const iv=setInterval(()=>{try{w.postMessage(msg,'${ME}');}catch(e){}if(++n>60)clearInterval(iv);},500);
 addEventListener('message',e=>{if(e.origin==='${ME}'&&e.data==='gx-shift-ok')clearInterval(iv);});}catch(e){alert('GX Shift Sync: '+e.message);}})();`;
@@ -78,10 +78,9 @@ const hdr=async()=>{const tok=JSON.parse(localStorage.getItem('sb-cso-workspace-
 const g=async q=>{const r=await fetch('/supabase/rest/v1/'+q,{headers:await hdr()});if(!r.ok)throw new Error('read failed ('+r.status+')');return r.json();};
 const post=(q,b)=>fetch(ME+'/api/todo?'+q,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({...b,key:K})}).then(r=>r.ok);
 const bd=document.createElement('div');bd.style.cssText='position:fixed;right:14px;bottom:14px;z-index:99999;background:#111;color:#fff;font:600 12px system-ui,sans-serif;padding:8px 13px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)';bd.textContent='GX Live Sync…';document.body.appendChild(bd);
-async function shift(){const now=new Date(Date.now()+8*36e5),m=now.toISOString().slice(0,7),[y,mm]=m.split('-').map(Number),last=new Date(Date.UTC(y,mm,0)).getUTCDate();
-const sub=await g('submissions?select=agent_id,date,shift_code&sub_division=in.(helpdesk,account_manager)&date=gte.'+m+'-01&date=lte.'+m+'-'+last+'&limit=5000');if(!sub.length)return;
-const cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg'),teams={HD:[],AM:[]};AG.forEach(a=>{const days={};sub.filter(s=>s.agent_id===a.id).forEach(s=>{days[s.date]=s.shift_code;});(a.sub_division==='helpdesk'?teams.HD:teams.AM).push({name:a.name,nick:a.nickname||'',days});});
-const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});await post('shift=1',{months:[{month:m,teams}],codes});}
+${PUB}
+async function shift(){const P=await pubRecap(),cat=await g('shift_code_catalog?select=code,label,time_range,type,color_bg,color_fg'),nk={};(AG||[]).forEach(a=>{nk[a.name]=a.nickname||'';});['HD','AM'].forEach(k=>P.teams[k].forEach(p=>{p.nick=nk[p.name]||'';}));
+const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});Object.entries(P.col).forEach(([c,x])=>{const o=codes[c]||{label:c};codes[c]={...o,bg:x.bg||o.bg,fg:x.fg||o.fg};});await post('shift=1',{months:[{month:P.month,teams:P.teams}],codes});}
 async function tick(){try{if(!AG||Date.now()-agAt>6e5){AG=await g('agents?select=id,name,nickname,sub_division&sub_division=in.(helpdesk,account_manager)&active=eq.true&order=name.asc');agAt=Date.now();}
 const ids=AG.map(a=>a.id).join(','),d0=new Date(Date.now()+8*36e5).toISOString().slice(0,10),from=new Date(Date.parse(d0+'T00:00:00Z')-8*36e5).toISOString();
 const [ci,log]=await Promise.all([g('pc_checkins?select=agent_id,pc_id,status,since&agent_id=in.('+ids+')'),g('pc_checkin_log?select=agent_id,action,created_at&agent_id=in.('+ids+')&created_at=gte.'+from+'&order=created_at.asc&limit=2000')]);

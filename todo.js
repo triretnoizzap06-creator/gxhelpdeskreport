@@ -183,6 +183,8 @@ export default async function handler(req, res) {
       const key = 'team-board-' + team.toLowerCase();
       const read = async () => { const row = must(await db().from('gx_docs').select('data,revision').eq('key', key).maybeSingle()); const d = (row && row.data) || {};
         return { data: { roster: Array.isArray(d.roster) ? d.roster : null, tasks: Array.isArray(d.tasks) ? d.tasks : [], notes: Array.isArray(d.notes) ? d.notes : [], eos: Array.isArray(d.eos) ? d.eos : [], presence: d.presence && typeof d.presence === 'object' && !Array.isArray(d.presence) ? d.presence : {}, transfers: Array.isArray(d.transfers) ? d.transfers.slice(0, 100) : [], archived: Array.isArray(d.archived) ? d.archived.slice(0, 100) : [] }, revision: row ? row.revision : null }; };
+      if (req.method === 'GET' && q.get('att')) { const id = String(q.get('att')); if (!/^a[a-z0-9]{8,30}$/.test(id)) return json(res, { error: 'not-found' }, 404);
+        const { d } = await docOf('bd-att-' + id); if (!d || !d.data || d.team !== team) return json(res, { error: 'not-found' }, 404); res.setHeader('cache-control', 'private, max-age=86400'); return json(res, { data: d.data, name: d.name, type: d.type }); }
       if (req.method === 'GET') { let [sc, r] = await Promise.all([readSchedule(), read()]); if (await runSchedule(sc)) [sc, r] = await Promise.all([readSchedule(), read()]); return json(res, { board: r.data, revision: r.revision, canRoster: authed(req) || teamAuthed(req), schedule: sc.list.filter(x => x.team === team || x.to === team) }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), op = str(b.op, 20), now = new Date().toISOString();
@@ -211,8 +213,16 @@ export default async function handler(req, res) {
         return json(res, { board: cur.data, revision: cur.revision, schedule: (await readSchedule()).list.filter(x => x.team === team || x.to === team) });
       }
       if (nm(b.by) === 'SPV' && !spv) return json(res, { error: 'spv-login-required', detail: 'Hanya SPV yang bisa menulis sebagai SPV.' }, 401);
+      /* lampiran task (gambar / PDF, sudah dikecilkan di browser) — disimpan terpisah, task hanya menyimpan id + nama */
+      if (op === 'att.add') { if (!spv && !mem) return json(res, { error: 'member-login-required', detail: 'Login dulu untuk melampirkan file.' }, 401);
+        const data = String(b.data || ''), m = data.match(/^data:(image\/(?:png|jpeg|webp|gif)|application\/pdf);base64,[A-Za-z0-9+/=]+$/);
+        if (!m) return json(res, { error: 'bad-file', detail: 'Hanya gambar (PNG/JPG/WebP/GIF) atau PDF.' }, 400); if (data.length > 1900000) return json(res, { error: 'too-large', detail: 'File maksimal ±1,4 MB.' }, 413);
+        const id = 'a' + randomUUID().replace(/-/g, '').slice(0, 20); await saveDoc('bd-att-' + id, d => { Object.assign(d, { data, type: m[1], name: str(b.name, 80) || 'attachment', team, by: mem ? mem.name : 'SPV', at: now }); });
+        return json(res, { ok: true, att: { id, name: str(b.name, 80) || 'attachment', type: m[1] } }); }
       if ((op === 'note.seen' || op === 'eos.seen') && !spv) return json(res, { error: 'spv-login-required' }, 401);
       if (/^roster\./.test(op) && !authed(req) && !teamAuthed(req)) return json(res, { error: 'team-login-required', detail: 'Masukkan password tim untuk mengubah anggota.' }, 401);
+      const xtra = o => ({ links: (Array.isArray(o.links) ? o.links : []).map(l => ({ label: str(l && l.label, 80).trim(), url: str(l && l.url, 600).trim() })).filter(l => /^https?:\/\/[^\s]+$/i.test(l.url)).slice(0, 8),
+        atts: (Array.isArray(o.atts) ? o.atts : []).map(a => ({ id: str(a && a.id, 40), name: str(a && a.name, 80), type: str(a && a.type, 40) })).filter(a => /^a[a-z0-9]{8,30}$/.test(a.id)).slice(0, 6) });
       for (let t = 0; t < 6; t++) {
         const cur = await read(), D = cur.data;
         /* roster bawaan baru disimpan saat anggota diubah — operasi lain (task, notes, status) tidak boleh mengosongkan roster */
@@ -223,11 +233,11 @@ export default async function handler(req, res) {
         else if (op === 'roster.del') { const name = nm(b.name); D.roster = D.roster.filter(x => x.name !== name); }
         else if (op === 'roster.edit') { const x = D.roster.find(y => y.name === nm(b.name)); if (x) x.nick = nm(b.nick) || x.nick; }
         else if (op === 'task.add') { const title = str(b.title, 300).trim(); if (!title) err = 'Judul task wajib diisi.';
-          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), ...(okRule(b.repeat) ? { repeat: okRule(b.repeat) } : {}) }); }
+          else D.tasks.unshift({ id: randomUUID(), title, by: nm(b.by), assignee: nm(b.assignee), ...xtra(b), due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : '', due_time: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') && okTime(b.due_time) ? b.due_time : '', note: str(b.note, 2000), status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), ...(okRule(b.repeat) ? { repeat: okRule(b.repeat) } : {}) }); }
         else if (op === 'task.upd') { const x = D.tasks.find(y => y.id === b.id); if (!x) err = 'Task tidak ditemukan.'; else { if (['NOT STARTED', 'PLAN', 'IN PROGRESS', 'DONE'].includes(b.status)) { const was = x.status; x.status = b.status; x.doneAt = b.status === 'DONE' ? now : null;
               if (b.status === 'DONE' && was !== 'DONE' && x.eos) { const e = (D.eos || []).find(y => y.id === x.eos); if (e && (e.to || []).includes(x.assignee)) e.ack = { ...(e.ack && typeof e.ack === 'object' ? e.ack : {}), [x.assignee]: now }; }
-              if (b.status === 'DONE' && was !== 'DONE' && x.repeat) { const nd = nextDue(x.repeat, x.due); if (nd) D.tasks.unshift({ id: randomUUID(), title: x.title, by: x.by, assignee: x.assignee, due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), repeat: x.repeat }); delete x.repeat; } }
-            if ('repeat' in b) { const r = okRule(b.repeat); if (r) x.repeat = r; else delete x.repeat; } if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
+              if (b.status === 'DONE' && was !== 'DONE' && x.repeat) { const nd = nextDue(x.repeat, x.due); if (nd) D.tasks.unshift({ id: randomUUID(), title: x.title, by: x.by, assignee: x.assignee, links: x.links || [], atts: x.atts || [], due: nd, due_time: x.due_time || '', note: '', status: 'NOT STARTED', at: now, updated_at: now, upd_by: nm(b.by), repeat: x.repeat }); delete x.repeat; } }
+            if ('repeat' in b) { const r = okRule(b.repeat); if (r) x.repeat = r; else delete x.repeat; } if ('links' in b || 'atts' in b) Object.assign(x, xtra(b)); if (b.note != null) x.note = str(b.note, 2000); if (b.assignee != null) x.assignee = nm(b.assignee); if (b.due != null) { x.due = /^\d{4}-\d{2}-\d{2}$/.test(b.due) ? b.due : ''; x.due_time = x.due && okTime(b.due_time) ? b.due_time : ''; } if (b.title != null && str(b.title, 300).trim()) x.title = str(b.title, 300).trim();
             if (b.reply != null && spv) { x.spvReply = str(b.reply, 2000); x.spvAt = now; }   // balasan / hasil review SPV
             x.updated_at = now; x.upd_by = nm(b.by); } }
         else if (op === 'task.del') D.tasks = D.tasks.filter(y => y.id !== b.id);

@@ -489,7 +489,7 @@ async function loadMonth() {
     banner('w', '<b>Mode preview</b> — server not connected, changes are not saved. Once deployed to Vercel + <b>spv-schema.sql</b> run, data is saved online.');
   } else { ST.tasks = []; ST.mode = 'error'; banner('e', errText(r)); }
   fillMonths(); renderTodo();
-  if (ST.mode !== 'error') fixDia();
+  if (ST.mode !== 'error') { fixDia(); linkBilling(); }
 }
 function fillMonths() {
   const set = new Set([...ST.months, ymNow(), ST.month]);
@@ -699,6 +699,19 @@ $('#inv25Btn').onclick = async () => {
   toast(`${add.length} team tasks created ✓`); fillMonths();
 };
 /* DIA: mulai Nov 2026 pakai sheet Outstanding Bills — Dedicated Package yang baru */
+/* Billing 25 tasks ("Update Recap Billing — <group>" / "Update INV VIP tgl 25 — <group>"): attach that group's Account Data link
+   (from Reminder Bill - VIP) + the Reminder Bill sheet to whoever the task is assigned to — only links that are missing are added */
+let billLinked = '';
+async function linkBilling() {
+  if (ST.mode === 'preview' || billLinked === ST.month) return; billLinked = ST.month;
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  for (const t of ST.tasks.filter(x => x.team && /^(Update Recap Billing|Update INV VIP tgl 25)\s*[—–-]\s*/i.test(x.title))) {
+    const g = norm(t.title.replace(/^(Update Recap Billing|Update INV VIP tgl 25)\s*[—–-]\s*/i, '')), row = INV25.find(r => norm(r[2]) === g); if (!row) continue;
+    const want = [L(row[4] || 'Account Data', row[3]), L('Reminder Bill 25 — VIP', T_LINK.bill + '#gid=138707526')].filter(l => l.url), have = t.links || [];
+    const add = want.filter(w => !have.some(h => String(h.url).split('#')[0].split('?')[0] === String(w.url).split('#')[0].split('?')[0]));
+    if (add.length) await saveTask({ ...t, links: [...have, ...add] }, true);
+  }
+}
 async function fixDia() {
   if (ST.month < '2026-11') return;
   for (const t of ST.tasks.filter(x => /DIA/i.test(x.title) && (x.links || []).some(l => /1ExYcFHKlltt91fRtwnYrG6G6_a__nnrIQ98Y19jw9gI/.test(l.url)))) {
@@ -1036,5 +1049,6 @@ loadInbox(); setInterval(() => { if (!document.hidden && !document.activeElement
 <script>window.RTE_SEL='textarea';window.RTE_SKIP='#h1wrap,#tab-react';</script><script src="rte.js"></script>
 <script src="season.js"></script>
 <script src="gx-bell.js"></script>
+<script src="gx-nav.js" defer></script>
 </body>
 </html>

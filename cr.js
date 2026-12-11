@@ -1,5 +1,5 @@
-/* Improvement boards (GX Connect Improvement · TMRW Labs Improvement) — tickets for the software team.
-   GXCR.mount(el, { spv: true, board: 'gx'|'tmrw' })   → Helpdesk Management: add / edit / status / priority / images / comments
+/* Improvement boards (GX Connect · GX One · TMRW Labs Improvement) — tickets for the software team.
+   GXCR.mount(el, { spv: true, board: 'gx'|'gxone'|'tmrw' })   → Helpdesk Management: add / edit / status / priority / images / comments
    GXCR.mount(el, { key: '…', board })                 → /tickets viewer: join with a name, then read + comment (with images) + edit/delete own comments
    Data: /api/todo?cr=<board> (GET board, POST ops), images: /api/todo?cr=<board>&img=<id>. */
 (function () {
@@ -38,6 +38,7 @@
 .cr-cm{display:flex;gap:10px;padding:10px 0;border-top:1px solid #F2F2F4}.cr-cm:first-child{border-top:0}
 .cr-av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:#E0E7FF;color:#3730A3}.cr-av.me{background:#FEF3C7;color:#92400E}
 .cr-cm b{font-size:13.5px}.cr-cm time{color:#8E8E93;font-size:12px;margin-left:6px}.cr-cm .t{white-space:pre-wrap;font-size:14px;margin-top:2px;line-height:1.45}.cr-cm .src{font-size:11px;color:#8E8E93;margin-left:6px}
+.cr-chk{display:grid;gap:2px;margin:2px 0 6px}.cr-chi{display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:9px;font-size:14px;line-height:1.45;cursor:pointer}.cr-chi:hover{background:#F4F4F5}.cr-chi input{width:17px;height:17px;margin:2px 0 0;accent-color:#1E9E50;flex:none;cursor:pointer}.cr-chi.on span{color:#8E8E93;text-decoration:line-through}.cr-chh{font-size:12.5px;font-weight:700;color:#3A3A3C;margin:8px 8px 2px}.cr-prog{font-size:11.5px;font-weight:700;color:#1E9E50}
 .cr-cbox{display:grid;gap:8px;margin-top:8px}.cr-cbox textarea{min-height:70px}
 .cr-cimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cr-cimgs .cr-ci{position:relative;width:84px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--c-line);background:#F4F4F5;cursor:zoom-in}.cr-cimgs img{width:100%;height:100%;object-fit:cover}
 .cr-cimgs .cr-ci button{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:11px;cursor:pointer;line-height:1}
@@ -54,6 +55,14 @@
   /* **bold** (from Ctrl/⌘+B in the editor) → <b> */
   const rich = s => esc(s).replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<b>$1</b>');
   const plainTx = s => String(s == null ? '' : s).replace(/\*\*/g, '');
+  /* ✅ Details as a checklist: every line of the request is an item ("- [x]" = done). Lines ending with ":" stay as small headings. */
+  const CHK = /^\s*(?:[-*•]|\d+[.)])?\s*\[( |x|X)\]\s*(.*)$/;
+  const chkItems = body => String(body || '').split('\n').map((l, i) => { const m = l.match(CHK); if (m) return { i, done: m[1] !== ' ', text: m[2] };
+    const t = l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim(); if (!t) return null; if (/:\s*$/.test(t) && t.length < 80) return { i, head: true, text: t }; return { i, done: false, text: t }; }).filter(Boolean);
+  const chkCount = body => { const L = chkItems(body).filter(x => !x.head); return { n: L.length, d: L.filter(x => x.done).length }; };
+  const chkToggle = (body, i) => { const L = String(body || '').split('\n'), l = L[i], m = l.match(CHK); const t = m ? m[2] : l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim(); L[i] = '- [' + (m && m[1] !== ' ' ? ' ' : 'x') + '] ' + t; return L.join('\n'); };
+  const chkHtml = (t, can) => { const L = chkItems(t.body); if (!L.length) return ''; const c = chkCount(t.body);
+    return `<div class="cr-lab">Checklist · ${c.d}/${c.n} done</div><div class="cr-chk">${L.map(x => x.head ? `<div class="cr-chh">${rich(x.text)}</div>` : `<label class="cr-chi${x.done ? ' on' : ''}"><input type="checkbox" data-chk="${x.i}" ${x.done ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${rich(x.text)}</span></label>`).join('')}</div>`; };
   const fmt = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : '';
   const fmtS = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Makassar' }) : '';
   const ppill = p => { const x = PRL[p] || PRL.NORMAL; return `<span class="cr-pill" style="color:${x[2]};background:${x[3]};font-weight:700">${x[1]}</span>`; };
@@ -65,7 +74,7 @@
 
   function mount(root, opt) {
     if (!document.getElementById('cr-css')) { const st = document.createElement('style'); st.id = 'cr-css'; st.textContent = css; document.head.appendChild(st); }
-    const SPV = !!opt.spv, KEY = opt.key || '', BID = opt.board === 'tmrw' ? 'tmrw' : 'gx', CRQ = '/api/todo?cr=' + BID;
+    const SPV = !!opt.spv, KEY = opt.key || '', BID = ['tmrw', 'gxone'].includes(opt.board) ? opt.board : 'gx', CRQ = '/api/todo?cr=' + BID, BNAME = { gx: 'GX Connect', tmrw: 'TMRW Labs', gxone: 'GX One' };
     /* viewer identity: name + random browser id (lets them edit / delete their own comments) */
     const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } };
     let ME = SPV ? 'Putri Izza' : ls('gx-cr-name'), VID = SPV ? '' : ls('gx-cr-vid');
@@ -85,7 +94,7 @@
       const groups = ST.map(([k, lab, fg]) => { const L = T.filter(t => t.status === k && pass(t)).sort((a, b) => k === 'DONE' ? String(lastAct(b)).localeCompare(String(lastAct(a))) : (PO[a.priority] ?? 1) - (PO[b.priority] ?? 1) || a.no - b.no); if (!L.length) return '';
         return `<section class="cr-grp"><div class="cr-gh"><span style="width:9px;height:9px;border-radius:50%;background:${fg}"></span>${lab} · ${L.length}</div><div class="cr-list">${L.map((t, ix) => { const c = (t.comments || []), lc = c[c.length - 1];
           return `<button class="cr-row" type="button" data-t="${esc(t.id)}"><span class="cr-no">${ix + 1}</span><span><div class="cr-tt">${esc(t.title)}${isNew(t) ? '<span class="cr-new">NEW</span>' : ''}</div><div class="cr-pv">${esc(plainTx(lc ? lc.by + ': ' + lc.text : String(t.body || '').split('\n').find(Boolean) || ''))}</div></span>
-            <span class="cr-meta">${(t.imgs || []).length ? '🖼 ' + t.imgs.length : ''}${c.length ? '<span>💬 ' + c.length + '</span>' : ''}<span>${fmtS(lastAct(t))}</span>${t.priority === 'HIGH' ? ppill('HIGH') : ''}${pill(t.status)}</span></button>`; }).join('')}</div></section>`; }).join('');
+            <span class="cr-meta">${(() => { const k = chkCount(t.body); return k.n > 1 ? `<span class="cr-prog">☑ ${k.d}/${k.n}</span>` : ''; })()}${(t.imgs || []).length ? '🖼 ' + t.imgs.length : ''}${c.length ? '<span>💬 ' + c.length + '</span>' : ''}<span>${fmtS(lastAct(t))}</span>${t.priority === 'HIGH' ? ppill('HIGH') : ''}${pill(t.status)}</span></button>`; }).join('')}</div></section>`; }).join('');
       root.innerHTML = `<div class="cr-hd"><div><h2>${esc(B.title || 'Improvement')}</h2><p>${esc(B.to ? 'To: ' + B.to : '')}${B.to ? ' · ' : ''}${T.length} tickets${SPV ? '' : ' · you can read and comment'}</p>${SPV ? '' : `<div class="cr-who">Joined as <b>${esc(ME)}</b> · <button type="button" data-cr-rename>Change name</button></div>`}</div><span class="cr-sp"></span>
         ${SPV ? `<button class="cr-b" type="button" data-cr-link>🔗 Copy Viewer Link</button><a class="cr-b" data-cr-open target="_blank" rel="noopener" href="/tickets?b=${BID}&k=${esc(B.key || '')}">Open Viewer ↗</a><button class="cr-b pri" type="button" data-cr-add>+ New Request</button>` : ''}</div>
         ${SPV && (B.viewers || []).length ? `<div class="cr-vw">👥 Joined via link: ${B.viewers.slice().sort((a, b) => String(b.last || b.at).localeCompare(String(a.last || a.at))).map(v => `<b title="Last active ${esc(fmt(v.last || v.at))}">${esc(v.name)}</b>`).join(', ')}</div>` : ''}
@@ -94,7 +103,7 @@
     }
     async function load() { if (!SPV && !ME) return gate(); try { const j = await api(); S.board = j.board; list(); if (S.open) detail(S.open, true); } catch (e) { root.innerHTML = `<div class="cr-empty">${esc(e.message)}</div>`; } }
     function gate(prev) {
-      root.innerHTML = `<div class="cr-join"><h2>👋 Join the ${BID === 'tmrw' ? 'TMRW Labs' : 'GX Connect'} Improvement board</h2><p>Enter your name to view the tickets. Your name is shown on every comment you write, and you can edit or delete your own comments later.</p>
+      root.innerHTML = `<div class="cr-join"><h2>👋 Join the ${BNAME[BID]} Improvement board</h2><p>Enter your name to view the tickets. Your name is shown on every comment you write, and you can edit or delete your own comments later.</p>
         <form data-join><input class="cr-in" data-jn placeholder="Your full name (e.g. Wawan Rahmawan)" maxlength="60" required value="${esc(prev || '')}" aria-label="Your name"><button class="cr-b pri" type="submit">Join →</button></form></div>`;
       const f = root.querySelector('[data-join]'), i = f.querySelector('[data-jn]'); i.focus();
       f.onsubmit = async e => { e.preventDefault(); const nm = i.value.trim().replace(/\s+/g, ' '); if (nm.length < 2) { toast('Please write your name'); return; }
@@ -111,10 +120,11 @@
         <div style="font-size:12px;color:#8E8E93">Created ${fmt(t.at)}${t.solvedAt ? ' · solved ' + fmt(t.solvedAt) : ''}</div>
         ${SPV ? `<div class="cr-row2" style="gap:18px;align-items:flex-end"><div><div class="cr-lab">Status</div><div class="cr-seg">${['NOT_STARTED', 'HOLD', 'PROGRESS', 'DONE'].map(x => STL[x]).map(([k, l, fg, bg]) => `<button type="button" data-st="${k}" style="${normS(t.status) === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div></div>
           <div><div class="cr-lab">Priority</div><div class="cr-seg">${PR.map(([k, l, fg, bg]) => `<button type="button" data-pr="${k}" style="${(t.priority || 'NORMAL') === k ? `background:${bg};color:${fg}` : ''}">${l}</button>`).join('')}</div></div></div>
+          ${chkHtml(t, true)}
           <div class="cr-lab">Title</div><input class="cr-in" data-ti value="${esc(t.title)}" maxlength="200">
-          <div class="cr-lab">Details (current · request · purpose)</div><textarea class="cr-ta" data-bo maxlength="8000">${esc(t.body)}</textarea>
-          <div class="cr-row2" style="margin-top:8px"><button class="cr-b dk sm" type="button" data-save>Save Changes</button><span class="cr-sp"></span><button class="cr-b sm red" type="button" data-del>Delete Ticket</button></div>`
-        : (t.body ? `<div class="cr-lab">Details</div><div class="cr-body">${rich(t.body)}</div>` : '')}
+          <div class="cr-lab">Details — one change per line (each line becomes a checklist item; a line ending with ":" is a heading)</div><textarea class="cr-ta" data-bo maxlength="8000">${esc(t.body)}</textarea>
+          <div class="cr-row2" style="margin-top:8px"><button class="cr-b dk sm" type="button" data-save>Save Changes</button><span class="cr-sp"></span><select class="cr-in" data-mvto style="width:auto;padding:6px 10px;font-size:12.5px" aria-label="Move to board"><option value="">Move to…</option>${Object.entries(BNAME).filter(([k]) => k !== BID).map(([k, n]) => `<option value="${k}">${esc(n)} Improvement</option>`).join('')}</select><button class="cr-b sm red" type="button" data-del>Delete Ticket</button></div>`
+        : (t.body ? chkHtml(t, false) : '')}
         <div class="cr-lab">Screenshots ${(t.imgs || []).length ? '· ' + t.imgs.length : ''}</div>
         <div class="cr-imgs">${(t.imgs || []).map(i => `<div class="cr-im" data-im="${esc(i)}"><img alt="Screenshot" data-src="${esc(i)}">${SPV ? `<button type="button" data-rmimg="${esc(i)}" aria-label="Remove image">✕</button>` : ''}</div>`).join('')}
           ${SPV ? '<label class="cr-add">＋ Add Screenshot<br><small>or paste (Ctrl/⌘+V)</small><input type="file" accept="image/*" multiple hidden data-file></label>' : (t.imgs || []).length ? '' : '<div style="color:#8E8E93;font-size:13px">No screenshots.</div>'}</div>
@@ -150,6 +160,7 @@
         catch (er) { if (snap) { S.board = JSON.parse(snap); list(); if (MD && S.open) detail(S.open, true); } toast('Not saved — ' + er.message); return false; } };
       const st = e.target.closest('[data-st]'); if (st) return go({ op: 'ticket.upd', id: t.id, status: st.dataset.st }, 'Status → ' + STL[st.dataset.st][1], x => { x.status = st.dataset.st; });
       const pr = e.target.closest('[data-pr]'); if (pr) return go({ op: 'ticket.upd', id: t.id, priority: pr.dataset.pr }, 'Priority → ' + PRL[pr.dataset.pr][1], x => { x.priority = pr.dataset.pr; });
+      const ck = e.target.closest('[data-chk]'); if (ck && SPV) { const nb = chkToggle(t.body, +ck.dataset.chk); return go({ op: 'ticket.upd', id: t.id, body: nb }, ck.checked ? 'Checked ✓' : 'Unchecked', x => { x.body = nb; }); }
       if (e.target.closest('[data-save]')) { const ti = MD.querySelector('[data-ti]').value, bo = MD.querySelector('[data-bo]').value; return go({ op: 'ticket.upd', id: t.id, title: ti, body: bo }, 'Saved ✓', x => { if (ti.trim()) x.title = ti.trim(); x.body = bo; }); }
       if (e.target.closest('[data-del]')) { if (confirm('Delete ticket "' + t.title + '"? This cannot be undone.')) { await go({ op: 'ticket.del', id: t.id }, 'Ticket deleted'); MD && MD.remove(); MD = null; S.open = null; } return; }
       const ri = e.target.closest('[data-rmimg]'); if (ri) { e.stopPropagation(); const L2 = (t.imgs || []).filter(x => x !== ri.dataset.rmimg); return go({ op: 'ticket.upd', id: t.id, imgs: L2 }, 'Screenshot removed', x => { x.imgs = L2; }); }
@@ -166,6 +177,9 @@
         if (!(await go({ op: 'comment', id: t.id, by: nm, text: tx, imgs: im }, 'Comment sent ✓', x => { (x.comments = x.comments || []).push({ id: 'tmp' + Date.now(), by: nm, text: tx, imgs: im, at: new Date().toISOString(), spv: SPV, mine: true }); }))) { S.pend = im; detail(t.id, true); const cb = MD && MD.querySelector('[data-cbox]'); if (cb) cb.value = tx; } }
     }
     root.addEventListener('change', e => { if (e.target.matches('[data-file]')) upload([...e.target.files]); });
+    document.addEventListener('change', async e => { if (!MD || !MD.contains(e.target) || !e.target.matches('[data-mvto]') || !e.target.value) return; const to = e.target.value, id = S.open;
+      if (!confirm('Move this ticket (with its comments & screenshots) to ' + BNAME[to] + ' Improvement?')) { e.target.value = ''; return; }
+      try { const j = await api({ op: 'ticket.move', id, to }); S.board = j.board; MD.remove(); MD = null; S.open = null; list(); toast('Moved to ' + BNAME[to] + ' Improvement ✓'); } catch (er) { toast(er.message); e.target.value = ''; } });
     document.addEventListener('change', e => { if (!MD || !MD.contains(e.target)) return; if (e.target.matches('[data-file]')) upload([...e.target.files]); if (e.target.matches('[data-cfile]')) attach([...e.target.files], false); if (e.target.matches('[data-efile]')) attach([...e.target.files], true); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && MD && !document.querySelector('.cr-zoom')) { MD.remove(); MD = null; S.open = null; } });
     root.addEventListener('input', e => { if (e.target.matches('.cr-q')) { S.q = e.target.value; const pos = e.target.selectionStart; list(); const q = root.querySelector('.cr-q'); q.focus(); q.setSelectionRange(pos, pos); } });
@@ -177,6 +191,7 @@
       if (e.target.closest('[data-cr-add]')) { const title = prompt('New request — short title (e.g. "Export Excel - add CID column"):'); if (!title || !title.trim()) return;
         try { const j = await api({ op: 'ticket.add', title: title.trim(), status: 'NOT_STARTED', priority: 'NORMAL', body: 'Current:\n\nRequest:\n\nPurpose:' }); S.board = j.board; list(); detail(j.item.id); toast('Request created — add details & screenshots'); } catch (er) { toast(er.message); } }
     });
+    if (SPV && BID === 'gx') (async () => { try { const r = await api({ op: 'migrate.gxone', to: 'gxone' }); if (r && r.moved) { S.board = r.board; list(); toast(r.moved + ' GX One request' + (r.moved > 1 ? 's' : '') + ' moved to GX One Improvement ✓'); } } catch (e) {} })();
     load(); setInterval(() => { if (!document.hidden && !MD && (SPV || ME)) load(); }, 60000); setTimeout(markSeen, 4000);
     return { reload: load };
   }

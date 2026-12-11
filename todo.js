@@ -253,6 +253,8 @@ export default async function handler(req, res) {
             /* 🤝 serah terima (@mention di kolom Hand Over) → langsung jadi task untuk orang itu; ✓ Done di task = handover selesai */
             const ho = (Array.isArray(b.ho) ? b.ho : []).map(h => ({ to: nm(h && h.to), text: str(h && h.text, 260).trim() })).filter(h => h.to && h.to !== by && R.includes(h.to) && h.text).slice(0, 12);
             const hoDue = /^\d{4}-\d{2}-\d{2}$/.test(b.ho_due || '') ? b.ho_due : '';
+            /* hand-over lines without an @mention → one Team Task for the whole team */
+            (Array.isArray(b.hoAll) ? b.hoAll : []).map(x => str(x, 260).trim()).filter(Boolean).slice(0, 12).forEach(tx => D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + tx, 300), by, assignee: '', due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid }));
             ho.forEach(h => { if (!to.includes(h.to)) to.push(h.to); D.tasks.unshift({ id: randomUUID(), title: str('🤝 Handover from ' + nk + ': ' + h.text, 300), by, assignee: h.to, due: hoDue, due_time: '', note: 'Auto-created from ' + nk + "'s daily update", status: 'NOT STARTED', at: now, updated_at: now, upd_by: by, eos: eid }); });
             D.eos.unshift({ id: eid, by, at: now, date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : now.slice(0, 10), shift: str(b.shift, 40),
             text, to, all: !!b.all, seen: false, ...(ho.length ? { ho: ho.map(h => h.to) } : {}) }); } }
@@ -369,6 +371,24 @@ export default async function handler(req, res) {
       const now = new Date().toISOString(); await saveDoc(KEY, d => { d.people = people; d.at = now; d.shiftReq = d.shiftReq || null; });
       return json(res, { ok: true, at: now, n: Object.keys(people).length });
     }
+    /* 📄 Customer Visit Report history — saved per CID, editable, auto-deleted after 7 days (team members / SPV only) */
+    if (q.get('visit') != null) {
+      const KEY = 'visit-history', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai History.' }, 401);
+      const cut = Date.now() - 7 * 864e5, live = L => (Array.isArray(L) ? L : []).filter(x => Date.parse(x.updated_at || x.at || 0) > cut);
+      const cidKey = v => String(v || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 40);
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { items: live(d && d.items).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))) }); }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req), now = new Date().toISOString(), cid = cidKey(b.cid), by = mv ? mv.name : authed(req) ? 'SPV' : str(b.by, 80);
+      if (!cid) return json(res, { error: 'cid-required', detail: 'Isi Circuit ID (CID) dulu.' }, 400);
+      if (b.op === 'del') { await saveDoc(KEY, d => { d.items = live(d.items).filter(x => x.cid !== cid); }); return json(res, { ok: true }); }
+      const F = b.F && typeof b.F === 'object' ? b.F : null; if (!F) return json(res, { error: 'bad' }, 400);
+      if (JSON.stringify(F).length > 30000) return json(res, { error: 'too-large' }, 413);
+      let item = null;
+      await saveDoc(KEY, d => { const L = live(d.items), x = L.find(y => y.cid === cid);
+        item = { cid, cidRaw: str(b.cid, 60), F, style: str(b.style, 20), lang: str(b.lang, 4), mask: b.mask !== false, prep: str(b.prep, 80), by: x ? x.by : by, at: x ? x.at : now, updated_at: now, upd_by: by };
+        d.items = [item, ...L.filter(y => y.cid !== cid)].slice(0, 300); });
+      return json(res, { ok: true, item });
+    }
     if (q.get('shift') != null) {
       const KEY = 'team-shift-schedule';
       if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null } : null }); }
@@ -438,8 +458,8 @@ export default async function handler(req, res) {
        SPV edits everything; whoever holds the viewer key (?k=) must join with a name, then can read, comment (with images) and edit/delete their own comments.
        Viewer identity = random browser id (vid) — never returned to others; comments carry mine:true for their author. */
     if (q.get('cr') != null) {
-      const BID = q.get('cr') === 'tmrw' ? 'tmrw' : 'gx', CRK = BID === 'tmrw' ? 'cr-board-tmrw' : 'cr-board', spv = authed(req), k = String(q.get('k') || ''), okVid = v => /^[a-z0-9]{16,40}$/.test(String(v || ''));
-      const DEF_T = { gx: 'GX Connect Improvement', tmrw: 'TMRW Labs Improvement' }[BID];
+      const CRKEY = { gx: 'cr-board', tmrw: 'cr-board-tmrw', gxone: 'cr-board-gxone' }, BID = CRKEY[q.get('cr')] ? q.get('cr') : 'gx', CRK = CRKEY[BID], spv = authed(req), k = String(q.get('k') || ''), okVid = v => /^[a-z0-9]{16,40}$/.test(String(v || ''));
+      const DEF_T = { gx: 'GX Connect Improvement', tmrw: 'TMRW Labs Improvement', gxone: 'GX One Improvement' }[BID];
       /* statuses follow the to-do list: Not Started / In Progress / Hold / Done (old SOLVED → DONE, PLAN → NOT_STARTED) */
       const ST4 = ['NOT_STARTED', 'PROGRESS', 'HOLD', 'DONE'], PRI = ['HIGH', 'NORMAL', 'LOW'];
       const normT = t => { if (t.status === 'SOLVED') t.status = 'DONE'; if (t.status === 'PLAN') t.status = 'NOT_STARTED'; if (!ST4.includes(t.status)) t.status = 'NOT_STARTED'; if (!PRI.includes(t.priority)) t.priority = 'NORMAL'; return t; };
@@ -461,6 +481,19 @@ export default async function handler(req, res) {
         const data = String(b.data || ''); if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 1600000) return json(res, { error: 'bad-image', detail: 'Gambar tidak valid / terlalu besar.' }, 400);
         const id = 'i' + randomUUID().replace(/-/g, '').slice(0, 12);
         await saveDoc('cr-img-' + id, d => { d.data = data; d.w = +b.w || 0; d.h = +b.h || 0; d.at = now; }); return json(res, { ok: true, id });
+      }
+      /* SPV: move a ticket (with its comments & screenshots) to another board · one-time: GX One requests on GX Connect → GX One Improvement */
+      if (op === 'ticket.move' || op === 'migrate.gxone') {
+        const to = op === 'migrate.gxone' ? 'gxone' : String(b.to || ''); if (!CRKEY[to] || to === BID) return json(res, { error: 'bad-request', detail: 'Pilih board tujuan.' }, 400);
+        const isOne = t => /\bgx\s*-?\s*one\b|\bgxone\b/i.test(String(t.title || '') + ' ' + String(t.body || '').slice(0, 400));
+        let moved = [];
+        await saveDoc(CRK, D => { D.tickets = Array.isArray(D.tickets) ? D.tickets : [];
+          if (op === 'migrate.gxone') { if (BID !== 'gx' || D.gxoneMoved) return false; moved = D.tickets.filter(isOne); D.gxoneMoved = now; }
+          else moved = D.tickets.filter(t => t.id === b.id);
+          const ids = new Set(moved.map(t => t.id)); D.tickets = D.tickets.filter(t => !ids.has(t.id)); D.updatedAt = now; });
+        if (moved.length) await saveDoc(CRKEY[to], D => { D.tickets = Array.isArray(D.tickets) ? D.tickets : []; if (!D.key) D.key = randomUUID().replace(/-/g, '').slice(0, 24); if (!D.title) D.title = { gx: 'GX Connect Improvement', tmrw: 'TMRW Labs Improvement', gxone: 'GX One Improvement' }[to];
+          let no = D.tickets.reduce((a, t) => Math.max(a, +t.no || 0), 0); moved.forEach(t => { D.tickets.push({ ...t, no: ++no, movedFrom: BID, movedAt: now, updated_at: now }); }); D.updatedAt = now; });
+        const { d: NB2 } = await docOf(CRK); return json(res, { ok: true, moved: moved.length, board: pub(NB2 || {}, vid) });
       }
       let err = '', out = null, NB = null;
       await saveDoc(CRK, D => { NB = D;
@@ -532,7 +565,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && q.get('secrets')) {
       const team = q.get('secrets');
       if (!TEAMS.includes(team)) return json(res, { error: 'bad-team' }, 400);
-      if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'team-login-required' }, 401);
+      const mm = memberOf(req);   // anggota yang login hanya melihat Tools & Access timnya sendiri
+      if (!authed(req) && !teamAuthed(req) && !(mm && (!mm.team || mm.team === team))) return json(res, { error: 'team-login-required' }, 401);
       const row = must(await db().from('gx_docs').select('data').eq('key', 'team-secrets').maybeSingle());
       return json(res, { secrets: (row && row.data && row.data[team]) || {} });
     }

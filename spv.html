@@ -219,8 +219,8 @@ main{max-width:1400px;margin:0 auto;padding:22px 20px 60px}
 
   <!-- ================= CHANGE REQUESTS (GX Connect → software team) ================= -->
   <section id="tab-cr" class="hidden">
-    <div class="crsw" role="tablist" aria-label="Improvement boards"><button type="button" data-crb="gx" aria-pressed="true">GX Connect Improvement</button><button type="button" data-crb="tmrw" aria-pressed="false">TMRW Labs Improvement</button></div>
-    <div id="crRoot-gx"></div><div id="crRoot-tmrw" class="hidden"></div>
+    <div class="crsw" role="tablist" aria-label="Improvement boards"><button type="button" data-crb="gx" aria-pressed="true">GX Connect Improvement</button><button type="button" data-crb="gxone" aria-pressed="false">GX One Improvement</button><button type="button" data-crb="tmrw" aria-pressed="false">TMRW Labs Improvement</button></div>
+    <div id="crRoot-gx"></div><div id="crRoot-gxone" class="hidden"></div><div id="crRoot-tmrw" class="hidden"></div>
   </section>
 
   <!-- ================= LINKS ================= -->
@@ -353,7 +353,7 @@ const H = {
   bill: 'https://docs.google.com/spreadsheets/d/19mNgXyeEei_hIwdwS9gfphbzlbPVjdn-/edit?gid=138707526#gid=138707526',
   stock: 'https://docs.google.com/spreadsheets/d/1Brq63FiZW9er98YiZQorjMRjYtojwy6ofuqeC3TVdIg/edit?gid=0#gid=0',
   vouch: 'https://docs.google.com/spreadsheets/d/1G4vmz3Ic_SCD6NKnzLVDOFaHLqzMg6wcj7m4OVst2Ec/edit?gid=0#gid=0',
-  react: 'https://glow-point-48716998.figma.site/',
+  react: '/reactivation?y=2026',   // live viewer (was a static Figma) — updates itself from Recap Reactivation
   ai6: 'https://docs.google.com/spreadsheets/d/1I-f17viyAmsAqm2fIDf_YOlS28SG7k66ywAD1Nxr6fI/edit?gid=0#gid=0',
   kat: 'https://www.figma.com/make/Q14wKSakut2DPzwoZqt7qf/Scope-Penanganan-Helpdesk-Customer-Support',
   sop: 'https://www.figma.com/make/4dlhK0WIMX8zgXY3xvseCn/Flow-Helpdesk',
@@ -489,7 +489,7 @@ async function loadMonth() {
     banner('w', '<b>Mode preview</b> — server not connected, changes are not saved. Once deployed to Vercel + <b>spv-schema.sql</b> run, data is saved online.');
   } else { ST.tasks = []; ST.mode = 'error'; banner('e', errText(r)); }
   fillMonths(); renderTodo();
-  if (ST.mode !== 'error') { fixDia(); linkBilling(); }
+  if (ST.mode !== 'error') { fixDia(); linkBilling(); ensureIntracity(); }
 }
 function fillMonths() {
   const set = new Set([...ST.months, ymNow(), ST.month]);
@@ -699,6 +699,46 @@ $('#inv25Btn').onclick = async () => {
   toast(`${add.length} team tasks created ✓`); fillMonths();
 };
 /* DIA: mulai Nov 2026 pakai sheet Outstanding Bills — Dedicated Package yang baru */
+/* 🏢 Intracity — 1 monthly task per partner, due the 25th, links crawled from Reminder Bill - VIP › Reminder Intracity.
+   Assignee by nickname → full name + team are looked up in the live HD / AM rosters (fallback below). Created automatically once per month when /spv opens. */
+const INTRA = [
+  ['CAI', 'Almira', 'https://docs.google.com/spreadsheets/d/16PzC9LjmtsJ_E5lItkaywvYUZ7uHHZA7RHxQHR500oU/edit', 'Account Data - CAI'],
+  ['Metrosolusi', 'Carol', 'https://docs.google.com/spreadsheets/d/1Z3IW4WQZUt18EW9oj_iHnwPZn7lSDUUOX6WLvomysrg/edit', 'Account Data - Metrosolusi'],
+  ['GLS', 'Fay', 'https://docs.google.com/spreadsheets/d/174SoqBLjskmnoZEQGsJOzCvdi7wKqEecAB_e0RLVjqY/edit', 'Account Data - GLS'],
+  ['Flynet', 'Almira', 'https://docs.google.com/spreadsheets/d/1IvbEXSAQE556lWO1crVW1RD8LGHy9acogdWTCdKm7Zs/edit', 'Account Data - Flynet'],
+  ['JDN', 'Fay', 'https://docs.google.com/spreadsheets/d/1HfHp4Et3uGdn6PNIpmKY9AuxtjOd--FDBjIRi7bIm7I/edit', 'Account Data JDN - Intracity'],
+  ['Skyline', 'Carol', 'https://docs.google.com/spreadsheets/d/1_J0mBe4Yx8kMfUeyXjX9tTd6o6-HGUhVnuOd83SgmmA/edit', 'Account Data - Skyline'],
+  ['Tridatu', 'Ali', 'https://docs.google.com/spreadsheets/d/1HIC2e99AH9JTMg6i_UXIYUo53s_cgtr7doPrI84G1XU/edit', 'Account Data - Tridatu'],
+  ['ERA', 'Ali', 'https://docs.google.com/spreadsheets/d/1y-T0g5WqlKNSU11heXMkkbsJdvLwtPpnq_FcwoS8-p8/edit', 'Account Data - Era Net'],
+  ['Patmedia', 'Ali', 'https://docs.google.com/spreadsheets/d/1xRDhDabJfF-lp6gFQd-aFY0zZIxltI-eCaFc2zbyl2k/edit', 'Account Data - Patmedia'],
+  ['GAI', 'Rani', 'https://docs.google.com/spreadsheets/d/1rV53_yyrOhKENaTr2Hoyfv-E9kXMRziuszhhC6UK5mI/edit', 'Account Data - GAI'],
+  ['Dewata', 'Rani', 'https://docs.google.com/spreadsheets/d/1rG-ZWwEv8Itd_Cwe4hrFfVej--X_vnhPzAt1C7jXha8/edit', 'Account Data - Dewata'],
+  ['Keshava', 'Rani', 'https://docs.google.com/spreadsheets/d/14XqvGv-CGNZvbZlI4yYp7neTc-EqTlXhvrMIBKFK5WI/edit', 'Account Data - PT. Keshava'],
+  ['STG', 'Sevia', 'https://docs.google.com/spreadsheets/d/1of19pIkAVXA72hdRTwzY-ugZYqWgKuGapQxKc3pHCW4/edit', 'Account Data STG'],
+  ['Interlink', 'Ali', 'https://docs.google.com/spreadsheets/d/1Mw5j6jH7zSOo5Ehl1ES-Uceigp0XJCVNLhp17KpWUe8/edit', 'Account Data - Interlink'],
+  ['Gecko', 'Carol', 'https://docs.google.com/spreadsheets/d/1uEmFdT_AXifUKbGAsOk-gLC69BV6ymKijKjY_fcdAFo/edit', 'Account Data - Encodelight'],
+  ['Jinom', 'Carol', 'https://docs.google.com/spreadsheets/d/1zBB0wSnqpPLz5lvtMOGmGTzydQLsF5qFohauVvQz4Eo/edit', 'Account Data - Jinom'],
+  ['Kliniktech', 'Ali', 'https://docs.google.com/spreadsheets/d/1L5hDmAYVv40QcxvLfpZNs0vw-CMHi9dk5i0-22KLl8U/edit', 'Account Data - Kliniktech'],
+  ['Maxindo', 'Desi', 'https://docs.google.com/spreadsheets/d/1iX2ltocN0o6YT_QbEA2j5KuT5JGUZRtLgcieSvF7JyY/edit', 'Account Data - Maxindo'],
+  ['CNI', 'Sita', 'https://docs.google.com/spreadsheets/d/1V9M_LaByfSwp4XP46KAheiHF6ckJj5nF-4yRajwM0p8/edit', 'Account Data - CNI'],
+  ['Nusanet', 'Sita', 'https://docs.google.com/spreadsheets/d/1unbcxqCgR_aaH22R4SHHkZKWOJk0t2eg/edit', 'Account Data Nusanet']];
+const INTRA_FULL = { almira: 'Almira Yuniar Helvie Farrenza', carol: 'Carolus Evan Putra Edginio', fay: 'Fairuz Artanti Putri', ali: 'Ali Hasbi Ashsidiqi', rani: 'Nilma Syahrani', sevia: 'Aulia Sevi Diana', desi: 'Ni Kadek Desi Mirayani', sita: 'Kadek Arisita Dhyana Putri' };
+const INTRA_SHEET = 'https://docs.google.com/spreadsheets/d/19mNgXyeEei_hIwdwS9gfphbzlbPVjdn-/edit?gid=177940212#gid=177940212';
+const intraTitle = g => 'Update Recap Billing Intracity — ' + g;
+let intraDone = '';
+async function ensureIntracity() {
+  if (ST.mode === 'preview' || ST.mode === 'error' || intraDone === ST.month || ST.month < '2026-12') return; intraDone = ST.month;
+  const have = new Set(ST.tasks.filter(t => t.team).map(t => String(t.title).replace(/\s+/g, ' ').trim().toLowerCase())), miss = INTRA.filter(r => !have.has(intraTitle(r[0]).toLowerCase())); if (!miss.length) return;
+  let flag = 'gx-intra-made-' + ST.month; try { if (localStorage.getItem(flag)) return; } catch (e) {}   // created once per month — tasks you delete on purpose are not re-created
+  const R = []; for (const tm of ['HD', 'AM']) { try { const j = await (await fetch('/api/todo?board=' + tm, { cache: 'no-store', credentials: 'same-origin' })).json(); ((j.board && j.board.roster) || []).forEach(x => R.push({ ...x, team: tm })); } catch (e) {} }
+  const who = nk => { const k = nk.toLowerCase(), full = INTRA_FULL[k]; return R.find(x => String(x.nick || '').toLowerCase() === k) || R.find(x => x.name === full) || R.find(x => String(x.name).toLowerCase().split(' ')[0] === k) || (full ? { name: full, team: ['sevia', 'desi', 'sita'].includes(k) ? 'AM' : 'HD' } : null); };
+  let n = 0;
+  for (const [i, [g, nk, url, label]] of miss.entries()) { const p = who(nk); if (!p) continue;
+    if (await saveTask({ month: ST.month, section: 'MONTHLY', category: 'Intracity', title: intraTitle(g), links: [L(label, url), L('Reminder Bill — Intracity', INTRA_SHEET)], priority: 'High', status: 'NOT STARTED',
+      remarks: 'Update recap billing ' + g + ' (Intracity) setiap tanggal 25 — cara kirim & PIC partner ada di sheet Reminder Bill › Reminder Intracity.', sort: 950 + INTRA.findIndex(r => r[0] === g), assignee: p.name, team: p.team, due: ST.month + '-25' }, true)) n++; }
+  try { localStorage.setItem(flag, '1'); } catch (e) {}
+  if (n) { toast(n + ' Intracity billing tasks created for ' + ymLabel(ST.month) + ' ✓'); fillMonths(); }
+}
 /* Billing 25 tasks ("Update Recap Billing — <group>" / "Update INV VIP tgl 25 — <group>"): attach that group's Account Data link
    (from Reminder Bill - VIP) + the Reminder Bill sheet to whoever the task is assigned to — only links that are missing are added */
 let billLinked = '';
@@ -917,6 +957,15 @@ async function rxSave(y) {
     banner('e', errText(r)); return false; }
   return false;
 }
+const rxRowsHtml = M => M.rows.map((r, i) => `<tr data-i="${i}"><td style="color:var(--muted);font-size:12px;text-align:center">${i + 1}</td><td><input data-f="acc" value="${esc(r.acc)}" placeholder="e.g. Maxindo"></td><td><input data-f="desc" value="${esc(r.desc)}" placeholder="e.g. Batch 1"></td><td class="n"><input data-f="total" inputmode="numeric" value="${r.total ? Math.round(r.total).toLocaleString('id-ID') : ''}" placeholder="0"></td><td class="x"><button type="button" data-rx-del="${i}" aria-label="Remove row">✕</button></td></tr>`).join('');
+/* 📝 List by Template: one line per account → rows appear as you type, saved automatically (viewer link updates) */
+const RX_TPL_HEAD = 'Account | Description | Total';
+const rxLine = l => { l = String(l).replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(); if (!l || /^(account|akun)\b.*\|/i.test(l) || /^(grand\s*)?total\b/i.test(l)) return null;
+  const m = l.match(/(?:rp\.?\s*)?(-?\d[\d.,]*)\s*(?:rb|ribu|k)?\s*$/i); let total = 0, rest = l; if (m && (/rp/i.test(m[0]) || /[|\t:]|\s[-–—]\s/.test(l.slice(0, m.index)) || m[1].replace(/\D/g, '').length >= 4)) { total = rxNum(m[1]) * (/(rb|ribu|k)\s*$/i.test(m[0]) ? 1000 : 1); rest = l.slice(0, m.index); }
+  const P = rest.replace(/[|\t:\-–—\s]+$/, '').split(/\s*[|\t]\s*|\s+[-–—]\s+|\s*:\s+/).map(x => x.trim()).filter(Boolean); if (!P.length && !total) return null;
+  return { acc: (P[0] || '').slice(0, 80), desc: P.slice(1).join(' · ').slice(0, 120), total }; };
+const rxToTpl = M => [RX_TPL_HEAD, ...(M.rows || []).filter(r => r.acc || r.desc || r.total).map(r => [r.acc, r.desc, r.total ? Math.round(r.total).toLocaleString('id-ID') : ''].join(' | '))].join('\n');
+let rxAutoT = null;
 const rxTot = m => ((m && m.rows) || []).reduce((a, r) => a + (+r.total || 0), 0);
 function rxRender() {
   const y = RX.year, D = RX.doc[y] || { months: {} }, ny = rxNowY(), years = []; for (let k = 2026; k <= Math.max(ny + 1, 2027); k++) years.push(k);
@@ -929,13 +978,21 @@ function rxRender() {
   const mi = +k - 1;
   $('#rxEd').innerHTML = `<div class="rx-h"><h3>${RX_MONL[mi]} ${y}</h3><span class="grow"></span><button class="btn sm" data-rx-copy="m">🔗 Copy Month Link</button><a class="btn sm" href="/reactivation?y=${y}&m=${k}" target="_blank" rel="noopener">Open Viewer ↗</a></div>
     <table class="rx-t"><thead><tr><th style="width:34px">No.</th><th>Account / Partner</th><th>Description</th><th class="n">Total (Rp)</th><th class="x"></th></tr></thead>
-    <tbody>${M.rows.map((r, i) => `<tr data-i="${i}"><td style="color:var(--muted);font-size:12px;text-align:center">${i + 1}</td><td><input data-f="acc" value="${esc(r.acc)}" placeholder="e.g. Maxindo"></td><td><input data-f="desc" value="${esc(r.desc)}" placeholder="e.g. Batch 1"></td><td class="n"><input data-f="total" inputmode="numeric" value="${r.total ? Math.round(r.total).toLocaleString('id-ID') : ''}" placeholder="0"></td><td class="x"><button type="button" data-rx-del="${i}" aria-label="Remove row">✕</button></td></tr>`).join('')}</tbody>
+    <tbody>${rxRowsHtml(M)}}</tbody>
     <tfoot><tr><td></td><td colspan="2">Grand Total</td><td class="n" id="rxGT">${rp(rxTot(M))}</td><td></td></tr></tfoot></table>
-    <div class="rx-f"><button class="btn sm" type="button" data-rx-add>+ Row</button><button class="btn sm" type="button" data-rx-paste>📋 Paste from Sheet</button><span class="grow"></span><span class="rx-st" id="rxSt">${RX.dirty ? 'Unsaved changes' : (D.updatedAt ? 'Saved · ' + new Date(D.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')}</span><button class="btn y" type="button" data-rx-save>Save &amp; Update Viewer</button></div>
+    <div class="rx-f"><button class="btn sm" type="button" data-rx-add>+ Row</button><button class="btn sm${RX.tpl ? ' y' : ''}" type="button" data-rx-tpl>📝 List by Template</button><button class="btn sm" type="button" data-rx-paste>📋 Paste from Sheet</button><span class="grow"></span><span class="rx-st" id="rxSt">${RX.dirty ? 'Unsaved changes' : (D.updatedAt ? 'Saved · ' + new Date(D.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')}</span><button class="btn y" type="button" data-rx-save>Save &amp; Update Viewer</button></div>
+    <div id="rxTplBox" class="${RX.tpl ? '' : 'hidden'}"><div style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">One account per line: <b>Account | Description | Total</b> (also works with “-”, “:” or just “Maxindo Rp 1.500.000”). Rows fill in as you type and save automatically — the viewer / presentation link updates by itself.</div><textarea class="rx-paste" id="rxTplTx" data-plain spellcheck="false" style="min-height:180px">${esc(rxToTpl(M))}</textarea></div>
     <div id="rxPasteBox" class="hidden"><textarea class="rx-paste" id="rxPasteTx" placeholder="Copy the rows from Google Sheets / Excel and paste here.&#10;Columns: Account ⇥ Description ⇥ Total   (or Account ⇥ Total)"></textarea><div class="rx-f" style="margin-top:6px"><button class="btn sm" type="button" data-rx-pastego="add">Add Rows</button><button class="btn sm" type="button" data-rx-pastego="replace">Replace All Rows</button></div></div>`;
 }
+function rxMonthsOnly() { const y = RX.year, D = RX.doc[y] || { months: {} }, ny = rxNowY(); const yt = Object.values(D.months).reduce((a, m) => a + rxTot(m), 0); $('#rxYearTot').innerHTML = yt ? `Total ${y}: <b>${rp(yt)}</b>` : '';
+  $$('#rxMonths [data-rx-m]').forEach(b => { const k = b.dataset.rxM, m = D.months[k], t = rxTot(m); b.classList.toggle('empty0', !t); b.querySelector('span').textContent = t ? rp(t) : '—'; b.querySelector('small').textContent = m && m.rows && m.rows.length ? m.rows.length + ' account' + (m.rows.length > 1 ? 's' : '') : 'Not filled'; }); }
 async function rxOpen(y, k) { if (RX.dirty && !confirm('Discard unsaved changes for ' + RX_MONL[+RX.mon - 1] + '?')) return; RX.dirty = false;
   RX.year = y; RX.mon = k || RX.mon || rxNowM(); $('#rxEd').innerHTML = '<div class="empty">Loading…</div>'; await rxLoad(y); rxRender(); }
+$('#tab-react').addEventListener('input', e => { if (e.target.id !== 'rxTplTx') return; const M = RX.doc[RX.year].months[RX.mon];
+  M.rows = e.target.value.split(/\r?\n/).map(rxLine).filter(Boolean); if (!M.rows.length) M.rows = [];
+  $('#rxEd tbody').innerHTML = rxRowsHtml(M.rows.length ? M : { rows: [] }); $('#rxGT').textContent = rp(rxTot(M)); RX.dirty = true; $('#rxSt').textContent = M.rows.length + ' row' + (M.rows.length === 1 ? '' : 's') + ' · saving…';
+  clearTimeout(rxAutoT); rxAutoT = setTimeout(async () => { const y = RX.year, k = RX.mon; if (!RX.doc[y].months[k].rows.length) delete RX.doc[y].months[k]; const ok = await rxSave(y); if (!RX.doc[y].months[k]) RX.doc[y].months[k] = { rows: [] };
+    if (ok) { RX.dirty = false; const st = $('#rxSt'); if (st) st.textContent = '✓ Saved · viewer updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); rxMonthsOnly(); } }, 1200); });
 $('#tab-react').addEventListener('input', e => { const inp = e.target.closest('input[data-f]'); if (!inp) return; const i = +inp.closest('tr').dataset.i, R = RX.doc[RX.year].months[RX.mon].rows[i];
   R[inp.dataset.f] = inp.dataset.f === 'total' ? rxNum(inp.value) : inp.value; RX.dirty = true; $('#rxGT').textContent = rp(rxTot(RX.doc[RX.year].months[RX.mon])); $('#rxSt').textContent = 'Unsaved changes'; });
 $('#tab-react').addEventListener('focusout', e => { const inp = e.target.closest('input[data-f="total"]'); if (inp) { const v = rxNum(inp.value); inp.value = v ? v.toLocaleString('id-ID') : ''; } });
@@ -945,6 +1002,7 @@ $('#tab-react').addEventListener('click', async e => {
   const M = RX.doc[RX.year] && RX.doc[RX.year].months[RX.mon];
   if (e.target.closest('[data-rx-add]')) { M.rows.push({ acc: '', desc: '', total: 0 }); RX.dirty = true; rxRender(); const L = $$('#rxEd tbody input[data-f="acc"]'); L[L.length - 1].focus(); return; }
   const d = e.target.closest('[data-rx-del]'); if (d) { M.rows.splice(+d.dataset.rxDel, 1); RX.dirty = true; rxRender(); return; }
+  if (e.target.closest('[data-rx-tpl]')) { RX.tpl = !RX.tpl; rxRender(); if (RX.tpl) { const ta = $('#rxTplTx'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; }
   if (e.target.closest('[data-rx-paste]')) { $('#rxPasteBox').classList.toggle('hidden'); $('#rxPasteTx').focus(); return; }
   const pg = e.target.closest('[data-rx-pastego]'); if (pg) {
     const rows = $('#rxPasteTx').value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(c => c.some(Boolean))
@@ -959,9 +1017,9 @@ $('#tab-react').addEventListener('click', async e => {
 /* Improvement boards: GX Connect · TMRW Labs (cr.js) — one tab, switch between boards */
 window.__crM = {};
 function crBoard(b) { window.__crB = b; $$('[data-crb]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.crb === b)));
-  ['gx', 'tmrw'].forEach(x => $('#crRoot-' + x).classList.toggle('hidden', x !== b));
+  ['gx', 'gxone', 'tmrw'].forEach(x => $('#crRoot-' + x).classList.toggle('hidden', x !== b));
   if (!window.__crM[b] && window.GXCR) window.__crM[b] = GXCR.mount($('#crRoot-' + b), { spv: true, board: b });
-  const h = b === 'tmrw' ? '#cr-tmrw' : '#cr'; if (location.hash !== h) history.replaceState(null, '', h); }
+  const h = b === 'gx' ? '#cr' : '#cr-' + b; if (location.hash !== h) history.replaceState(null, '', h); }
 document.addEventListener('click', e => { const x = e.target.closest('[data-crb]'); if (x) crBoard(x.dataset.crb); });
 
 /* ======================= MEETINGS · MoM (mom.js) ======================= */
@@ -992,9 +1050,9 @@ $('#qlTools').innerHTML = QL.tools.map(qlc).join(''); $('#qlTeam').innerHTML = Q
 
 /* ======================= tabs ======================= */
 let HT_SYNC = false;
-function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'mom', 'h1', 'react', 'cr', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); if (k === 'cr') crBoard(location.hash === '#cr-tmrw' ? 'tmrw' : (window.__crB || 'gx')); if (k === 'mom') momOpen(); }
+function showTab(k) { if (HT_SYNC && location.hash !== '#' + k) history.replaceState(null, '', '#' + k); $$('.tabs [data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); ['todo', 'mom', 'h1', 'react', 'cr', 'links'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== k)); try { localStorage.setItem('gx-spv-tab', k); } catch (e) {} if (k === 'h1' && MR.ready) openReport(MR.sel); if (k === 'react' && !RX.year) rxOpen(rxNowY(), rxNowM()); if (k === 'cr') crBoard(location.hash === '#cr-tmrw' ? 'tmrw' : location.hash === '#cr-gxone' ? 'gxone' : (window.__crB || 'gx')); if (k === 'mom') momOpen(); }
 $('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
-const HT = { '#todo': 'todo', '#mom': 'mom', '#h1': 'h1', '#react': 'react', '#cr': 'cr', '#cr-tmrw': 'cr', '#links': 'links' };
+const HT = { '#todo': 'todo', '#mom': 'mom', '#h1': 'h1', '#react': 'react', '#cr': 'cr', '#cr-tmrw': 'cr', '#cr-gxone': 'cr', '#links': 'links' };
 if (HT[location.hash]) showTab(HT[location.hash]); else { try { const k = localStorage.getItem('gx-spv-tab'); if (k === 'h1' || k === 'react' || k === 'cr' || k === 'links' || k === 'mom') showTab(k); } catch (e) {} }
 addEventListener('hashchange', () => { if (HT[location.hash]) showTab(HT[location.hash]); });
 HT_SYNC = true;

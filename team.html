@@ -106,6 +106,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .qn .qa{display:flex;gap:2px;opacity:.6}.qn:hover .qa{opacity:1}.qn .qa button{border:0;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer;font-size:12.5px;width:28px;height:28px;border-radius:50%}.qn .qa button:hover{background:rgba(118,118,128,.22)}
 .qn.pinned{border-color:rgba(245,197,24,.7);box-shadow:0 0 0 1px rgba(245,197,24,.5),0 8px 24px rgba(0,0,0,.06)}.qn .qpinb{font-size:12px;margin-right:4px}
 .qn .qa button.on{background:rgba(245,197,24,.3)}.qn .qgrip{display:none;cursor:grab;touch-action:none}[data-sort] .qn .qgrip{display:inline-block}
+[data-sort] .tp{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}.tp.qdrag{position:relative;z-index:30;cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:none}
 [data-sort] .qn{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.qn.qdrag{position:relative;z-index:30;cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:none;opacity:.96}
 body.qsorting{cursor:grabbing}.tn-hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .qn .qt{font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;word-break:break-word;background:rgba(118,118,128,.1);border-radius:16px 16px 16px 6px;padding:10px 12px}
@@ -319,7 +320,7 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
   <div id="tdy"></div>
   <div id="handover"></div>
   <div id="list"></div>
-  <section class="board" id="board"><div class="tools-h"><h2>Tasks from Teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks &amp; notes show up in the 🔔 at the top.</span><button class="btn" id="nAdd" type="button">✉ Write Note</button><button class="btn pri" id="btAdd" type="button">+ New Task</button></div>
+  <section class="board" id="board"><div class="tools-h"><h2>Tasks from Teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks show up in the 🔔 at the top.</span><button id="nAdd" type="button" hidden></button><button class="btn pri" id="btAdd" type="button">+ New Task</button></div>
     <div class="xsec"><div class="xsec-h"><h2>Team Tasks</h2><span class="cnt" id="btCnt"></span></div><div id="btList"></div></div></section>
   <section class="tools"><div class="tools-h"><h2>Tools &amp; Access</h2><span class="sp"></span><span id="tState"></span><button class="btn hidden" id="tEdit">✎ Edit Tools</button><button class="btn hidden" id="tLogin">🔒 SPV Login to Edit</button></div>
     <div id="tUnlock"></div><div id="tools"></div></section>
@@ -385,7 +386,7 @@ async function loginModal() {
   el.onclick = e => { if (e.target === el || e.target.closest('[data-x]')) el.remove(); };
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const b = el.querySelector('button.pri'); b.disabled = true;
     const r = await jget('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ member: 1, name: el.querySelector('[data-f=name]').value, password: el.querySelector('[data-f=pw]').value }) }); b.disabled = false;
-    if (r && r.status === 200) { el.remove(); AUTH.mem = r.j.member; toast('Hi ' + (AUTH.mem.nick || AUTH.mem.name.split(' ')[0]) + ' 👋'); applyAuth(); loadDesk(); try { renderOffice(); } catch (er) {} }
+    if (r && r.status === 200) { el.remove(); AUTH.mem = r.j.member; toast('Hi ' + (AUTH.mem.nick || AUTH.mem.name.split(' ')[0]) + ' 👋'); applyAuth(); loadDesk(); loadTools(); try { renderOffice(); } catch (er) {} }
     else el.querySelector('.err').textContent = (r && r.j && r.j.detail) || 'Login failed'; };
 }
 function pwModal(first) {
@@ -436,7 +437,7 @@ async function loadTools() {
   if (!r || !r.j) { TL.online = false; TL.canEdit = true; TL.data = LSget('gx-preview-tools2', null) || {}; }
   else { TL.canEdit = !!r.j.canEdit; TL.data = r.status === 200 && r.j.data ? r.j.data : {}; TL.rev = r.status === 200 ? r.j.revision : null; }
   ensure(TEAM);
-  if (TL.online) { const c = await jget('/api/login?check=1'); TL.teamCfg = !c || !c.j || c.j.teamConfigured !== false; if (c && c.j && c.j.team) await loadSecrets(); }
+  if (TL.online) { const c = await jget('/api/login?check=1'); TL.teamCfg = !c || !c.j || c.j.teamConfigured !== false; if (c && c.j && (c.j.team || (c.j.member && (!c.j.member.team || c.j.member.team === TEAM)))) await loadSecrets(); }
   $('#tEdit').classList.toggle('hidden', !TL.canEdit); $('#tLogin').classList.toggle('hidden', TL.canEdit || !TL.online); renderTools();
 }
 async function loadSecrets() { const r = await jget('/api/todo?secrets=' + TEAM); if (r && r.status === 200) TL.secrets = r.j.secrets || {}; }
@@ -887,30 +888,60 @@ document.addEventListener('click', async e => { const b = e.target.closest('[dat
   if (/^data:image\//.test(data)) { const z = document.createElement('div'); z.className = 'attz'; z.innerHTML = `<img alt="${esc(b.dataset.anm)}" src="${data}">`; z.onclick = () => z.remove(); document.body.appendChild(z); return; }
   const bin = atob(data.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' })); const w = window.open(url, '_blank'); if (!w) { const a = document.createElement('a'); a.href = url; a.download = b.dataset.anm || 'attachment.pdf'; a.click(); } }, true);
+/* ⏰ Daily-update reminder: 2 hours before MY shift ends (from the synced Shift Schedule), only if I haven't written today's update */
+let SHIFT = null; (async () => { try { const r = await fetch('/api/todo?shift=1', { cache: 'no-store' }); if (r.ok) { SHIFT = (await r.json()).shift; renderToday(); } } catch (e) {} })();
+function shiftEnd(who) {
+  const t0 = witaToday(), M = SHIFT && SHIFT.months && SHIFT.months[t0.slice(0, 7)]; if (!M) return null;
+  const p = [...(M.HD || []), ...(M.AM || [])].find(x => x.name === who || (x.nick && x.nick.toLowerCase() === nick(who).toLowerCase())); const code = p && p.days && p.days[t0]; if (!code) return null;
+  const c = (SHIFT.codes || {})[code] || {}; if (/off|libur|cuti|leave|sick/i.test((c.type || '') + ' ' + (c.label || '')) || code === '0') return null;
+  const T = [...String(c.time || '').matchAll(/(\d{1,2})(?:[:.](\d{2}))?/g)].map(m => +m[1] * 60 + +(m[2] || 0)).filter(x => x <= 24 * 60); if (T.length < 2) return null;
+  let a = T[0], b = T[T.length - 1]; if (b <= a) b += 24 * 60;
+  const f = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), base = Date.parse(t0 + 'T00:00:00+08:00');
+  return { end: f(b), remind: f(b - 120), at: base + (b - 120) * 6e4, endAt: base + b * 6e4 };
+}
+function eosRemind() {
+  const who = ME && ME !== 'SPV' ? ME : null; if (!who || !BD.data) return; const t0 = witaToday();
+  if ((((BD.data || {}).eos) || []).some(r => r.by === who && r.date === t0)) return;
+  const se = shiftEnd(who), now = Date.now(); if (!se || now < se.at || now > se.endAt + 3 * 36e5) return;
+  const k = 'gx-eos-rem-' + TEAM + '-' + t0; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) {}
+  let box = document.querySelector('.atpop'); if (!box) { box = document.createElement('div'); box.className = 'atpop'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const a = document.createElement('a'); a.innerHTML = `<span><b>⏰ Your shift ends at ${esc(se.end)}</b>Don't forget to write today's update ✍</span><i title="Dismiss" aria-label="Dismiss">×</i>`;
+  a.onclick = e => { a.remove(); if (!e.target.closest('i')) eosModal(); }; box.prepend(a);
+  try { if (window.Notification && Notification.permission === 'granted') new Notification("⏰ Write today's update", { body: 'Your shift ends at ' + se.end, tag: k, icon: '/mark.png' }); } catch (e) {}
+  try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .6); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .6); } catch (e) {}
+}
+setInterval(eosRemind, 60000);
 /* 📝 Today's Updates — only today's daily updates (history via 📅), sits above the Daily Task list with + Add Task */
 function renderToday() {
   const el = $('#tdy'); if (!el) return; const t0 = witaToday(), who = ME && ME !== 'SPV' ? ME : null;
-  const L = (((BD.data || {}).eos) || []).filter(r => r.date === t0 && (AUTH.spv || !who || r.by === who || r.all || (r.to || []).includes(who))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  const mineDone = who && L.some(r => r.by === who);
+  /* a team member sees only their own update (+ ones that @mention them); teammates' only after "See Teammates' Tasks" */
+  const L = (((BD.data || {}).eos) || []).filter(r => r.date === t0 && (AUTH.spv || !who || r.by === who || (r.to || []).includes(who) || (SHOWTM && r.all))).sort((a, b) => (b.by === who) - (a.by === who) || String(b.at).localeCompare(String(a.at)));
+  const mineDone = who && L.some(r => r.by === who), se = who && shiftEnd(who);
   el.innerHTML = `<div class="xsec"><div class="xsec-h"><h2>📝 Today's Updates</h2><span class="cnt">${new Date(t0 + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${L.length} update${L.length === 1 ? '' : 's'}</span><span class="sp" style="flex:1"></span>
     <button type="button" class="btn sm" data-tdyh>📅 History</button>${who ? `<button type="button" class="btn sm${mineDone ? '' : ' pri'}" data-tdyw>✍ ${mineDone ? 'Add Another Update' : "Write Today's Update"}</button>` : ''}<button type="button" class="btn sm pri" data-tdya>+ Add Task</button></div>
-    ${L.length ? L.map(r => { const c = (r.comments || []).length; return `<div class="tdy-it" data-tdyo="${esc(r.id)}"><span class="hov-av">${esc(nick(r.by).slice(0, 1).toUpperCase())}</span><div class="tdy-b"><div class="tdy-m"><b>${esc(nick(r.by))}</b>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${r.all ? ' · 👥 team' : ''}${c ? ' · 💬 ' + c : ''}</div><div class="tdy-t">${atHi(r.text)}</div></div></div>`; }).join('') : `<div class="tdy-e">No updates yet today.${who ? ' Write yours at the end of your shift ✍' : ''}</div>`}</div>`;
+    ${L.length ? L.map(r => { const c = (r.comments || []).length; return `<div class="tdy-it" data-tdyo="${esc(r.id)}"><span class="hov-av">${esc(nick(r.by).slice(0, 1).toUpperCase())}</span><div class="tdy-b"><div class="tdy-m"><b>${esc(nick(r.by))}</b>${new Date(r.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA${(r.to || []).length ? ' · @' + r.to.map(nick).map(esc).join(', @') : ''}${r.all ? ' · 👥 team' : ''}${c ? ' · 💬 ' + c : ''}</div><div class="tdy-t">${atHi(r.text)}</div></div></div>`; }).join('') : ''}${who && !mineDone ? `<div class="tdy-e">You haven't written today's update yet.${se ? ` ⏰ Reminder at <b>${esc(se.remind)}</b> (2 hours before your shift ends at ${esc(se.end)}).` : ' Write it before your shift ends ✍'}</div>` : !L.length ? '<div class="tdy-e">No updates yet today.</div>' : ''}</div>`;
+  eosRemind();
 }
 $('#tdy').addEventListener('click', e => {
   if (e.target.closest('[data-tdya]')) return taskModal();
   if (e.target.closest('[data-tdyw]')) return eosModal();
   if (e.target.closest('[data-tdyh]')) return eosHistory();
   const o = e.target.closest('[data-tdyo]'); if (o) { const r = (((BD.data || {}).eos) || []).find(x => x.id === o.dataset.tdyo); if (r) eosView(r); } });
+let BT_HIST = false;
+document.addEventListener('click', e => { if (e.target.closest('[data-bthist]')) { BT_HIST = !BT_HIST; renderBoard(); } const v = e.target.closest('[data-btv]'); if (v) { e.stopPropagation(); const t = ((BD.data || {}).tasks || []).find(x => x.id === v.dataset.btv); if (t) boardView(t); } }, true);
 function renderBoard() {
   const T = BD.data.tasks || [];
   const pass = t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? (t.assignee === ME || t.by === ME || !t.assignee) : true) : (t.assignee === FILTER.slice(2) || (!t.assignee));
-  const L = T.filter(pass).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999')), dn = L.filter(t => t.status === 'DONE').length;
-  $('#btCnt').textContent = `${dn}/${L.length} done`;
-  $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Note</th></tr></thead><tbody>
+  const A = T.filter(pass).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || String(a.due || '9999').localeCompare(b.due || '9999'));
+  /* finished before today → only in 🕘 History; notes/details open from the row, not shown in the table */
+  const t0 = today(), old = t => t.status === 'DONE' && String(t.doneAt || t.updated_at || t.at || '').slice(0, 10) < t0 && (!t.due || t.due < t0);
+  const H = A.filter(old), L = BT_HIST ? A : A.filter(t => !old(t)), dn = L.filter(t => t.status === 'DONE').length;
+  $('#btCnt').innerHTML = `${dn}/${L.length} done${H.length ? ` · <button type="button" class="chip" data-bthist aria-pressed="${BT_HIST}" style="padding:2px 9px;font-size:11.5px">🕘 History (${H.length})</button>` : ''}`;
+  $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Details</th></tr></thead><tbody>
     ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${linkH(t)}${attH(t)}${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
       <td>${stSel(t, 'data-bxs')}</td><td><span class="xas">${t.assignee === 'SPV' ? '⭐ Putri Izza<small>review</small>' : t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td>
-      <td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td><td>${dueH(t)}</td><td class="hm"><div class="xrm">${rich(t.note)}</div></td></tr>`).join('')}</tbody></table></div>`
-    : '<div class="xempty">No team tasks yet. Click <b>+ New task</b>.</div>';
+      <td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td><td>${dueH(t)}</td><td class="hm">${String(t.note || '').trim() ? `<button type="button" class="atc" data-btv="${esc(t.id)}" style="background:#F4F4F5;color:var(--ink)">📄 View details</button>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="xempty">${H.length ? 'All done ✓ — older tasks are in 🕘 History.' : 'No team tasks yet. Click <b>+ New task</b>.'}</div>`;
 }
 function boardView(t) {
   const el = document.createElement('div'); el.className = 'md';
@@ -976,7 +1007,7 @@ function eosModal() {
     <p style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px">Short is fine — what you did, any struggle, anything to hand over.</p>
     <div class="f"><label>✅ What I Did Today</label><div class="eos-chips" style="margin-bottom:6px"><button type="button" class="eos-chip" data-q="All good today ✓">All Good Today ✓</button></div><textarea data-f="did" data-plain rows="3" maxlength="1500" placeholder="e.g. Follow up 5 VIP tickets, recap billing Padma done"></textarea></div>
     <div class="f"><label>⚠ Struggle / Blocker <span style="font-weight:400;color:var(--muted)">(optional)</span></label><textarea data-f="hard" data-plain rows="2" maxlength="800" placeholder="e.g. Customer hard to reach, waiting for NOC"></textarea></div>
-    <div class="f"><label>🤝 Hand Over / Titip ke Teman <span style="font-weight:400;color:var(--muted)">(optional — use @name)</span></label><textarea data-f="hand" data-plain rows="2" maxlength="800" placeholder="Type @ to pick a teammate — e.g. @Sevia please follow up the Padma invoice tomorrow morning"></textarea><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Everyone you @mention here automatically gets a task (due tomorrow) on their dashboard.</div></div>
+    <div class="f"><label>🤝 Hand Over / Titip ke Teman <span style="font-weight:400;color:var(--muted)">(optional — use @name)</span></label><textarea data-f="hand" data-plain rows="2" maxlength="800" placeholder="Type @ to pick a teammate — e.g. @Sevia please follow up the Padma invoice tomorrow morning"></textarea><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Every hand-over line goes straight into <b>Team Tasks</b> (due tomorrow) — @mention someone to assign it to them, otherwise it's for the whole team.</div></div>
     <div class="f"><label>Send To</label><div class="eos-chips">
       <span class="eos-chip lock">☑ ⭐ Putri Izza</span>
       <button type="button" class="eos-chip" data-all aria-pressed="false">☐ 👥 Whole Team</button>
@@ -995,8 +1026,8 @@ function eosModal() {
   el.querySelector('form').onsubmit = async e => { e.preventDefault(); const did = q('did').value.trim(), hard = q('hard').value.trim(), hand = q('hand').value.trim();
     if (!did && !hard && !hand) return toast('Write a short update first');
     const tx = [did && '✅ ' + did, hard && '⚠ Struggle: ' + hard, hand && '🤝 Hand over: ' + hand].filter(Boolean).join('\n\n'), to = [...pick];
-    const ho = handoverOf(hand), hoDue = new Date(Date.parse(witaToday() + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
-    if (await bop({ op: 'eos.add', text: tx, date: witaToday(), shift: '', to, all, ho, ho_due: hoDue }, true)) { el.remove(); toast('Update sent ✓ — Putri Izza' + (all ? ' + whole team' : '') + (to.length ? ' + @' + to.map(nick).join(', @') : '') + (ho.length ? ' · ' + ho.length + ' handover task' + (ho.length > 1 ? 's' : '') + ' created' : '')); } };
+    const ho = handoverOf(hand), hoAll = String(hand || '').split(/\n+/).map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(l => l && !mentionsIn(l).length).slice(0, 12), hoDue = new Date(Date.parse(witaToday() + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
+    if (await bop({ op: 'eos.add', text: tx, date: witaToday(), shift: '', to, all, ho, hoAll, ho_due: hoDue }, true)) { el.remove(); toast('Update sent ✓ — Putri Izza' + (all ? ' + whole team' : '') + (to.length ? ' + @' + to.map(nick).join(', @') : '') + (ho.length + hoAll.length ? ' · ' + (ho.length + hoAll.length) + ' handover task' + (ho.length + hoAll.length > 1 ? 's' : '') + ' added to Team Tasks' : '')); } };
 }
 const atHi = tx => rich(tx).replace(/(^|\s)@([A-Za-z][\w.-]*)/g, '$1<b style="color:#0A66C2">@$2</b>');
 function eosView(r0) {
@@ -1191,15 +1222,16 @@ function renderTnp() {
     <div class="tn-head"><h1>${esc(tnpName(TNP.who))}</h1><div class="tn-sub">${L.length} template${L.length === 1 ? '' : 's'}</div>
       <div class="tn-folders">${R.map(([f, k]) => `<button type="button" class="tn-f" data-tnwho="${esc(f)}" aria-pressed="${TNP.who === f}">${esc(f === '*' ? 'Everyone' : f === 'SPV' ? 'Putri' : k)}</button>`).join('')}</div>
       <label class="tn-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="tnq" type="search" placeholder="Search" value="${esc(TNP.q)}"></label>
-      ${own && canDesk(own) && !q && L.length > 1 ? '<div class="tn-hint">Tekan & tahan template lalu geser untuk mengatur urutan · 📌 untuk pin di paling atas</div>' : ''}</div>
-    <div class="tn-grid"><div class="ios-grid"${own && canDesk(own) && !q ? ` data-sort="${esc(own)}"` : ''}>${tplCards(L, q, TNP.who === '*' || q)}</div></div>`;
+      ${!q && L.length > 1 && (own ? canDesk(own) : L.some(x => canDesk(x.f))) ? '<div class="tn-hint">Tekan & tahan template milikmu lalu geser untuk mengatur urutan · 📌 untuk pin di paling atas</div>' : ''}</div>
+    <div class="tn-grid"><div class="ios-grid"${!q ? ` data-sort="${esc(own || '*')}"` : ''}>${tplCards(L, q, TNP.who === '*' || q)}</div></div>`;
 }
 /* Tekan & geser (long press ~0,35 detik, atau tarik ikon ⠿ di HP) untuk mengubah urutan template milik sendiri */
 function bindTplSort(root) {
   let st = null;
   const clear = () => { if (st) { clearTimeout(st.tm); if (st.card) { st.card.classList.remove('qdrag'); st.card.style.transform = ''; } document.body.classList.remove('qsorting'); } st = null; };
   root.addEventListener('pointerdown', e => {
-    const grid = e.target.closest('[data-sort]'), card = e.target.closest('.qn'); if (!grid || !card || e.button > 0) return;
+    const grid = e.target.closest('[data-sort]'), card = e.target.closest('.qn,.tp'); if (!grid || !card || e.button > 0 || card.parentNode !== grid) return;
+    if (!canDesk(card.dataset.own || grid.dataset.sort)) return;   // only your own templates can be moved (others stay put)
     const handle = e.target.closest('[data-qgrip]'); if (!handle && e.target.closest('button,a,input,textarea')) return;
     st = { grid, card, x: e.clientX, y: e.clientY, on: false, id: e.pointerId };
     const go = () => { if (!st) return; st.on = true; card.classList.add('qdrag'); document.body.classList.add('qsorting'); try { card.setPointerCapture(st.id); } catch (er) {} if (navigator.vibrate) navigator.vibrate(15); };
@@ -1209,18 +1241,20 @@ function bindTplSort(root) {
     if (!st.on) { if (Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) > 8) clear(); return; }
     e.preventDefault(); st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
     st.card.style.pointerEvents = 'none'; const over = document.elementFromPoint(e.clientX, e.clientY); st.card.style.pointerEvents = '';
-    const tgt = over && over.closest('.qn'); if (!tgt || tgt === st.card || tgt.parentNode !== st.grid) return;
+    const tgt = over && over.closest('.qn,.tp'); if (!tgt || tgt === st.card || tgt.parentNode !== st.grid) return;
     const r = tgt.getBoundingClientRect(), after = (e.clientY > r.top + r.height / 2) || (e.clientY > r.top && e.clientX > r.left + r.width / 2 && e.clientY < r.bottom);
     const before = st.card.getBoundingClientRect(); st.grid.insertBefore(st.card, after ? tgt.nextSibling : tgt);
     const now = st.card.getBoundingClientRect(); st.x += now.left - before.left; st.y += now.top - before.top; st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
   });
-  let ending = false; const end = async () => { if (!st || ending) return; ending = true; setTimeout(() => { ending = false; }, 50); const was = st.on, grid = st.grid; clear(); if (!was) return;
-    const ids = [...grid.querySelectorAll('.qn')].map(c => c.dataset.qn); await dop({ op: 'tpl.order', name: grid.dataset.sort, ids }, true); toast('Order saved ✓'); };
+  let ending = false; const end = async () => { if (!st || ending) return; ending = true; setTimeout(() => { ending = false; }, 50); const was = st.on && st.card, grid = st.grid; clear(); if (!was) return;
+    const own = grid.dataset.sort === '*' ? (was.dataset.own || '') : grid.dataset.sort; if (!own) return;
+    const ids = [...grid.querySelectorAll('.qn,.tp')].filter(c => grid.dataset.sort !== '*' || c.dataset.own === own).map(c => c.dataset.qn || c.dataset.tp);
+    await dop({ op: 'tpl.order', name: own, ids }, true); toast('Order saved ✓'); if (document.getElementById('tps')) drawTpls(); };
   root.addEventListener('pointerup', end); root.addEventListener('pointercancel', () => { if (st && st.on) return; clear(); });
   /* HP: setelah tahan, geser jari tidak boleh men-scroll halaman (kalau tidak, browser membatalkan drag) */
   root.addEventListener('touchmove', e => { if (st && st.on) { e.preventDefault(); const t = e.touches[0]; if (t) root.dispatchEvent(new PointerEvent('pointermove', { clientX: t.clientX, clientY: t.clientY, bubbles: true })); } }, { passive: false });
   root.addEventListener('touchend', () => { if (st && st.on) end(); }); root.addEventListener('touchcancel', () => { if (st && st.on) end(); });
-  root.addEventListener('contextmenu', e => { if (st || e.target.closest('[data-sort] .qn')) e.preventDefault(); });
+  root.addEventListener('contextmenu', e => { if (st || e.target.closest('[data-sort] .qn,[data-sort] .tp')) e.preventDefault(); });
   root.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('[data-sort]')) e.preventDefault(); });
   let lastSort = 0; const end0 = end;
   root.addEventListener('click', e => { if (document.body.classList.contains('qsorting') || Date.now() - lastSort < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -1317,7 +1351,7 @@ const fillVars = (tx, owner) => waText(tx).replace(/\{(nama|name)\}/gi, DK.cust 
 function openDesk(name) { DK.open = name; DK.tab = 'tpl'; DK.q = ''; DK.cat = '';
   const el = document.createElement('div'); el.className = 'md'; el.id = 'deskMd'; document.body.appendChild(el);
   el.addEventListener('click', deskClick); el.addEventListener('input', e => { if (e.target.id === 'tpQ') { DK.q = e.target.value; drawTpls(); } if (e.target.id === 'tpCust') { DK.cust = e.target.value; } });
-  el.addEventListener('change', deskChange); drawDesk(); }
+  el.addEventListener('change', deskChange); bindTplSort(el); drawDesk(); }
 function closeDesk() { const el = $('#deskMd'); if (el) el.remove(); DK.open = null; }
 function drawDesk() {
   const el = $('#deskMd'); if (!el) return; const n = DK.open, d = deskOf(n);
@@ -1348,8 +1382,9 @@ function drawDesk() {
 }
 function drawTpls() {
   const box = $('#tps'); if (!box) return; const n = DK.open, d = deskOf(n), q = DK.q.toLowerCase();
-  const L = (d.tpls || []).filter(t => (!DK.cat || t.cat === DK.cat) && (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q))).sort((a, b) => (b.uses || 0) - (a.uses || 0));
-  box.innerHTML = L.length ? L.map(t => `<div class="tp" data-tp="${esc(t.id)}"><div class="tph"><b>${esc(t.title)}</b>${t.cat ? `<span class="tag acc">${esc(t.cat)}</span>` : ''}</div><div class="tx">${waRich(t.text)}</div>
+  const L = (d.tpls || []).filter(t => (!DK.cat || t.cat === DK.cat) && (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q))).map(t => ({ t, f: n })).sort(tplSort).map(x => x.t);
+  if (!q && !DK.cat && canDesk(n)) box.dataset.sort = n; else delete box.dataset.sort;
+  box.innerHTML = L.length ? L.map(t => `<div class="tp" data-tp="${esc(t.id)}" data-own="${esc(n)}"><div class="tph"><b>${esc(t.title)}</b>${t.cat ? `<span class="tag acc">${esc(t.cat)}</span>` : ''}</div><div class="tx">${waRich(t.text)}</div>
       <div class="tf"><small>${t.uses ? `copied ${t.uses}×` : ''}</small><button class="ib2" data-tmore type="button" title="Show all">⤢</button>${canDesk(DK.open) ? `<button class="ib2" data-tedit type="button" title="Edit">✎</button><button class="ib2" data-tdel type="button" title="Delete">🗑</button>` : ''}${(DK.canEdit || AUTH.mem) && ME && ME !== n ? '<button class="ib" data-tclone type="button" title="Copy to my desk">+ My Desk</button>' : ''}<button class="cbtn" data-tcopy type="button">Copy</button></div></div>`).join('')
     : `<div class="empty" style="padding:18px;grid-column:1/-1">${(d.tpls || []).length ? 'No template matches.' : 'No templates yet.' + (canDesk(DK.open) ? ' Click <b>+ Template</b> to add your quick replies.' : '')}</div>`;
 }

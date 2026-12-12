@@ -1381,6 +1381,10 @@ function rcApply(t){const E=x=>S.edits['rc.'+x+'.'+t.k];if(E('del'))return true;
   if(E('tk')!==undefined)t.ticket=E('tk');if(E('wo')!==undefined)t.wo=E('wo');
   if(E('dt')){const d=new Date(E('dt')+'T00:00:00').getTime();if(!isNaN(d))t.date=d}
   t.notes=E('nt')||'';t.ntOn=!!(t.notes||E('ntOn'));return false}
+/* periode khusus Repeat Complaint (Top 3 + Other) — kosong = ikut periode report */
+const rcOwn=()=>!!(S.rc&&(S.rc.pFrom||S.rc.pTo));
+function rcBounds(){if(!rcOwn())return periodBounds();return {from:S.rc.pFrom?new Date(S.rc.pFrom+'T00:00:00').getTime():null,to:S.rc.pTo?new Date(S.rc.pTo+'T23:59:59').getTime():null}}
+const rcPLabel=()=>{const b=rcBounds();return b.from!=null&&b.to!=null?rangeLabel(b.from,b.to,false):''};
 /* cakupan file RC vs periode report: null = aman; selain itu {a,b,pa,pb} untuk peringatan */
 function rcCover(fMin,fMax,P){if(fMin==null)return null;const a=dayStart(fMin),b=dayStart(fMax);let pa=P.from!=null?dayStart(P.from):(C0min()),pb=P.to!=null?dayStart(P.to):(C0max());
   if(pa==null||pb==null)return null;if(DATA_MAX!=null&&pb>dayStart(DATA_MAX))pb=dayStart(DATA_MAX);if(a<=pa&&b>=pb)return null;return {a,b,pa,pb}}
@@ -1395,7 +1399,7 @@ function rcAnalyze(rep){
   const st=S.rc,want=norm(rep==='hd'?st.hdOrigin:st.vipOrigin);
   const acts=String(st.actValues||'').split(',').map(norm).filter(Boolean),excl=String(st.excludeCats||'').split(',').map(norm).filter(Boolean),exP=String(st.excludeProblems||'').split(',').map(norm).filter(Boolean),exB=String(st.excludeBranches||'').split(',').map(norm).filter(Boolean);
   const hasComplaint=I.type>=0&&R.rows.some(r=>norm(r[I.type])==='complaint');
-  const P=periodBounds();
+  const P=rcBounds();
   const G=new Map(),seen=new Set(),dup=new Map(),elig=[],deleted=[];let min=null,max=null,fMin=null,fMax=null;
   /* cakupan tanggal file RC (semua baris) → dipakai untuk peringatan bila lebih pendek dari periode report */
   if(I.date>=0)for(const r of R.rows){const d=parseDate(r[I.date]);if(d==null)continue;if(fMin==null||d<fMin)fMin=d;if(fMax==null||d>fMax)fMax=d}
@@ -1431,7 +1435,8 @@ function rcAnalyze(rep){
   /* Top 3: weekly → tiket terbaru dulu, lalu terbanyak · monthly → repeat terbanyak dulu */
   const spanD=(P.from!=null&&P.to!=null)?Math.round((P.to-P.from)/864e5)+1:(min!=null&&max!=null?Math.round((max-min)/864e5)+1:31),weekly=spanD<=10;
   const ld=x=>dayStart(x.latest||0);
-  const cand=list.filter(x=>x.count+x.del>=2).sort(weekly?(a,b)=>ld(b)-ld(a)||b.count-a.count||b.latest-a.latest:(a,b)=>b.count-a.count||b.np-a.np||b.latest-a.latest);
+  const latestFirst=weekly||S.rc.topLatest!==false;   /* Top 3 = repeat user dengan tiket TERBARU dulu (bisa dimatikan di Filter Rules) */
+  const cand=list.filter(x=>x.count+x.del>=2).sort(latestFirst?(a,b)=>ld(b)-ld(a)||b.count-a.count||b.latest-a.latest:(a,b)=>b.count-a.count||b.np-a.np||b.latest-a.latest);
   const sel=(S.edits['top3.'+rep]||[]).map(id=>cand.find(x=>x.cid===id||x.ck===cidKey(id))).filter(Boolean);
   /* urutan Top 3: pilihan manual → user yang sudah punya isian (supaya isian tidak tergeser) → otomatis */
   const top=[];for(const x of sel)if(top.length<3&&!top.includes(x))top.push(x);for(const x of cand)if(top.length<3&&!top.includes(x)&&rcFilled({...x,rep}))top.push(x);for(const x of cand)if(top.length<3&&!top.includes(x))top.push(x);
@@ -1813,7 +1818,8 @@ function delBar(r){const d=r.deleted||[];if(!d.length)return '';return `<div cla
 function rcInfo(r,rep){const o=rep==='vip'?S.rc.vipOrigin:S.rc.hdOrigin,cv=r.cover;
   const rule=`Aturan: ${r.allOrigins?`customer via <b>${esc(o)}</b>, semua channel dihitung`:`Via Origin <b>${esc(o)}</b>`}${r.complaintOnly?' · Type Complaint':''}${S.rc.skipCanceled?' · tanpa Canceled':''}${rep==='hd'&&S.rc.actValues?' · tanpa '+esc(S.rc.actValues):''} · tanpa kategori administratif · 1 CID ≥ 2 tiket`;
   const warn=cv?`<span class="rcw">⚠ Data RC hanya <b>${esc(rangeLabel(cv.a,cv.b,false))}</b>, sedangkan periode report ${esc(rangeLabel(cv.pa,cv.pb,false))}. Repeat complaint di luar tanggal itu belum terhitung — import file RC untuk seluruh periode (bisa gabung beberapa file).</span>`:'';
-  return `<div class="rcinfo">${warn}<span class="rcr">${rule}</span></div>`}
+  const own=rcOwn()?`<span class="rcr" style="font-weight:700">📅 Periode Repeat Complaint: ${esc(rcPLabel())} (khusus bagian ini, beda dengan periode report)</span>`:'';
+  return `<div class="rcinfo">${warn}${own}<span class="rcr">${rule}</span></div>`}
 function sRepeat(rep){const r=C.rc[rep],vip=rep==='vip',id=`rc-${rep}`,sec=vip?'vip':'cs';const title=vip?'VIP Top 3 Repeat Complaints':'Top 3 Repeat Complaints';
   if(!r)return head(id,sec,title)+body(needRC());
   const o=vip?S.rc.vipOrigin:S.rc.hdOrigin;
@@ -1822,7 +1828,7 @@ function sRepeat(rep){const r=C.rc[rep],vip=rep==='vip',id=`rc-${rep}`,sec=vip?'
   const strip=`<div class="t3-hd" data-a><div class="ks-row"><div class="ks"><b>${fInt(r.cand.length)}</b>repeat users</div><div class="ks"><b>${fInt(r.repTickets)}</b>repeat tickets</div><div class="ks"><b>${fInt(r.openN)}</b>belum closed</div></div><div class="ss">${sbar(all)}<div class="lgs">${stLegend(all)}</div></div></div>`;
   const cols=r.top.map((x,i)=>{const t=x.tickets,show=t,more=0;
     return `<div class="card uc" data-a><div class="uc-h"><div class="ru-top"><span class="rkc">${i+1}</span><div class="ru-id idw" title="${esc(x.uid)}${x.name?' · '+esc(x.name):''} — klik untuk ganti user"><span class="idt">${esc(x.uid)}</span><span class="idc" aria-hidden="true">▾</span><select class="idsel" data-pick="${rep}" data-rank="${i}" aria-label="Ganti user rank ${i+1}">${r.cand.slice(0,300).map(c=>`<option value="${esc(c.cid)}" ${c.cid===x.cid?'selected':''}>${esc(c.uid)} · ${c.count} tiket</option>`).join('')}</select></div>${cpyB(x.uid,'User ID')}<span class="cnt">${x.count} ticket${x.count>1?'s':''} · ${t.filter(k=>k.wo).length} WO${x.del?`<span class="ed-only"> · ${x.del} dihapus</span>`:''}</span></div><div class="ru-cid">${esc(x.cid)}${cpyB(x.cid,'CID')}${x.product?' · '+esc(x.product):''}${more?` · +${more} tiket sebelumnya`:''}${x.allRes?' · <b class="okt">✓ Resolved</b>':''}</div>${vip&&vipGroupOf(x.uid,x.cid)?`<div class="ru-grp" title="VIP Group">👥 ${esc(vipGroupOf(x.uid,x.cid))}</div>`:''}${ed(`rc.${rep}.cid.${keyOf(x.cid)}`,'','div','ru-note','style="color:#D70015"')}${sbar(t)}</div><div class="uc-tk">${show.map(k=>tkCell(k,rep)).join('')}<button class="tk-add ed-only" data-rcadd="${esc(x.cid)}" data-rep="${rep}">+ Tambah Tiket</button></div></div>`}).join('');
-  return head(id,sec,title,`Via ${esc(o)} · ${fInt(r.cand.length)} repeat users · ${r.weekly?'latest &amp; most frequent first':'most repeats first'}`,strip)+body(delBar(r)+rcInfo(r,rep)+`<div class="t3"><div class="t3-cols">${cols}</div></div>`)}
+  return head(id,sec,title,`Via ${esc(o)} · ${fInt(r.cand.length)} repeat users${rcOwn()?' · '+esc(rcPLabel()):''} · ${r.weekly||S.rc.topLatest!==false?'latest first':'most repeats first'}`,strip)+body(delBar(r)+rcInfo(r,rep)+`<div class="t3"><div class="t3-cols">${cols}</div></div>`)}
 function sRepeatList(rep){const r=C.rc[rep],vip=rep==='vip',id=`rc-${rep}-list`,sec=vip?'vip':'cs';const title=vip?'VIP Other Repeat Complaints':'Other Repeat Complaints';
   if(!r)return head(id,sec,title)+body(needRC());
   const rest=r.cand.filter(x=>!r.top.includes(x));
@@ -1835,7 +1841,7 @@ function sRepeatList(rep){const r=C.rc[rep],vip=rep==='vip',id=`rc-${rep}-list`,
   const lvl=t==='bar'?vbars(stCnt(restT)):pieBlock(stCnt(restT),restT.length,String(openR),'',{});
   const mx2=Math.max(1,...rest.map(x=>x.count)),topU=`<div class="rt-bars">${rest.slice(0,3).map(x=>`<div class="rb"><div class="rbl"><span title="${esc(x.uid)}">${esc(x.uid)}</span><em>${x.count} tickets</em></div><div class="sbt"><div class="sbar" style="width:${x.count/mx2*100}%"><i style="flex:1;background:#1F3A5F"></i></div></div></div>`).join('')}</div>`;
   const side=`<div class="rt-side"><div class="card rt-dn" data-a style="flex:1;min-height:0"><div class="ctitle">Status · ${restT.length} tickets</div>${lvl}</div><div class="card" data-a style="flex:none"><div class="ctitle">Top users · tickets</div>${topU}</div></div>`;
-  return head(id,sec,title,`Repeat users beyond the Top 3 · ${esc(C.long)}`,seg(id,['pie','bar']))+body(delBar(r)+rcInfo(r,rep)+`<div class="rt rt-list">${side}<div class="card scroll fill1" data-a><table class="tbl rk rl"><thead><tr><th>No</th><th>User ID / Customer</th><th class="n">Tickets</th><th>Problems</th><th>Work Order</th><th>Period</th><th>Status</th><th class="ed-only"></th></tr></thead><tbody>${rows}</tbody></table><button class="tk-add ed-only" style="margin:.6cqw 0" data-rcnewu="${rep}">+ Tambah Repeat User</button></div></div>`+h)}
+  return head(id,sec,title,`Repeat users beyond the Top 3 · ${esc(rcOwn()?rcPLabel():C.long)}`,seg(id,['pie','bar']))+body(delBar(r)+rcInfo(r,rep)+`<div class="rt rt-list">${side}<div class="card scroll fill1" data-a><table class="tbl rk rl"><thead><tr><th>No</th><th>User ID / Customer</th><th class="n">Tickets</th><th>Problems</th><th>Work Order</th><th>Period</th><th>Status</th><th class="ed-only"></th></tr></thead><tbody>${rows}</tbody></table><button class="tk-add ed-only" style="margin:.6cqw 0" data-rcnewu="${rep}">+ Tambah Repeat User</button></div></div>`+h)}
 function sVipOverview(){const id='vip-overview',m=C.vip,title='VIP Overview';const tg=on(id,'daily')?seg(id,['bar','line']):'';
   if(!m)return head(id,'vip',title,'',tg)+body(needVIP());
   const it=m.issue.slice(0,3).map(x=>({...x,color:x.label==='Internet'?'#F5C518':x.label==='Administration'?'#1F3A5F':'#3E6E9E'}));const pk=peakDay(m);
@@ -2321,7 +2327,10 @@ function renderImport(){
      ${dataCheck(ds,k)}
      ${ds?`<details ${miss.length?'open':''}><summary>Column Mapping</summary><div class="maps">${F.map(f=>`<label>${esc(f.l)}${f.req?' <span class="req">*</span>':''}<select data-map="${k}" data-key="${f.k}"><option value="">— Not Mapped —</option>${ds.headers.map(h=>`<option ${ds.map[f.k]===h?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div></details><div><button class="btn sm danger" data-clear="${k}">Remove File</button></div>`:''}
      ${k==='cs'?`<details><summary>Analytics Rules</summary><div class="rules"><label>User yang Dikecualikan (Monitor / Handle / Reporter, pisahkan koma)<input type="text" data-excl value="${esc(S.excl??'DotAI, AI')}"></label><span class="sub">Handle By user ini tetap dihitung di total case (sebagai tim <b>AI</b>). Ticket dengan Monitor By / Reporter user ini tidak dihitung. Aturan AFR tidak berubah.</span></div></details>${afrFixPanel()}`:''}
-     ${k==='rc'?`<details><summary>Filter Rules</summary><div class="rules">
+     ${k==='rc'?`<div class="rules" style="margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b style="font-size:13px">📅 Periode khusus Repeat Complaint</b><span class="sub">Top 3 &amp; Other Repeat Complaints memakai tanggal ini (kosong = ikut periode report).</span>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="date" data-rule="pFrom" value="${esc(S.rc.pFrom||'')}" aria-label="Dari tanggal"> – <input type="date" data-rule="pTo" value="${esc(S.rc.pTo||'')}" aria-label="Sampai tanggal"><button class="btn sm" type="button" data-rcp-clear>Ikut periode report</button></div>
+       <span class="chk"><input type="checkbox" data-rule="topLatest" ${S.rc.topLatest!==false?'checked':''}> Top 3 = repeat user dengan tiket terbaru dulu</span></div>
+     <details><summary>Filter Rules</summary><div class="rules">
        <label>WO link template (opsional, pakai {wo})<input type="text" data-rule="woLink" placeholder="https://gxone.../work-order/{wo}" value="${esc(S.rc.woLink||'')}"></label>
        <label>Via Origin — Customer Support<input type="text" data-rule="hdOrigin" value="${esc(S.rc.hdOrigin)}"></label>
        <label>Via Origin — VIP<input type="text" data-rule="vipOrigin" value="${esc(S.rc.vipOrigin)}"></label>
@@ -2344,6 +2353,7 @@ function renderImport(){
   const afb=$('[data-afrfix-save]');if(afb)afb.onclick=()=>{S.afrFix=$('[data-afrfix]').value.trim();save();refresh(0);renderImport();const d=$('[data-afrfix-box]');if(d)d.open=true};
   $$('[data-afrfix-add]').forEach(b=>b.onclick=()=>{const ta=$('[data-afrfix]');const v=ta.value.replace(/\s+$/,'');ta.value=(v?v+'\n':'')+b.dataset.afrfixAdd+', ';ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
   $$('[data-rule]').forEach(inp=>inp.onchange=()=>{S.rc[inp.dataset.rule]=inp.type==='checkbox'?inp.checked:inp.value;save();refresh(0)});
+  const rcpc=$('[data-rcp-clear]');if(rcpc)rcpc.onclick=()=>{S.rc.pFrom='';S.rc.pTo='';save();renderImport();refresh(0)};
   const rr=$('[data-rule-reset]');if(rr)rr.onclick=()=>{S.rc={...DEF_RC};save();renderImport();refresh(0)}}
 $('#importBtn').onclick=()=>{renderImport();openModal('importModal')};
 $('#wipeAll').onclick=async()=>{if(!confirm('Hapus semua data import, edit teks, dan pengaturan di browser ini?'))return;for(const k of ['cs','vip','rc']){DS[k]=null;await idbPut(k,null)}S=DEF_S();save();syncPeriod();renderImport();refresh(0)};

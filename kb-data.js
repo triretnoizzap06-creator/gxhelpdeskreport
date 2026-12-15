@@ -4,6 +4,7 @@
    Format body: baris "## " = sub-judul, "- " = poin, "1. " = langkah, "> " = catatan penting, **tebal**. */
 window.KB_CATS = [
   ['helpdesk', 'Info Helpdesk', 'SOP, template & tools tim Helpdesk Customer Support dan Account Manager'],
+  ['dispatcher', 'Info Dispatcher', 'Flow, SOP & template tim Dispatcher Alpha / Bravo — slotting, WO, GAMAS, broadcast'],
   ['admin', 'Administrasi', 'Billing, pembayaran, invoice & perubahan data pelanggan'],
   ['teknis', 'Teknis', 'Handling teknis, troubleshooting & pengetahuan jaringan'],
   ['umum', 'Handling & Kebijakan', 'Flow handling customer, template, kebijakan divisi, KPI & promo'],

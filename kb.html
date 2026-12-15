@@ -209,7 +209,8 @@ let CATS = DEF_CATS;
 const AM_IDS = ['flow-account-manager', 'masterlist-vip', 'inv-vip-25', 'upgrade-vip', 'tools-akses', 'observation-hd-am', 'bod-dia-intracity', 'sop-grace'];
 let CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]]));
 /* kategori tersimpan + kategori bawaan baru (mis. Internet Package) yang belum ada di daftar tersimpan */
-const mergeCats = (saved, def) => Array.isArray(saved) && saved.length ? saved.concat(def.filter(d => !saved.some(c => c[0] === d[0]))) : def;
+const mergeCats = (saved, def) => { if (!Array.isArray(saved) || !saved.length) return def; const out = saved.slice();
+  def.forEach((d, i) => { if (out.some(c => c[0] === d[0])) return; const prev = i ? out.findIndex(c => c[0] === def[i - 1][0]) : -1; out.splice(prev >= 0 ? prev + 1 : out.length, 0, d); }); return out; };
 function applyCats() { CATS = mergeCats(KB.data.cats, DEF_CATS); CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]])); }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -230,6 +231,8 @@ function materi() {
     for (const [id, p] of Object.entries(NT.pages)) { if (id === NT.root || NTMID.has(id)) continue; const mid = 'n-' + id; NTMID.set(id, mid); if (!p.n) continue;   // halaman kosong / hanya berisi sub-halaman
       const o = over[mid] || {}; L.push({ id: mid, notion: id, cat: o.cat || guessCat(id), title: o.title || p.t, summary: o.summary != null && o.summary !== '' ? o.summary : String(p.x || '').replace(/\s+/g, ' ').trim().slice(0, 170), body: '', src: p.u, quiz: o.quiz || [], icon: p.i, edited: p.e }); }
   }
+  /* Info Helpdesk vs Info Dispatcher: materi Dispatcher (judul / bagian Notion "INFO Dispatcher") pindah ke kategori Info Dispatcher */
+  if (CATS.some(c => c[0] === 'dispatcher')) L.forEach(x => { x.title = cleanT(x.title); if (x.cat === 'helpdesk' && isDispatch(x)) x.cat = 'dispatcher'; });
   return L.filter(x => KB.edit || !hid.has(x.id));
 }
 /* materi berdasarkan id — termasuk halaman Notion yang hanya berisi sub-halaman (dibuka dari link) */
@@ -345,12 +348,16 @@ const NT = { hits: new Map(), hq: '', on: false, configured: false, pages: {}, r
 const nid = u => { const s = String(u || ''), m = s.match(/([0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12})(?:[?#][^\/]*)?$/i); return m ? m[1].replace(/-/g, '').toLowerCase() : ''; };
 let NTMID = new Map();
 function sectionOf(id) { let x = id, n = 0; while (x && NT.pages[x] && NT.pages[x].p !== NT.root && n++ < 12) x = NT.pages[x].p; return NT.pages[x] && NT.pages[x].p === NT.root ? x : ''; }
+/* judul Notion kadang membawa path ikon / nama file lampiran ("/icons/art_orange.svg INFO Dispatcher", "attachment:…:logo.jpeg TmrwLabs") → dibersihkan */
+const cleanT = t => String(t || '').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+|https?:\/\/\S+\.(?:svg|png|jpe?g|gif|webp)\S*)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
+const cleanS = t => String(t || '').replace(/https?:\/\/\S*(?:notion\.site\/image\/|attachment%3A|secure\.notion-static|prod-files-secure)\S*/gi, ' ').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+const isDispatch = x => /dispatcher/i.test(x.title || '') || (x.notion && /dispatcher/i.test(((NT.pages[sectionOf(x.notion)] || {}).t) || ''));
 function guessCat(id) { const s = (NT.pages[sectionOf(id)] || {}).t || '', t = s + ' ' + ((NT.pages[id] || {}).t || ''), has = k => CATS.some(c => c[0] === k);
-  const k = /helpdesk|dispatcher|shift/i.test(s) ? 'helpdesk' : /administ|billing|invoice|bayar|payment/i.test(t) ? 'admin' : /basic|teknis|technical|bandwidth|\bbod\b|\bdia\b|jaringan|network/i.test(t) ? 'teknis' : 'umum';
+  const k = /dispatcher/i.test(s) ? 'dispatcher' : /helpdesk|shift/i.test(s) ? 'helpdesk' : /administ|billing|invoice|bayar|payment/i.test(t) ? 'admin' : /basic|teknis|technical|bandwidth|\bbod\b|\bdia\b|jaringan|network/i.test(t) ? 'teknis' : 'umum';
   return has(k) ? k : (CATS[0] || [])[0]; }
 async function loadNotion() {
   try { const r = await fetch('/api/todo?kb=notion', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
-    NT.configured = !!j.configured; NT.pages = j.pages || {}; NT.root = j.root || ''; NT.syncedAt = j.syncedAt; NT.remaining = j.remaining || 0; NT.on = Object.keys(NT.pages).length > 1; } catch (e) {}
+    NT.configured = !!j.configured; NT.pages = j.pages || {}; Object.values(NT.pages).forEach(p => { p.t = cleanT(p.t); p.x = cleanS(p.x); }); NT.root = j.root || ''; NT.syncedAt = j.syncedAt; NT.remaining = j.remaining || 0; NT.on = Object.keys(NT.pages).length > 1; } catch (e) {}
 }
 const ago = t => { if (!t) return 'belum pernah'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : Math.round(m / 1440) + ' hari lalu'; };
 const fdate = t => t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';

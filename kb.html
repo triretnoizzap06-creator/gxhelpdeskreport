@@ -231,9 +231,15 @@ function materi() {
     for (const [id, p] of Object.entries(NT.pages)) { if (id === NT.root || NTMID.has(id)) continue; const mid = 'n-' + id; NTMID.set(id, mid); if (!p.n) continue;   // halaman kosong / hanya berisi sub-halaman
       const o = over[mid] || {}; L.push({ id: mid, notion: id, cat: o.cat || guessCat(id), title: o.title || p.t, summary: o.summary != null && o.summary !== '' ? o.summary : String(p.x || '').replace(/\s+/g, ' ').trim().slice(0, 170), body: '', src: p.u, quiz: o.quiz || [], icon: p.i, edited: p.e }); }
   }
+  /* ✨ rapikan materi dari Notion supaya tampil profesional (judul, ringkasan, duplikat, halaman lama) — tidak mengubah Notion */
+  if (NT.on) { const seen = new Map();
+    L.forEach(x => { if (!x.notion) return; const o = over[x.id] || {};
+      if (!o.title) x.title = kbTitle(x.title, x.notion); if (!o.summary) x.summary = kbSum(x.summary);
+      if (/tidak\s*di\s*gunakan|deprecated/i.test((NT.pages[x.notion] || {}).t || '') || /^info (helpdesk|dispatcher)$/i.test(x.title)) x.hideAuto = 1;
+      const k = x.cat + '|' + x.title.toLowerCase(), prev = seen.get(k); if (prev) { const keep = String(x.edited || '') > String(prev.edited || '') ? x : prev; (keep === x ? prev : x).hideAuto = 1; seen.set(k, keep); } else seen.set(k, x); }); }
   /* Info Helpdesk vs Info Dispatcher: materi Dispatcher (judul / bagian Notion "INFO Dispatcher") pindah ke kategori Info Dispatcher */
   if (CATS.some(c => c[0] === 'dispatcher')) L.forEach(x => { x.title = cleanT(x.title); if (x.cat === 'helpdesk' && isDispatch(x)) x.cat = 'dispatcher'; });
-  return L.filter(x => KB.edit || !hid.has(x.id));
+  return L.filter(x => KB.edit || (!hid.has(x.id) && !x.hideAuto));
 }
 /* materi berdasarkan id — termasuk halaman Notion yang hanya berisi sub-halaman (dibuka dari link) */
 function materiById(id) { const x = materi().find(m => m.id === id); if (x) return x; const k = String(id).startsWith('n-') ? id.slice(2) : ''; const p = NT.pages[k];
@@ -351,6 +357,20 @@ function sectionOf(id) { let x = id, n = 0; while (x && NT.pages[x] && NT.pages[
 /* judul Notion kadang membawa path ikon / nama file lampiran ("/icons/art_orange.svg INFO Dispatcher", "attachment:…:logo.jpeg TmrwLabs") → dibersihkan */
 const cleanT = t => String(t || '').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+|https?:\/\/\S+\.(?:svg|png|jpe?g|gif|webp)\S*)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
 const cleanS = t => String(t || '').replace(/https?:\/\/\S*(?:notion\.site\/image\/|attachment%3A|secure\.notion-static|prod-files-secure)\S*/gi, ' ').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+/* judul: buang awalan "(Info!)", catatan "( Bisa di Klik )", typo umum; judul generik pendek diberi konteks halaman induknya ("Panduan Pembayaran — Wise") */
+const kbTitle = (t, id) => { let s = cleanT(t).replace(/^\(\s*info!?\s*\)\s*/i, '').replace(/\(\s*bisa di klik\s*\)|\(\s*on progress\s*\)/gi, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
+    .replace(/\binstallasi\b/gi, 'Instalasi').replace(/\bVia\b/g, 'via').replace(/\s+/g, ' ').trim();
+  const p = NT.pages[id] || {}, par = NT.pages[p.p] || {}, pt = cleanT(par.t || '');
+  s = s.replace(/^tmrw\s*labs$/i, 'TMRW Labs');
+  const generic = s.split(' ').length === 1 || /^(service channels|panduan pembayaran|current promotion)$/i.test(pt);
+  if (generic && p.p && p.p !== NT.root && pt && !/helpdesk|account manager|information|division|^info /i.test(pt) && s.length < 24 && !/^(sop|flow|t&c|tmrw labs|promo)\b/i.test(s)) {
+    if (/^\d{4}$/.test(pt)) { const gp = cleanT((NT.pages[par.p] || {}).t || ''); s = (gp && par.p !== NT.root ? gp + ' ' : '') + s + ' ' + pt; } else s = pt + ' — ' + s; }
+  return s; };
+/* ringkasan: buang "Authored by …", sembunyikan password / key, potong rapi di batas kata */
+const kbSum = t => { let s = cleanS(t).replace(/^authored by\s+(?:(?:andry|putri|izza|kenza|indri|wawan)[\s,&]*)+/i, '').replace(/^[-–•▸‣\s]+$/, '')
+    .replace(/(pass(?:word)?\s*:?\s*)\S+/gi, '$1••••••').replace(/(key\s*ac+es+\s*:?\s*)\S+/gi, '$1••••••').replace(/\s+/g, ' ').trim();
+  if (!s) return 'Buka materi untuk melihat panduan lengkap.';
+  if (s.length >= 165) s = s.slice(0, 165).replace(/\s+\S*$/, '') + '…'; return s; };
 const isDispatch = x => /dispatcher/i.test(x.title || '') || (x.notion && /dispatcher/i.test(((NT.pages[sectionOf(x.notion)] || {}).t) || ''));
 function guessCat(id) { const s = (NT.pages[sectionOf(id)] || {}).t || '', t = s + ' ' + ((NT.pages[id] || {}).t || ''), has = k => CATS.some(c => c[0] === k);
   const k = /dispatcher/i.test(s) ? 'dispatcher' : /helpdesk|shift/i.test(s) ? 'helpdesk' : /administ|billing|invoice|bayar|payment/i.test(t) ? 'admin' : /basic|teknis|technical|bandwidth|\bbod\b|\bdia\b|jaringan|network/i.test(t) ? 'teknis' : 'umum';

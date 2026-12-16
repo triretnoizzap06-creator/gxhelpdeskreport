@@ -146,9 +146,13 @@ export default async function handler(req, res) {
         const row = { code: c, player, score: ans.reduce((t, a) => t + a.p, 0), correct: ans.filter((a, i) => a.c === Q[i].a).length, total: Q.length, duration_ms: ans.reduce((t, a) => t + a.ms, 0), answers: ans };
         const r = await db().from('gx_quiz_results').insert(row).select('id').single();
         if (r.error) { if (r.error.code === '23505') return json(res, { error: 'name-taken', detail: 'Nama ini sudah dipakai di sesi ini — pakai nama lain.' }, 409); throw dbError(r.error); }
-        await mutateJoin(c, J2 => { const p = J2.players[nkey(player)]; if (p) { p.status = 'done'; p.doneAt = new Date().toISOString(); } });
+        let allDone = false;
+        await mutateJoin(c, J2 => { const p = J2.players[nkey(player)]; if (p) { p.status = 'done'; p.doneAt = new Date().toISOString(); }
+          const P = Object.values(J2.players || {}); allDone = P.some(x => x.status === 'done') && !P.some(x => x.status === 'approved' || x.status === 'pending'); });
+        /* 🏆 semua peserta sudah selesai → pemenang sudah ada → sesi otomatis ditutup */
+        if (allDone) { const u = await db().from('gx_quiz_sessions').update({ status: 'closed' }).eq('code', c); if (u.error) console.warn('auto-close', u.error.message); }
         const B = await board(c);
-        return json(res, { result: row, rank: B.findIndex(x => x.player.toLowerCase() === player.toLowerCase()) + 1, players: B.length, review: Q.map((x, i) => ({ ...x, c: ans[i].c, p: ans[i].p, ms: ans[i].ms })) });
+        return json(res, { closed: allDone, winner: allDone && B[0] ? B[0].player : undefined, result: row, rank: B.findIndex(x => x.player.toLowerCase() === player.toLowerCase()) + 1, players: B.length, review: Q.map((x, i) => ({ ...x, c: ans[i].c, p: ans[i].p, ms: ans[i].ms })) });
       }
       if (!authed(req)) return json(res, { error: 'login-required' }, 401);
       if (b.create) {

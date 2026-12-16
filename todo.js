@@ -385,6 +385,8 @@ export default async function handler(req, res) {
       const now = new Date().toISOString(); await saveDoc(KEY, d => { d.people = people; d.at = now; d.shiftReq = d.shiftReq || null; });
       return json(res, { ok: true, at: now, n: Object.keys(people).length });
     }
+    /* 🔄 versi deploy — dipakai gx-nav.js untuk memberi tahu tim kalau dashboard baru diperbarui (minta refresh) */
+    if (req.method === 'GET' && q.get('ver') != null) { res.setHeader('cache-control', 'no-store'); return json(res, { v: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || process.env.VERCEL_GIT_COMMIT_SHA || 'local' }); }
     /* 📄 Customer Visit Report history — saved per CID, editable, auto-deleted after 7 days (team members / SPV only) */
     if (q.get('visit') != null) {
       const KEY = 'visit-history', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai History.' }, 401);

@@ -160,6 +160,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "gx-theme.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "gx-keys.js",
       "use": "@vercel/static"
     }

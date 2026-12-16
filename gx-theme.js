@@ -5,8 +5,8 @@
 (function () {
   if (window.__gxTheme) return; window.__gxTheme = 1;
   const LEBARAN = { 2027: '2027-03-10', 2028: '2028-02-27' /* 2028 = perkiraan, cek SKB saat terbit */ };
-  const KEY = 'gx-theme';
-  const ls = (v) => { try { if (v === undefined) return localStorage.getItem(KEY) || 'auto'; if (v === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) { return 'auto'; } };
+  const KEY = 'gx-season-theme';   /* NOT 'gx-theme' — that key is the dashboard's light/dark setting */
+  const ls = (v) => { try { if (v === undefined) { const x = localStorage.getItem(KEY); return /^(xmas|lebaran|off)$/.test(x || '') ? x : 'auto'; } if (v === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) { return 'auto'; } };
   const qp = new URLSearchParams(location.search).get('theme'); if (qp && /^(xmas|lebaran|off|auto)$/.test(qp)) ls(qp);
   const today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), y = +today.slice(0, 4), md = today.slice(5);
   const auto = () => { if (md >= '12-16' && md <= '12-28') return 'xmas';

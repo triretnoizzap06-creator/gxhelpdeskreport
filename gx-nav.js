@@ -41,10 +41,11 @@
     ${MENUS.map(([sec, L]) => `<div class="gxn-s">${esc(sec)}</div><div class="gxn-g">${L.map(([ic, n, sub, h, lock]) => `<a role="menuitem" href="${esc(url(h))}" class="${here(h) ? 'on' : ''}"><i>${ic}</i><span><b>${esc(n)}${lock ? ' 🔒' : ''}</b><small>${esc(sub)}</small></span></a>`).join('')}</div>`).join('')}</div>`;
   /* 🎨 seasonal theme (gx-theme.js) + picker */
   if (!window.__gxTheme) { const sc = document.createElement('script'); sc.src = (PREV ? '' : '/') + 'gx-theme.js'; sc.defer = true; document.head.appendChild(sc); }
-  const tp = document.createElement('div'); tp.className = 'gxn-t'; tp.innerHTML = '<b>🎨 Theme</b>' + [['auto', 'Auto'], ['xmas', '🎄 Natal'], ['lebaran', '🌙 Lebaran'], ['off', 'Off']].map(([k, l]) => `<button type="button" data-gxt="${k}">${l}</button>`).join('') + '<span style="flex-basis:100%;font-size:11.5px">Auto: Natal 16–28 Des (Santa joget 🎅) · Lebaran H-7…H+7. Pilihan hanya untuk browser ini.</span>';
+  const tp = document.createElement('div'); tp.className = 'gxn-t'; tp.innerHTML = '<b>🎨 Theme</b><select aria-label="Theme" style="border:1px solid #E5E5EA;border-radius:999px;padding:5px 10px;font:600 12.5px inherit;font-family:inherit;background:#fff"></select><span style="flex-basis:100%;font-size:11.5px">Auto = tema otomatis tiap hari besar (Natal 16–28 Des, New Year 29 Des–1 Jan, 17-an 10–17 Agu, Lebaran H-7…H+7, lainnya pas harinya) + ulang tahun tim. Pilihan hanya untuk browser ini.</span>';
   box.querySelector('.gxn-p').appendChild(tp);
-  const tpaint = () => { const v = window.GXTHEME ? GXTHEME.get() : 'auto'; tp.querySelectorAll('[data-gxt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gxt === v))); };
-  tp.addEventListener('click', e => { const b = e.target.closest('[data-gxt]'); if (!b || !window.GXTHEME) return; GXTHEME.set(b.dataset.gxt); tpaint(); });
+  const sel = tp.querySelector('select');
+  const tpaint = () => { if (!window.GXTHEME) return; if (!sel.options.length) sel.innerHTML = [['auto', 'Auto'], ...GXTHEME.list(), ['off', 'Off']].map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join(''); sel.value = GXTHEME.get(); };
+  sel.addEventListener('change', () => { if (window.GXTHEME) GXTHEME.set(sel.value); });
   const mount = () => { const h = document.querySelector('header.top, header.bar, body > header');
     if (h) h.appendChild(box); else { box.classList.add('fx'); document.body.appendChild(box); } };
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);

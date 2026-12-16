@@ -346,3 +346,10 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - **Quiz auto-close**: begitu semua peserta yang di-approve selesai (pemenang sudah ada), sesi otomatis ditutup (server + layar host) dan podium juara langsung tampil.
 - **Notif "Dashboard telah diperbarui"**: setiap halaman cek versi deploy tiap 2 menit (`/api/todo?ver=1`); kalau ada update baru muncul banner di bawah dengan tombol **Refresh** (tidak reload otomatis supaya ketikan tidak hilang).
 - **Tema musiman (`gx-theme.js`)**: 🎄 Natal (16–28 Des: garis lampu merah-hijau-emas, salju halus, ucapan, dan **Santa joget** di kanan bawah — klik Santa = "Ho ho ho!", ✕ untuk menyembunyikan selama sesi) dan 🌙 Lebaran (H-7…H+7 Idul Fitri — 1448 H = 10–11 Mar 2027: garis hijau-emas motif ketupat, kilau emas, lentera, ucapan). Otomatis sesuai tanggal; preview / pilih manual lewat ⊞ › 🎨 Theme (Auto / Natal / Lebaran / Off, per browser) atau `?theme=xmas` / `?theme=lebaran`. Animasi mati otomatis kalau "reduce motion", tidak ikut tercetak.
+
+## Tema hari besar & ulang tahun (gx-theme.js)
+- Satu engine untuk semua dashboard (season.js sekarang hanya memuat gx-theme.js). Tiap hari besar: strip warna, partikel ringan, greeting pendek bahasa Inggris, dan 1 maskot animasi (SVG orisinal).
+- Auto (WITA): Christmas 16–28 Des (Santa) · New Year 29 Des–1 Jan (party popper) · 17 Agustus 10–17 Agu (bendera) · Lebaran H-7…H+7 (ketupat) · lainnya pas harinya: Imlek (barongsai), Nyepi (lilin), Idul Adha (kambing), Waisak (teratai + lentera), Paskah (kelinci), Tahun Baru Islam / Maulid / Isra Mi'raj (bulan sabit), Galungan / Kuningan (penjor, siklus 210 hari), Halloween (labu).
+- Tanggal bergerak = SKB 3 Menteri 2027; tambahkan daftar tahun berikutnya di DATED saat terbit (Lebaran 2028 masih perkiraan).
+- Ulang tahun: /api/employees?bday=1 → chip "Happy Birthday, Nama! 🎂" + kue joget + confetti singkat.
+- Ganti/matikan per browser: ⊞ All Dashboards → 🎨 Theme (dropdown). Preview tanpa menyimpan: ?theme-preview=<key>, ?bday-preview=Nama.

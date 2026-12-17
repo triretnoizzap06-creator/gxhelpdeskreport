@@ -197,7 +197,8 @@ let HIDDEN = new Set(), IS_SPV = false, ONLINE = true;
 
 /* ---------- soal per set (dari kb-data.js; materi yang dihapus SPV ikut tidak dipakai) ---------- */
 function questions(set) {
-  return MAT.filter(m => !HIDDEN.has(m.id) && (set === 'all' || m.cat === set)).flatMap(m => (m.quiz || []).map(q => ({ ...q, src: m.title })));
+  const seen = new Set(), k = q => String(q.q || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // soal kembar (teks sama) dari materi berbeda hanya keluar sekali
+  return MAT.filter(m => !HIDDEN.has(m.id) && (set === 'all' || m.cat === set)).flatMap(m => (m.quiz || []).map(q => ({ ...q, src: m.title }))).filter(q => !seen.has(k(q)) && seen.add(k(q)));
 }
 function prepare(list, n) {   // acak soal & urutan opsi
   return shuffle(list).slice(0, n || list.length).map(q => { const p = shuffle([...q.o.keys()]); return { q: q.q, o: p.map(i => q.o[i]), a: p.indexOf(q.a), e: q.e, src: q.src }; });

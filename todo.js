@@ -426,6 +426,13 @@ export default async function handler(req, res) {
        mom-state   { items:{key:{s,todo,at}}, ai:{key:{s,pic,why,due}}, aiUntil }   ← SPV decisions / Claude triage
        GET ?mom=1 → all · GET ?mom=sum → counts for the To-Do strip · POST ?mom=1 { op:notes|set|ai } */
     if (q.get('mom') != null) {
+      /* 👀 read-only viewer link: GET ?mom=view&k=KEY (key lives in mom-state.viewKey, SPV can reset it) */
+      if (q.get('mom') === 'view' && req.method === 'GET') {
+        const k = String(q.get('k') || ''), [n, st] = await Promise.all([docOf('mom-notes'), docOf('mom-state')]);
+        if (!k || k.length < 16 || !st.d || !st.d.viewKey || k !== st.d.viewKey) return json(res, { error: 'invalid-link', detail: 'This viewer link is not valid (anymore). Ask Putri Izza for the latest link.' }, 403);
+        const it = st.d.items && typeof st.d.items === 'object' ? st.d.items : {}, items = {}; Object.keys(it).forEach(x => { if (it[x] && it[x].s) items[x] = { s: it[x].s }; });
+        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null } : null, state: { items, ai: st.d.ai && typeof st.d.ai === 'object' ? st.d.ai : {}, aiAt: st.d.aiAt || null }, viewer: true });
+      }
       if (!authed(req)) return json(res, { error: 'login-required', detail: 'Log in as SPV first (/spv).' }, 401);
       const M = globalThis.GXMOMP, okKey = k => typeof k === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$/.test(k), ST3 = ['follow', 'done', 'info'];
       const stateOf = d => ({ items: d.items && typeof d.items === 'object' ? d.items : {}, ai: d.ai && typeof d.ai === 'object' ? d.ai : {}, aiUntil: d.aiUntil || null, aiAt: d.aiAt || null });
@@ -440,10 +447,12 @@ export default async function handler(req, res) {
           const last3 = byDate.slice(0, 3).map(m => ({ id: m.id, date: m.date, title: m.title, open: pend(m) }));
           return json(res, { open, last3, last: last ? { id: last.id, date: last.date, title: last.title } : null, notesAt: n.d.at || null });
         }
-        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, state });
+        let viewKey = st.d && st.d.viewKey; if (!viewKey) { viewKey = randomUUID().replace(/-/g, '').slice(0, 24); await saveDoc('mom-state', d => { if (!d.viewKey) d.viewKey = viewKey; else viewKey = d.viewKey; }); }
+        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null, src: n.d.src || null } : null, state, viewKey });
       }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), now = new Date().toISOString();
+      if (b.op === 'viewkey.reset') { const key = randomUUID().replace(/-/g, '').slice(0, 24); await saveDoc('mom-state', d => { d.viewKey = key; }); return json(res, { ok: true, viewKey: key }); }
       if (b.op === 'notes') {
         const T = ['h', 'p', 'li', 'tr'];
         const meetings = (Array.isArray(b.meetings) ? b.meetings : []).slice(0, 800).map(m => ({ id: str(m && m.id, 48), date: /^\d{4}-\d{2}-\d{2}$/.test(m && m.date || '') ? m.date : null, title: str(m && m.title, 120),

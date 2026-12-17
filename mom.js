@@ -3,7 +3,8 @@
    Main view = to-do list of what was discussed but has no action yet; calendar = per meeting date.
    Every line of a meeting is auto-classified (follow-up / done / info) by mom-parse.js; Claude triage (ai) and
    the SPV's own choice override it. A line can be pushed to the Personal To-Do List.
-   GXMOM.mount(el, { addTodo(item) → Promise<task|null>, todoStatus(id) → status|undefined }) */
+   GXMOM.mount(el, { addTodo(item) → Promise<task|null>, todoStatus(id) → status|undefined })
+   GXMOM.mount(el, { view: KEY }) → read-only viewer (/mom-view?k=KEY): same lists & calendar, no ticking / To-Do / sync. */
 (function () {
   const P = window.GXMOMP;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,6 +17,7 @@
   const RECENT = 60;
 
   const CSS = `
+.mm-ro .mm-ck,.mm-ro .mm-act,.mm-ro .mm-n .q,.mm-ro [data-allfu]{display:none!important}
 .mm{--mm-y:#F5C518;--mm-line:#E5E5EA;--mm-mu:#6E6E73}
 .mm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.mm-top h2{margin:0;font-size:20px;letter-spacing:-.01em}.mm-top .grow{flex:1}
 .mm-sync{display:flex;gap:6px;flex-wrap:wrap}.mm-sync span{font-size:12px;color:var(--mm-mu);background:#fff;border:1px solid var(--mm-line);border-radius:99px;padding:4px 10px;white-space:nowrap}.mm-sync span b{color:#1D1D1F;font-weight:600}.mm-sync span.old{color:#92400E;background:#FEF3C7;border-color:#FDE68A}
@@ -60,13 +62,13 @@
     if (!document.getElementById('mm-css')) { const st = document.createElement('style'); st.id = 'mm-css'; st.textContent = CSS; document.head.appendChild(st); }
     const S = { notes: null, state: { items: {}, ai: {} }, mode: 'loading', view: 'todo', ym: null, sel: null, filt: 'open', range: 'recent', q: '', open: {}, err: '' };
     try { const v = localStorage.getItem('gx-mom-view'); if (['todo', 'cal'].includes(v)) S.view = v; } catch (e) {}
-    el.classList.add('mm');
+    const RO = !!opt.view; el.classList.add('mm'); if (RO) el.classList.add('mm-ro');
     const toast = m => (window.toast ? window.toast(m) : null);
 
     async function load() {
       let r, j = null;
-      try { r = await fetch('/api/todo?mom=1', { cache: 'no-store', credentials: 'same-origin' }); j = await r.json(); } catch (e) {}
-      if (r && r.ok && j) { S.mode = 'online'; S.notes = j.notes; S.state = j.state || S.state; }
+      try { r = await fetch(RO ? '/api/todo?mom=view&k=' + encodeURIComponent(opt.view) : '/api/todo?mom=1', { cache: 'no-store', credentials: 'same-origin' }); j = await r.json(); } catch (e) {}
+      if (r && r.ok && j) { S.mode = 'online'; S.notes = j.notes; S.state = j.state || S.state; S.viewKey = j.viewKey || ''; }
       else if (!j && window.GXMOM_DEMO) { S.mode = 'preview'; const D = window.GXMOM_DEMO(); S.notes = D.notes; S.state = D.state; }
       else { S.mode = 'error'; S.err = (j && (j.detail || j.error)) || 'Server not reachable'; }
       index(); if (!S.sel) { const L = meetingsDesc()[0]; if (L) { S.sel = L.id; S.ym = (L.date || today()).slice(0, 7); } } if (!S.ym) S.ym = today().slice(0, 7);
@@ -94,7 +96,7 @@
       const nAt = S.notes && S.notes.at, stale = t => !t || Date.now() - new Date(t) > 5 * 864e5;
       el.innerHTML = `<div class="mm-top"><h2>MoM Aftersales</h2>${S.mode === 'preview' ? '<span class="mm-sync"><span class="old">Preview — contoh data (Contoh), not real notulen</span></span>' : ''}<span class="grow"></span>
           <div class="mm-sync"><span class="${stale(nAt) ? 'old' : ''}">📝 Notulen synced · <b>${ago(nAt)}</b></span>${S.state.aiAt ? `<span>✨ Claude triage · <b>${ago(S.state.aiAt)}</b></span>` : ''}</div>
-          <a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync Now</a><button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
+          ${RO ? '<span class="mm-sync"><span>👀 View only</span></span>' : `${S.viewKey ? '<button class="btn sm" data-mm="vlink" type="button" title="Read-only link for other teams — they can see the MoM but cannot change anything">🔗 Copy Viewer Link</button>' : ''}<a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync Now</a>`}<button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
         ${S.mode === 'error' ? `<div class="banner e">Could not load MoM — ${esc(S.err)}</div>` : ''}
         ${S.mode !== 'error' && !ms.length ? `<div class="banner i">No notulen synced yet. Open <a href="/mom-sync" target="_blank" rel="noopener">/mom-sync</a> and use the <b>GX MoM · Notulen</b> bookmark (or wait for the Tuesday/Saturday auto sync).</div>` : ''}
         <div class="mm-k"><div class="r"><span>Pending · Last ${RECENT} Days</span><b>${openRecent}</b></div><div class="g"><span>Done · Last ${RECENT} Days</span><b>${doneN}</b></div><div><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b></div></div>
@@ -180,11 +182,13 @@
     el.addEventListener('click', async e => {
       const g = e.target.closest('[data-mv]'); if (g) { S.view = g.dataset.mv; try { localStorage.setItem('gx-mom-view', S.view); } catch (er) {} return render(); }
       if (e.target.closest('[data-mm="reload"]')) { S.mode = 'loading'; render(); return load(); }
+      if (e.target.closest('[data-mm="vlink"]')) { const u = new URL('/mom-view?k=' + S.viewKey, location.href).href; try { await navigator.clipboard.writeText(u); toast('Viewer link copied ✓ — read only'); } catch (er) { prompt('Copy the viewer link:', u); } return; }
       const ym = e.target.closest('[data-ym]'); if (ym) { let [y, m] = S.ym.split('-').map(Number); m += +ym.dataset.ym; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } S.ym = `${y}-${String(m).padStart(2, '0')}`; return render(); }
       const md = e.target.closest('[data-mid]'); if (md) { S.sel = md.dataset.mid; return render(); }
       const go = e.target.closest('[data-goto]'); if (go) { const m = S.notes.meetings.find(z => z.id === go.dataset.goto); S.sel = m.id; S.ym = (m.date || today()).slice(0, 7); S.view = 'cal'; try { localStorage.setItem('gx-mom-view', 'cal'); } catch (er) {} render(); el.scrollIntoView({ behavior: 'smooth' }); return; }
       const f = e.target.closest('[data-filt]'); if (f) { S.filt = f.dataset.filt; return render(); }
       const rg = e.target.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; return render(); }
+      if (RO && e.target.closest('[data-allfu],[data-s],[data-todo]')) return;
       const all = e.target.closest('[data-allfu]'); if (all) { const L = (BYM[all.dataset.allfu] || []).filter(x => x.eff === 'follow' && !x.todo); all.disabled = true; let n = 0; for (const x of L) { if (await toTodo(x)) n++; } toast(n + ' item added to My To-Do ✓'); return; }
       const row = e.target.closest('[data-k]'); if (!row) return; const x = IT.find(z => z.key === row.dataset.k); if (!x) return;
       const s = e.target.closest('[data-s]'); if (s) return setState(x.key, { s: s.dataset.s });

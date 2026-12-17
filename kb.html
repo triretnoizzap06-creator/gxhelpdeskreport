@@ -356,18 +356,21 @@ let NTMID = new Map();
 function sectionOf(id) { let x = id, n = 0; while (x && NT.pages[x] && NT.pages[x].p !== NT.root && n++ < 12) x = NT.pages[x].p; return NT.pages[x] && NT.pages[x].p === NT.root ? x : ''; }
 /* judul Notion kadang membawa path ikon / nama file lampiran ("/icons/art_orange.svg INFO Dispatcher", "attachment:…:logo.jpeg TmrwLabs") → dibersihkan */
 const cleanT = t => String(t || '').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+|https?:\/\/\S+\.(?:svg|png|jpe?g|gif|webp)\S*)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
+/* ikon Notion: hanya emoji yang ditampilkan — ikon berupa file ("/icons/…svg", URL, attachment) dibuang */
+const cleanI = i => { const v = String(i || '').trim(); return !v || /[\/:.]|^[a-z0-9_-]+$/i.test(v) || v.length > 8 ? '' : v; };
 const cleanS = t => String(t || '').replace(/https?:\/\/\S*(?:notion\.site\/image\/|attachment%3A|secure\.notion-static|prod-files-secure)\S*/gi, ' ').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
 /* judul: buang awalan "(Info!)", catatan "( Bisa di Klik )", typo umum; judul generik pendek diberi konteks halaman induknya ("Panduan Pembayaran — Wise") */
 const kbTitle = (t, id) => { let s = cleanT(t).replace(/^\(\s*info!?\s*\)\s*/i, '').replace(/\(\s*bisa di klik\s*\)|\(\s*on progress\s*\)/gi, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
     .replace(/\binstallasi\b/gi, 'Instalasi').replace(/\bVia\b/g, 'via').replace(/\s+/g, ' ').trim();
   const p = NT.pages[id] || {}, par = NT.pages[p.p] || {}, pt = cleanT(par.t || '');
   s = s.replace(/^tmrw\s*labs$/i, 'TMRW Labs');
+  if (/^kpi$/i.test(s)) s = 'KPI Customer Service';
   const generic = s.split(' ').length === 1 || /^(service channels|panduan pembayaran|current promotion)$/i.test(pt);
   if (generic && p.p && p.p !== NT.root && pt && !/helpdesk|account manager|information|division|^info /i.test(pt) && s.length < 24 && !/^(sop|flow|t&c|tmrw labs|promo)\b/i.test(s)) {
     if (/^\d{4}$/.test(pt)) { const gp = cleanT((NT.pages[par.p] || {}).t || ''); s = (gp && par.p !== NT.root ? gp + ' ' : '') + s + ' ' + pt; } else s = pt + ' — ' + s; }
   return s; };
 /* ringkasan: buang "Authored by …", sembunyikan password / key, potong rapi di batas kata */
-const kbSum = t => { let s = cleanS(t).replace(/^authored by\s+(?:(?:andry|putri|izza|kenza|indri|wawan)[\s,&]*)+/i, '').replace(/^[-–•▸‣\s]+$/, '')
+const kbSum = t => { let s = cleanS(t).replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\s*authored by\s+(?:(?:andry|putri|izza|kenza|indri|wawan|choirul)\b[\s,&]*)+/i, '').replace(/^\s*authored by\s+[A-Z][a-z]+(?:\s*(?:,|&|and)\s*[A-Z][a-z]+)*\s*/, '').replace(/^\s*authored by\s*/i, '').replace(/^[-–•▸‣\s]+$/, '')
     .replace(/(pass(?:word)?\s*:?\s*)\S+/gi, '$1••••••').replace(/(key\s*ac+es+\s*:?\s*)\S+/gi, '$1••••••').replace(/\s+/g, ' ').trim();
   if (!s) return 'Buka materi untuk melihat panduan lengkap.';
   if (s.length >= 165) s = s.slice(0, 165).replace(/\s+\S*$/, '') + '…'; return s; };
@@ -377,7 +380,7 @@ function guessCat(id) { const s = (NT.pages[sectionOf(id)] || {}).t || '', t = s
   return has(k) ? k : (CATS[0] || [])[0]; }
 async function loadNotion() {
   try { const r = await fetch('/api/todo?kb=notion', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json();
-    NT.configured = !!j.configured; NT.pages = j.pages || {}; Object.values(NT.pages).forEach(p => { p.t = cleanT(p.t); p.x = cleanS(p.x); }); NT.root = j.root || ''; NT.syncedAt = j.syncedAt; NT.remaining = j.remaining || 0; NT.on = Object.keys(NT.pages).length > 1; } catch (e) {}
+    NT.configured = !!j.configured; NT.pages = j.pages || {}; Object.values(NT.pages).forEach(p => { p.t = cleanT(p.t); p.x = cleanS(p.x); p.i = cleanI(p.i); }); NT.root = j.root || ''; NT.syncedAt = j.syncedAt; NT.remaining = j.remaining || 0; NT.on = Object.keys(NT.pages).length > 1; } catch (e) {}
 }
 const ago = t => { if (!t) return 'belum pernah'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : Math.round(m / 1440) + ' hari lalu'; };
 const fdate = t => t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -463,7 +466,7 @@ const bodyTxt = x => x.notion && NT.pages[x.notion] ? NT.pages[x.notion].x || ''
 function match(x, ql) { if (ql && x.notion && NT.hits.has(x.notion)) return true; return !ql || [x.title, x.summary, bodyTxt(x), CATNAME[x.cat], ...(x.quiz || []).map(q => q.q)].join(' ').toLowerCase().includes(ql); }
 function snippet(x, q) {
   if (!q) return GXB(x.summary || '');
-  if (x.notion && NT.hits.has(x.notion) && !(x.title + ' ' + (x.summary || '')).toLowerCase().includes(q.toLowerCase())) return hl(NT.hits.get(x.notion), q.split(/\s+/)[0]);
+  if (x.notion && NT.hits.has(x.notion) && !(x.title + ' ' + (x.summary || '')).toLowerCase().includes(q.toLowerCase())) return hl(cleanS(NT.hits.get(x.notion)).replace(/(^|[\s…])authored by\s+[A-Z][a-z]+(?:\s*(?:,|&|and)\s*[A-Z][a-z]+)*\s*/g, '$1'), q.split(/\s+/)[0]);
   const t = bodyTxt(x).replace(/\n/g, ' '), i = t.toLowerCase().indexOf(q.toLowerCase());
   if ((x.summary || '').toLowerCase().includes(q.toLowerCase()) || i < 0) return hl(x.summary || '', q);
   const s = Math.max(0, i - 60); return (s ? '…' : '') + hl(t.slice(s, i + 110), q) + '…';
@@ -472,7 +475,7 @@ function scorePill(x) { return `<span class="pill">${(x.quiz || []).length} Soal
 function card(x, q) {
   const hid = (KB.data.materi.hidden || []).includes(x.id);
   return `<button class="mat" data-open="${esc(x.id)}"${hid ? ' style="opacity:.45"' : ''}><span class="ed"><span class="btn sm" data-medit="${esc(x.id)}">Edit</span></span>
-    <b>${x.icon ? esc(x.icon) + ' ' : ''}${hl(x.title, q)}</b><p>${snippet(x, q)}</p><span class="meta"><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span>${x.notion && x.edited ? `<span class="pill npill">🕑 ${esc(fdate(x.edited))}</span>` : ''}${(x.quiz || []).length ? scorePill(x) : ''}${hid ? '<span class="pill" style="color:#DC2626">dihapus</span>' : ''}</span></button>`;
+    <b>${cleanI(x.icon) ? esc(cleanI(x.icon)) + ' ' : ''}${hl(x.title, q)}</b><p>${snippet(x, q)}</p><span class="meta"><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span>${x.notion && x.edited ? `<span class="pill npill">🕑 ${esc(fdate(x.edited))}</span>` : ''}${(x.quiz || []).length ? scorePill(x) : ''}${hid ? '<span class="pill" style="color:#DC2626">dihapus</span>' : ''}</span></button>`;
 }
 function renderHome() {
   const q = $('#q').value.trim(), ql = q.toLowerCase(), HID = new Set(KB.data.materi.hidden || []), M = materi().filter(x => !HID.has(x.id)), DEL = materi().filter(x => HID.has(x.id));

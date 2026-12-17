@@ -136,6 +136,7 @@
 @keyframes gxsNote{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translate(-8px,-34px) rotate(-12deg)}}
 @media (max-width:640px){.gxt-m{width:84px;bottom:70px}.gxt-chip{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.gxt-m *,.gxt-chip{animation:none!important}}
+html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.gxt-quiet .gxt-m{display:none!important}
 @media print{.gxt-strip,.gxt-fx,.gxt-chip,.gxt-m{display:none!important}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -308,6 +309,7 @@
     else for (let i = 0; i < N; i++) P.push(mk(true));
     const pieces = []; let nextFw = 0;
     const step = (now) => { x.clearRect(0, 0, W, H);
+      if (document.documentElement.classList.contains('gxt-quiet')) { raf = requestAnimationFrame(step); return; }
       if (kind === 'firework' && !burst) {
         if (now > nextFw) { nextFw = now + 900 + Math.random() * 900; const bx = W * (.1 + Math.random() * .8), by = H * (.08 + Math.random() * .3), cc = ['#FDE68A', '#F472B6', '#60A5FA', '#A78BFA', '#34D399'][Math.floor(Math.random() * 5)];
           for (let i = 0; i < 34; i++) { const an = i / 34 * 6.283, sp = 1.2 + Math.random() * 1.6; pieces.push({ x: bx, y: by, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 1, c: cc }); } }
@@ -385,6 +387,12 @@
     if (demo) { birthdays(demo.split(',').slice(0, 4).map(n => ({ full_name: n.trim().slice(0, 40) }))); return; }
     if (location.protocol.startsWith('http')) fetch('/api/employees?bday=1', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.items)) birthdays(j.items); }).catch(() => {});
   }
+  /* Present / fullscreen: theme fully hidden (slides stay clean) */
+  const quiet = () => { const pr = document.getElementById('pres');
+    return !!(document.fullscreenElement || document.webkitFullscreenElement || (pr && !pr.classList.contains('hidden')) || document.querySelector('.presenting, body > .present')); };
+  const syncQuiet = () => document.documentElement.classList.toggle('gxt-quiet', quiet());
+  document.addEventListener('fullscreenchange', syncQuiet); document.addEventListener('webkitfullscreenchange', syncQuiet);
+  setInterval(syncQuiet, 700);
   window.GXTHEME = { get: () => ls(), set: v => { if (okKey(v)) { ls(v); apply(); } }, active: () => cur,
     list: () => Object.keys(TH).map(k => [k, TH[k].n]),
     info: k => k === 'bday' ? { n: '🎂 Birthday', g: 'Happy Birthday, <name>! 🎂', ...BD, svg: M.cake } : TH[k] ? { ...TH[k], svg: M[TH[k].m] } : null };

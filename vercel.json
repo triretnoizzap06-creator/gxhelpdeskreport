@@ -152,6 +152,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "mom-view.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "gx-repeat.js",
       "use": "@vercel/static"
     },
@@ -252,6 +256,10 @@
     {
       "src": "/mom-sync/?",
       "dest": "/mom-sync.html"
+    },
+    {
+      "src": "/mom-view/?",
+      "dest": "/mom-view.html"
     },
     {
       "src": "/knowledge-base/?",

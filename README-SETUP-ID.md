@@ -353,3 +353,11 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - Tanggal bergerak = SKB 3 Menteri 2027; tambahkan daftar tahun berikutnya di DATED saat terbit (Lebaran 2028 masih perkiraan).
 - Ulang tahun: /api/employees?bday=1 → chip "Happy Birthday, Nama! 🎂" + kue joget + confetti singkat.
 - Ganti/matikan per browser: ⊞ All Dashboards → 🎨 Theme (dropdown). Preview tanpa menyimpan: ?theme-preview=<key>, ?bday-preview=Nama.
+- Saat ▶ Present (atau fullscreen) tema otomatis disembunyikan semua (strip, partikel, chip, maskot) supaya slide bersih; muncul lagi setelah Exit.
+
+## Update 17 Des 2026
+- Helpdesk Performance Report: agent kuartal berjalan otomatis mengikuti roster tim HD/AM (anggota baru masuk, pindah divisi ikut; tidak ada yang dihapus otomatis; agent tanpa data belum ikut ranking). Periode baru "Q4 Annual Recap" (rata-rata Final Score semua kuartal tahun itu; Best Employee of the Year = ikut semua kuartal). Q4 tetap 3 bulan.
+- Task tim: kolom "📝 Note" (tanpa notifikasi); SPV hanya dapat notif kalau di-@mention di komentar. Note & komentar tampil 2 baris, klik untuk baca lengkap.
+- Knowledge Base: ikon Notion berupa file (/icons/…svg, attachment) tidak lagi tampil sebagai teks; "Authored by …" & URL dibuang dari ringkasan; "KPI" → "KPI Customer Service".
+- Quiz: soal hafalan/kembar diganti studi kasus, opsi pengecoh disetarakan; soal kembar antar materi hanya keluar sekali per sesi.
+- MoM Aftersales: tombol "🔗 Copy Viewer Link" → /mom-view?k=… (read only). Key bisa di-reset lewat POST ?mom=1 {op:'viewkey.reset'}. File baru mom-view.html (sudah di vercel.json).

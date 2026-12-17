@@ -704,7 +704,10 @@ const sum = a => a.reduce((s, x) => s + n(x), 0);
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const clone = o => JSON.parse(JSON.stringify(o));
 const qMonths = p => { const q = +p.slice(-1); return [0, 1, 2].map(i => (q - 1) * 3 + i); };
-const pLabel = p => `${p.slice(0, 4)} · ${p.slice(5)}`;
+const isAnn = p => /^\d{4}-Y$/.test(p || '');
+const pLabel = p => isAnn(p) ? `${p.slice(0, 4)} · Q4 Annual Recap` : `${p.slice(0, 4)} · ${p.slice(5)}`;
+/* kuartal berjalan (WITA) */
+const curQ = () => { const d = new Date(Date.now() + 8 * 36e5); return `${d.getUTCFullYear()}-Q${Math.floor(d.getUTCMonth() / 3) + 1}`; };
 const DIV = { HD: 'Helpdesk', AM: 'Account Manager' };
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
 function initials(name) { return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
@@ -850,7 +853,7 @@ const nf = (s) => LANG === 'id' ? String(s) : String(s); // angka tetap format d
 function periods(extra = []) {
   const now = new Date(), lastY = Math.max(now.getFullYear() + 1, START_YEAR + 1, ...extra.map(p => +p.slice(0, 4)));
   const out = [];
-  for (let y = START_YEAR; y <= lastY; y++) for (let q = 1; q <= 4; q++) if (y > START_YEAR || q >= START_Q) out.push(`${y}-Q${q}`);
+  for (let y = START_YEAR; y <= lastY; y++) for (let q = 1; q <= 4; q++) if (y > START_YEAR || q >= START_Q) { out.push(`${y}-Q${q}`); if (q === 4) out.push(`${y}-Y`); }   // Q4 = 3 bulan (Okt–Des) · Y = Q4 Annual Recap (semua kuartal tahun itu)
   return out;
 }
 
@@ -1067,6 +1070,7 @@ function attSlideV(V, list, m, o) {
 function rk(i, cls = '') { return `<span class="rk ${cls}">${i + 1}</span>`; }
 
 function slides(p, data) {
+  if ((data.agents || []).some(agentHasData)) data = { ...data, agents: data.agents.filter(agentHasData) };   // agent baru tanpa data belum ikut ranking
   const C = compute(data), m = qMonths(p), y = p.slice(0, 4), Q = p.slice(5), tag = `${Q} ${y}`;
   const foot = `<div class="foot">GlobalXtreme CSO · ${tag}</div>`;
   const N = C.A.length, out = [], cols = N <= 4 ? N : Math.ceil(N / 2), dense = Math.max(C.hd.length, C.am.length) > 2;
@@ -1235,17 +1239,18 @@ async function loadList() {
 function fillPeriods() {
   const saved = new Set(ST.list.map(x => x.period));
   const all = periods(ST.list.map(x => x.period));
-  $('#period').innerHTML = all.map(p => `<option value="${p}">${pLabel(p)}${ST.online === true && !saved.has(p) && !SEED[p] ? ' (kosong)' : ''}</option>`).join('');
+  $('#period').innerHTML = all.map(p => `<option value="${p}">${pLabel(p)}${ST.online === true && !isAnn(p) && !saved.has(p) && !SEED[p] ? ' (kosong)' : ''}</option>`).join('');
   $('#period').value = ST.period;
 }
 function defaultPeriod() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (/^\d{4}-Q[1-4]$/.test(h)) return h;
+  if (/^\d{4}-(Q[1-4]|Y)$/.test(h)) return h;
   if (ST.list.length) return ST.list[ST.list.length - 1].period;
   return `${START_YEAR}-Q${START_Q}`;
 }
 async function loadPeriod(p, quiet) {
-  ST.period = p; history.replaceState(null, '', '#' + p);
+  ST.period = p; history.replaceState(null, '', '#' + p); ST.annual = isAnn(p);
+  if (ST.annual) return loadAnnual(p);
   if (LOCKED[p] && SEED[p]) { ST.data = clone(SEED[p]); ST.revision = null; ST.source = 'locked'; render(); syncStatus(); applyMode(); return; }
   let got = false;
   if (ST.online !== false) {
@@ -1263,9 +1268,99 @@ async function loadPeriod(p, quiet) {
     else { ST.data = SEED[p] ? clone(SEED[p]) : null; ST.revision = null; ST.source = SEED[p] ? 'seed' : 'none'; }
   }
   const fx = LOCKED[p] ? 0 : fixWorkDays(p, ST.data); if (fx && ST.source === 'online') ST.merged = (ST.merged || 0) + fx;
+  const rs = await rosterSync(p); if (rs && ST.source === 'online') ST.merged = (ST.merged || 0) + rs;
   render(); syncStatus();
   if (ST.merged && ST.source === 'online') setTimeout(async () => { if (canEdit() && ST.merged) { ST.merged = 0; await persistData('Data dari file otomatis disimpan online ✓'); render(); } }, 1500);
 }
+/* ===== agent otomatis dari roster tim (dashboard Helpdesk / Account Manager) =====
+   Kuartal berjalan & yang akan datang: anggota baru otomatis masuk, pindah divisi ikut roster terbaru,
+   tidak ada yang dihapus otomatis (yang sudah keluar tim tetap dihitung sesuai bulan aktifnya; hapus manual di Edit data bila perlu).
+   Agent yang belum punya data sama sekali tidak ikut ranking/slide sampai datanya diisi. */
+let LIVE_ROSTER = null;
+async function liveRoster() {
+  if (LIVE_ROSTER) return LIVE_ROSTER; const R = [];
+  for (const tm of ['HD', 'AM']) { try { const r = await fetch('/api/todo?board=' + tm, { cache: 'no-store' }); if (!r.ok) continue; const j = await r.json();
+    ((j.board && j.board.roster) || []).forEach(x => { if (x && x.name && !R.some(y => y[0].toLowerCase() === x.name.toLowerCase())) R.push([x.name, tm]); }); } catch (e) {} }
+  if (R.length) LIVE_ROSTER = R; return R.length ? R : null;
+}
+const agentHasData = a => ['csMonM', 'csHandledM', 'csSolvedM', 'vipTotalM', 'vipSolvedM', 'ticketsM', 'rrM'].some(k => (a[k] || []).some(has))
+  || (a.chatC || []).some(r => (r || []).some(has)) || (a.chat || []).some(has) || (a.attM || []).some(o => o && Object.values(o).some(has)) || has(a.csMon) || has(a.vipTotal) || has(a.csHandled) || (a.att && (has(a.att.manual) || has(a.att.workDays)));
+async function rosterSync(p) {
+  if (LOCKED[p] || p < curQ()) return 0; const R = await liveRoster(); if (!R) return 0;
+  ROSTER[p] = R.map(x => x.slice());
+  if (!ST.data || !Array.isArray(ST.data.agents) || !ST.data.agents.some(a => (a.name || '').trim())) return 0;
+  let ch = 0; const key = x => pkey(x);
+  const inR = new Map(R.map(([nm, dv]) => [key(nm), [nm, dv]]));
+  ST.data.agents.forEach(a => { const r = inR.get(key(a.name)); if (r && a.div !== r[1]) { a.div = r[1]; ch++; } });
+  R.forEach(([nm, dv]) => { if (!ST.data.agents.some(a => key(a.name) === key(nm))) { ST.data.agents.push(blankAgent({ name: nm, div: dv })); ch++; } });
+  if (ch) ST.rosterNote = ch; return ch;
+}
+
+/* ===== Q4 Annual Recap: semua kuartal tahun itu (data tiap kuartal tetap diisi di periode Q-nya) ===== */
+async function quarterData(q) {
+  if (LOCKED[q] && SEED[q]) return clone(SEED[q]);
+  if (ST.online !== false) { try { const r = await api('?period=' + encodeURIComponent(q)); if (r.status === 200) return r.j.data; if (r.status === 404) return SEED[q] ? clone(SEED[q]) : null; } catch (e) {} }
+  const c = ls.get(CACHE + q); if (c) { try { return JSON.parse(c).data; } catch (e) {} }
+  return SEED[q] ? clone(SEED[q]) : null;
+}
+async function loadAnnual(p) {
+  const y = p.slice(0, 4), qs = periods().filter(q => q.startsWith(y + '-Q')), rows = new Map(), done = [];
+  for (const q of qs) { const d = await quarterData(q); if (!d || !(d.agents || []).some(a => (a.name || '').trim())) continue;
+    const keep = ST.period; ST.period = q; fixWorkDays(q, d); const C = compute(d); ST.period = keep; done.push(q);
+    C.A.forEach(a => { const k = pkey(a.name), r = rows.get(k) || { name: a.name, photo: a.photo, div: a.div, q: {} }; r.q[q] = a; r.div = a.div; if (a.photo) r.photo = a.photo; rows.set(k, r); }); }
+  const avg = v => v.length ? r2(sum(v) / v.length) : 0;
+  const A = [...rows.values()].map(r => { const L = done.map(q => r.q[q]).filter(Boolean);
+    return { ...r, n: L.length, final: avg(L.map(x => x.final)), prod: avg(L.map(x => x.prod)), chatAvg: avg(L.map(x => x.chatAvg)), attS: avg(L.map(x => x.attS)) }; })
+    .sort((a, b) => b.final - a.final);
+  ST.data = null; ST.revision = null; ST.source = 'annual'; ST.merged = 0;
+  ST.ann = { y, qs: done, A };
+  const deck = $('#deck');
+  if (!done.length) { ST.slides = []; deck.innerHTML = `<div class="empty"><h2>Belum Ada Data ${y}</h2><p>Annual Recap otomatis terisi dari data tiap kuartal (Q1–Q4) yang sudah disimpan.</p></div>`; }
+  else { ST.slides = annualSlides(ST.ann); deck.innerHTML = `<div class="note">Annual Recap <b>${y}</b> dihitung otomatis dari ${done.map(q => q.slice(5)).join(', ')} — skor tahunan = rata-rata Final Score di kuartal yang diikuti. Best Employee of the Year diambil dari agent yang ikut semua kuartal (${done.length}). Edit data dilakukan di periode kuartalnya.</div>` + ST.slides.join(''); if (IO) IO.disconnect(); animateDeck(); }
+  $('#presentBtn').disabled = !ST.slides.length; $('#printBtn').disabled = !ST.slides.length;
+  applyMode(); syncStatus();
+}
+function annualSlides(N) {
+  const { y, qs, A } = N, tag = `${y} Annual`, foot = `<div class="foot">GlobalXtreme CSO · Q4 Annual Recap ${y}</div>`, out = [];
+  const full = A.filter(a => a.n === qs.length), W = (full.length ? full : A)[0];
+  out.push(`<section class="slide dark cover cf-${coverFont()}"><div class="dots"></div><div class="glow"></div><div class="wm">${y}</div><div class="topline"></div><div class="s-in">
+    <div class="hd">${LOGO_W}<span>${T('cso')} &nbsp;|&nbsp; Q4 Annual Recap ${y}</span></div>
+    <div class="main"><div>
+      <div class="kick">${T('erp')}</div>
+      <h1>HELPDESK</h1><span class="box">${LANG === 'id' ? 'Rekap Tahunan' : 'Annual Recap'}</span>
+      <div class="rule"></div>
+      <div class="lede">${LANG === 'id' ? `Rangkuman performa tim Helpdesk & Account Manager sepanjang ${y} — rata-rata Final Score dari setiap kuartal.` : `A look back at the Helpdesk & Account Manager team across ${y} — the average Final Score of every quarter.`}</div>
+      <div class="chips"><span>${qs.map(q => q.slice(5)).join(' · ')} ${y}</span><span>${T('hdDiv')}</span></div>
+    </div><div class="right">
+      <div class="trophy"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></div>
+      <div class="bh">${LANG === 'id' ? 'Best Employee of the Year' : 'Best Employee of the Year'}</div><div class="bq">${y}</div>
+      <div class="wtiles"><div><small>${LANG === 'id' ? 'Kuartal' : 'Quarters'}</small><b>${qs.length}</b></div><div><small>Agents</small><b>${A.length}</b></div><div><small>Final</small><b>Avg</b></div></div>
+    </div></div></div>${foot}</section>`);
+  if (W) {
+    const parts = W.name.trim().split(/\s+/), first = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0], last = parts.length > 1 ? parts[parts.length - 1] : '';
+    const CC = ['#FFD000', '#FFD000', '#FFFFFF', '#F5B800', '#FDE68A', '#60A5FA']; let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const conf = Array.from({ length: 46 }, (_, i) => `<i style="left:${(rnd() * 100).toFixed(1)}%;background:${CC[i % CC.length]};--d:${(4 + rnd() * 4).toFixed(2)}s;--dl:${(-rnd() * 8).toFixed(2)}s;--x:${((rnd() - .5) * 14).toFixed(1)}cqw;--r:${Math.round(360 + rnd() * 720)}deg;${i % 3 ? '' : 'width:.3cqw;height:.3cqw;border-radius:50%'}"></i>`).join('');
+    out.push(`<section class="slide dark win"><div class="glow"></div><div class="confetti">${conf}</div><div class="topline"></div><div class="s-in">
+      <div class="hd">${LOGO_W}<span>02 / 03</span></div>
+      <div class="main"><div>
+        <div class="kick">BEST EMPLOYEE OF THE YEAR · ${y}</div>
+        <h1>${esc(first)}${last ? `<span>${esc(last)}</span>` : ''}</h1>
+        <div class="dv">${T('division')(DIV[W.div].toUpperCase())}</div>
+        <div class="fl">${LANG === 'id' ? 'Rata-rata Final Score' : 'Average Final Score'}</div><div class="big num">${f2(W.final)}</div><div class="gr">${qs.map(q => `${q.slice(5)} ${W.q[q] ? f2(W.q[q].final) : '—'}`).join(' · ')}</div>
+        <div class="tiles"><div><b class="cP num">${f2(W.prod)}</b><small>${T('prod')}</small><em>avg</em></div><div><b class="cC num">${f2(W.chatAvg)}</b><small>${T('chatQ')}</small><em>avg</em></div><div><b class="cA num">${f2(W.attS)}</b><small>${T('att')}</small><em>avg</em></div></div>
+      </div><div><div class="photo"><div class="r1"></div><div class="r2">${photoOf(W) ? `<img src="${esc(photoOf(W))}" alt="">` : `<span class="ini">${esc(initials(W.name))}</span>`}</div><div class="rib">${y} · ANNUAL</div></div></div></div>
+    </div>${foot}</section>`);
+  }
+  const cols = `grid-template-columns:2.6cqw 1fr repeat(${qs.length},5.4cqw) 1px 11cqw`;
+  out.push(`<section class="slide dark sb ${A.length > 5 ? 'many' : ''}"><div class="glow"></div><div class="s-in">
+    <div class="hd"><div><div class="kick">FINAL RANKING · ${y}</div><h2>${LANG === 'id' ? 'Rekap Tahunan' : 'Annual Scoreboard'}</h2></div>${LOGO_W}</div>
+    <div class="rows">${A.map((a, i) => `<div class="srow ${i ? '' : 'first'}" style="${cols}">${rk(i)}<div class="nm"><span class="av">${photoOf(a) ? `<img src="${esc(photoOf(a))}" alt="">` : esc(initials(a.name))}</span><b>${esc(a.name)}</b><small>${DIV[a.div].toUpperCase()}${a.n < qs.length ? ` · ${a.n}/${qs.length} Q` : ''}</small></div>
+      ${qs.map(q => `<div class="k"><small>${q.slice(5)}</small><b class="num">${a.q[q] ? f2(a.q[q].final) : '—'}</b></div>`).join('')}
+      <div class="sp"></div><div class="f"><small>${LANG === 'id' ? 'RATA-RATA' : 'ANNUAL AVG'}</small><b class="num">${f2(a.final)}</b></div></div>`).join('')}</div>
+  </div>${foot}</section>`);
+  return out;
+}
+
 /* hari kerja resmi per bulan (menimpa data lama yang masih 26 hari semua): Q3 = Jul 26 (30−4) · Agu 25 (31−4−2, libur 17 & 25 Agu) · Sep 27 (31−4) */
 const WORKDAYS_FIX = { '2026-Q3': [12480, 12000, 12960] };
 function fixWorkDays(p, d) { if (!d || !WORKDAYS_FIX[p] || d.attMinsV >= 2) return 0; d.attMins = WORKDAYS_FIX[p].slice(); d.attMinsV = 2; return 1; }
@@ -1289,6 +1384,7 @@ function mergeSeed(data, seed) {
 }
 function syncStatus() {
   if (ST.source === 'locked') { setStatus('ok', 'Final · dikunci'); return; }
+  if (ST.source === 'annual') { setStatus('ok', 'Annual · otomatis'); return; }
   if (ST.online === true) setStatus('ok', ST.source === 'online' ? 'Data online' : ST.source === 'seed' ? 'Belum disimpan online' : 'Online · kosong');
   else if (ST.online === 'err') setStatus('err', (ST.err && ST.err.error === 'schema-missing') ? 'Tabel belum dibuat' : (ST.err && ST.err.error === 'storage-not-configured') ? 'Supabase belum diisi' : 'Server error');
   else setStatus('warn', ST.source === 'cache' ? 'Offline · cache' : 'Offline');
@@ -1299,6 +1395,7 @@ function render() {
   const deck = $('#deck'), p = ST.period;
   let note = '';
   if (ST.merged && ST.source === 'online') note = `<div class="note">Data dari file (VIP Juli–Agustus, CS/VIP solved, attendance) sudah diisikan ke kolom yang masih kosong. Buka <b>Edit data</b> → <b>Simpan online</b> supaya tersimpan untuk semua orang & muncul di Employee Directory.</div>`;
+  else if (ST.rosterNote && ST.source !== 'online') note = `<div class="note">Agent <b>${pLabel(p)}</b> disesuaikan otomatis dengan roster tim Helpdesk / Account Manager terbaru.</div>`;
   else if (ST.source === 'locked') note = `<div class="note">Data <b>${pLabel(p)}</b> dikunci sesuai file <b>${LOCKED[p]}</b> (hasil final yang sudah diumumkan) — tidak bisa diedit.</div>`;
   else if (ST.source === 'seed' && p === '2026-Q3') note = `<div class="note">Data <b>${pLabel(p)}</b>: CS Juli & Agustus dari <b>Monitoring Customer Support</b>, VIP Juli & Agustus dari <b>Monitoring VIP</b>, September dari <b>export Tickets</b>, attendance dari <b>Attendance Recap</b>. Belum ada: <b>Observation</b> Q3 — isi di <b>Edit data</b> lalu <b>Simpan online</b>.</div>`;
   else if (ST.source === 'seed') note = `<div class="note">Data <b>${pLabel(p)}</b> ini diambil dari slide Q2 Report Helpdesk (Figma). Buka <b>Edit data</b> → <b>Simpan online</b> supaya tersimpan untuk semua orang.</div>`;
@@ -1722,8 +1819,8 @@ setTimeout(attSwitcher, 0);
 const VIEW = new URLSearchParams(location.search).has('view');
 const canEdit = () => !VIEW && (ST.open || ST.authed);
 function applyMode() {
-  $('#editBtn').classList.toggle('hidden', !canEdit() || !!LOCKED[ST.period]);
-  $('#textBtn').classList.toggle('hidden', !canEdit() || !!LOCKED[ST.period] || !ST.slides || !ST.slides.length);
+  $('#editBtn').classList.toggle('hidden', !canEdit() || !!LOCKED[ST.period] || !!ST.annual);
+  $('#textBtn').classList.toggle('hidden', !canEdit() || !!LOCKED[ST.period] || !!ST.annual || !ST.slides || !ST.slides.length);
   $('#shareBtn').classList.toggle('hidden', !canEdit());
   $('#adminBtn').classList.toggle('hidden', VIEW || ST.open || !!ST.authed || ST.online !== true);
   const e = $('#emptyEdit'); if (e) e.classList.toggle('hidden', !canEdit());
@@ -1744,7 +1841,7 @@ applyLangUI();
 
 /* =================== init =================== */
 $('#period').onchange = e => loadPeriod(e.target.value);
-$('#editBtn').onclick = () => { if (canEdit() && !LOCKED[ST.period]) openEditor(); };
+$('#editBtn').onclick = () => { if (canEdit() && !LOCKED[ST.period] && !ST.annual) openEditor(); };
 /* poin observation bisa diklik → detail (TBA, bisa diisi admin) */
 function openObs(div) {
   const nm = div === 'AM' ? 'Account Manager' : 'Helpdesk', pts = ((ST.data && ST.data.obsPoints) || {})[div] || [];

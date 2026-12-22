@@ -610,6 +610,8 @@ async function loadBank() {   // ambil ulang materi + soal terbaru dari server (
     MAT = BASE.map(x => over[x.id] ? { ...x, ...over[x.id], quiz: over[x.id].quiz || x.quiz } : x).concat(M.added || [])
       .concat(Object.entries(over).filter(([id, v]) => id.startsWith('n-') && (v.quiz || []).length).map(([id, v]) => ({ id, title: v.title || 'Materi Notion', cat: v.cat || 'umum', ...v })));
     if (j.data && Array.isArray(j.data.cats) && j.data.cats.length) { const D = window.KB_CATS || []; CATS = j.data.cats.concat(D.filter(d => !j.data.cats.some(c => c[0] === d[0]))); setSets(); }
+    /* 🔄 set & total soal mengikuti Knowledge Base (kategori = bagian Notion; materi kembar/tersembunyi tidak dihitung) */
+    const QM = j.data && j.data.qmap; if (QM && QM.m && Array.isArray(QM.cats) && QM.cats.length) { MAT = MAT.filter(m => QM.m[m.id]).map(m => ({ ...m, cat: QM.m[m.id], title: (QM.t || {})[m.id] || m.title })); CATS = QM.cats.slice(); setSets(); }
     return true; } catch (e) { return false; }
 }
 async function loadNotionTitles() { try { const r = await fetch('/api/todo?kb=notion', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); QB.npages = j.pages || {}; } } catch (e) {} }

@@ -361,3 +361,10 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - Knowledge Base: ikon Notion berupa file (/icons/…svg, attachment) tidak lagi tampil sebagai teks; "Authored by …" & URL dibuang dari ringkasan; "KPI" → "KPI Customer Service".
 - Quiz: soal hafalan/kembar diganti studi kasus, opsi pengecoh disetarakan; soal kembar antar materi hanya keluar sekali per sesi.
 - MoM Aftersales: tombol "🔗 Copy Viewer Link" → /mom-view?k=… (read only). Key bisa di-reset lewat POST ?mom=1 {op:'viewkey.reset'}. File baru mom-view.html (sudah di vercel.json).
+- MoM: kartu Pending / Done / Meeting bisa diklik (langsung ke list / kalender). Viewer link sekarang bisa centang done / buka lagi (nama diminta sekali, tampil "✓ Nama (viewer)" di SPV) — tetap tidak bisa To-Do, info, atau sync.
+
+## Update 22 Des 2026
+- Team Tasks: kolom From sebelum For; detail task "From X → For Y". SPV (dan tim) bisa komentar di Team Tasks (💬, @mention untuk notif).
+- Tema: maskot & ucapan bisa digeser (posisi diingat per browser); ucapan sekarang di tengah atas; tema baru Hari Ibu 22 Des (💐 Happy Mother's Day!).
+- Knowledge Base: kategori = bagian Notion (urut sesuai Notion) → jumlah materi per kategori sesuai Notion; materi non-Notion tetap di kategorinya. Bar sync menampilkan total materi & soal quiz unik. Halaman Quiz memakai peta kategori yang sama (qmap disimpan otomatis saat SPV membuka KB) → set & total soal sama dengan KB.
+- Shift Schedule: sync membaca bulan aktif + bulan berjalan + bulan depan dari dropdown Public Recap (Des & Jan sekaligus). /shift-sync dan /mom-sync bisa menerima data lewat window.name (dipakai scheduled task "Sync Shift Schedule & MoM Aftersales", 07:37 & 19:37 WITA, perlu Chrome di komputer Putri).

@@ -58,17 +58,20 @@ async function status() {
 async function post(body) { const r = await fetch('/api/todo?mom=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => null); return { ok: r.ok, status: r.status, j: j || {} }; }
 
 let got = false, gotAt = 0;
-addEventListener('message', async e => {
-  const d = e.data; if (!d || typeof d !== 'object' || !d.gxmom) return;
-  if (d.gxmom === 'docs' && e.origin === DOCS && typeof d.html === 'string') {
+async function fromDocs(d) {
     if (Date.now() - gotAt < 120000) return; got = true; gotAt = Date.now();  /* the bookmark re-sends for ~90 s; save once */ const w = row('wait', '⏳ Reading notulen…');
     const meetings = GXMOMP.parseDoc(d.html); if (!meetings.length) { w.className = 'row bad'; w.textContent = '✕ No meeting tabs found in that document.'; return; }
     const r = await post({ op: 'notes', meetings, src: { doc: String(d.doc || ''), title: String(d.title || '') } });
     if (r.ok) { w.className = 'row ok'; w.innerHTML = `✓ Notulen synced — <b>${r.j.n}</b> meetings, ${r.j.blocks} lines (latest: ${esc(meetings.map(m => m.date).filter(Boolean).sort().pop() || '—')})`; document.body.dataset.momDocs = 'ok'; }
     else { w.className = 'row bad'; w.textContent = '✕ Not saved — ' + (r.status === 401 ? 'log in as SPV first (/spv)' : (r.j.detail || r.j.error || 'HTTP ' + r.status)); document.body.dataset.momDocs = 'fail'; }
     status();
-  }
+}
+addEventListener('message', async e => {
+  const d = e.data; if (!d || typeof d !== 'object' || !d.gxmom) return;
+  if (d.gxmom === 'docs' && e.origin === DOCS && typeof d.html === 'string') await fromDocs(d);
 });
+/* 🤖 hand-off without bookmark: on the Google Doc tab run  fetch('/document/d/ID/mobilebasic') → window.name='GXMOM:'+JSON.stringify({doc,title,html}) , then open /mom-sync in the same tab */
+if (String(window.name).startsWith('GXMOM:')) { let d = null; try { d = JSON.parse(window.name.slice(6)); } catch (e) {} window.name = ''; if (d && typeof d.html === 'string') fromDocs(d); }
 status().then(() => { if (window.opener) { let n = 0; const t = setInterval(() => { if (got || ++n > 400) return clearInterval(t); try { window.opener.postMessage('gxmom-ready', '*'); } catch (e) {} }, 500); } });
 </script>
 </body>

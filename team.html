@@ -688,7 +688,7 @@ $('#bell').addEventListener('click', e => { e.stopPropagation(); const P = $('#b
 function renderBellBadge() { const b = $('#bell'); if (!b) return; const un = notifItems().filter(x => !seenSet().has(x.id)).length, bd = b.querySelector('.bdg'); bd.hidden = !un; bd.textContent = un > 9 ? '9+' : un; }
 $('#bellP').addEventListener('click', e => { const i = e.target.closest('[data-go]'); if (!i) return; $('#bellP').hidden = true; $('#bell').setAttribute('aria-expanded', false);
   if (i.dataset.geo) { const r = ((BD.data || {}).eos || []).find(x => x.id === i.dataset.geo); if (r) return eosView(r); }
-  if (i.dataset.gtk) { const t = TASKS.find(x => String(x.id) === i.dataset.gtk); if (t) return taskView(t); }
+  if (i.dataset.gtk) { const t = TASKS.find(x => String(x.id) === i.dataset.gtk); if (t) return taskView(t); const bt = (((BD.data || {}).tasks) || []).find(x => String(x.id) === i.dataset.gtk); if (bt) return boardView(bt); }
   if (i.dataset.gnt) { const n = ((BD.data || {}).notes || []).find(x => x.id === i.dataset.gnt); if (n) return noteView(n); }
   if (i.dataset.gbt) { const t = ((BD.data || {}).tasks || []).find(x => x.id === i.dataset.gbt); if (t) return boardView(t); }
   const t = i.dataset.go && document.querySelector(i.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -957,23 +957,30 @@ function renderBoard() {
   const t0 = today(), old = t => t.status === 'DONE' && String(t.doneAt || t.updated_at || t.at || '').slice(0, 10) < t0 && (!t.due || t.due < t0);
   const H = A.filter(old), L = BT_HIST ? A : A.filter(t => !old(t)), dn = L.filter(t => t.status === 'DONE').length;
   $('#btCnt').innerHTML = `${dn}/${L.length} done${H.length ? ` · <button type="button" class="chip" data-bthist aria-pressed="${BT_HIST}" style="padding:2px 9px;font-size:11.5px">🕘 History (${H.length})</button>` : ''}`;
-  $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th>For</th><th class="hm">From</th><th>Due</th><th class="hm">Details</th></tr></thead><tbody>
+  $('#btList').innerHTML = L.length ? `<div class="xwrap"><table class="xt"><thead><tr><th>Task</th><th>Status</th><th class="hm">From</th><th>For</th><th>Due</th><th class="hm">Details</th></tr></thead><tbody>
     ${L.map(t => `<tr data-bt="${esc(t.id)}" class="${t.status === 'DONE' ? 'dn' : ''}"><td><div class="ti">${rich(t.title)}</div>${t.repeat && window.GXREP ? `<div style="margin-top:3px">${GXREP.chip(t.repeat)}</div>` : ''}${linkH(t)}${attH(t)}${t.spvReply ? `<div class="xtn" style="background:#FFFBEB;border-color:#F5C518;color:#7A5B00"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}</td>
-      <td>${stSel(t, 'data-bxs')}</td><td><span class="xas">${t.assignee === 'SPV' ? '⭐ Putri Izza<small>review</small>' : t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td>
-      <td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td><td>${dueH(t)}</td><td class="hm">${String(t.note || '').trim() ? `<button type="button" class="atc" data-btv="${esc(t.id)}" style="background:#F4F4F5;color:var(--ink)">📄 View details</button>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')}</tbody></table></div>`
+      <td>${stSel(t, 'data-bxs')}</td><td class="hm"><span class="xas">${t.by ? esc(nick(t.by)) : '—'}</span></td>
+      <td><span class="xas">${t.assignee === 'SPV' ? '⭐ Putri Izza<small>review</small>' : t.assignee ? esc(nick(t.assignee)) : 'Whole Team'}</span></td><td>${dueH(t)}</td><td class="hm">${String(t.note || '').trim() ? `<button type="button" class="atc" data-btv="${esc(t.id)}" style="background:#F4F4F5;color:var(--ink)">📄 View details</button>` : '<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')}</tbody></table></div>`
     : `<div class="xempty">${H.length ? 'All done ✓ — older tasks are in 🕘 History.' : 'No team tasks yet. Click <b>+ New task</b>.'}</div>`;
 }
 function boardView(t) {
   const el = document.createElement('div'); el.className = 'md';
   el.innerHTML = `<div class="mdb" role="dialog" aria-modal="true"><h3>${rich(t.title)}</h3>
-    <div class="vmeta">${t.assignee === 'SPV' ? '<span class="tag spv">⭐ For Putri Izza · review</span>' : `<span class="tag acc">${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole Team'}</span>`}${t.by ? `<span class="tag">by ${esc(nick(t.by))}</span>` : ''}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}</div>
+    <div class="vmeta">${t.by ? `<span class="tag">From ${esc(t.by === 'SPV' ? 'Putri Izza' : nick(t.by))}</span>` : ''}${t.assignee === 'SPV' ? '<span class="tag spv">→ For Putri Izza · review</span>' : `<span class="tag acc">→ ${t.assignee ? 'For ' + esc(nick(t.assignee)) : 'Whole Team'}</span>`}${t.due ? `<span class="tag ${t.due < today() && t.status !== 'DONE' ? 'late' : ''}">Due ${fmtDT(t)}</span>` : ''}</div>
     ${t.spvReply ? `<div class="spvr"><b>⭐ Putri Izza:</b> ${rich(t.spvReply)}</div>` : ''}${linkH(t)}${attH(t)}
     <div class="f" style="margin-top:12px"><label>Status</label><div class="vst">${STS.map(([s, l]) => `<button type="button" class="sb ${s.replace(/\s/g, '')}" data-s="${s}" aria-pressed="${t.status === s}">${l}</button>`).join('')}</div></div>
     <div class="f"><label>Note / Update</label><textarea rows="3" maxlength="2000" placeholder="Note / update…">${esc(t.note)}</textarea></div>
     ${t.upd_by ? `<div class="upd">Last update by ${esc(nick(t.upd_by))} · ${fmtT(t.updated_at)}</div>` : ''}
+    <div class="f" style="margin-top:12px"><label>💬 Comments — only people you @mention get notified${AUTH.spv && (!ME || ME === 'SPV') ? '' : ' (type @Putri to notify the SPV)'}</label><div data-tcl></div>
+      <div style="display:grid;gap:6px;margin-top:6px"><textarea data-tcin data-plain data-atspv rows="2" maxlength="2000" placeholder="Write a comment… (@name to notify)"></textarea><div style="display:flex"><span class="sp" style="flex:1"></span><button type="button" class="btn sm pri" data-tcsend>Send Comment</button></div></div></div>
     <div class="mfoot"><button type="button" class="btn" data-bedit>✎ Edit</button><button type="button" class="btn danger" data-bdel>Delete</button><span class="sp"></span><button type="button" class="btn" data-x>Close</button><button type="button" class="btn pri" data-save>Save</button></div></div>`;
   document.body.appendChild(el); let st = t.status;
+  const tcIn = el.querySelector('[data-tcin]'); atBind(tcIn); tcPaint(el, t); const asSpv = () => (AUTH.spv && (!ME || ME === 'SPV') ? { as: 'SPV' } : {});
   el.onclick = async e => { if (e.target === el || e.target.closest('[data-x]')) return el.remove();
+    if (e.target.closest('[data-tcsend]')) { const tx = tcIn.value.trim(); if (!tx) return; if (!ME && !AUTH.spv) return needLogin();
+      if (await bop({ op: 'tc.add', id: String(t.id), text: tx, to: tcMentions(tx), tt: String(t.title).split('\n')[0].slice(0, 160), asg: (t.assignee && t.assignee !== 'SPV' ? t.assignee : t.by) || '', ...asSpv() }, true)) { tcIn.value = ''; tcIn.dispatchEvent(new Event('input')); tcPaint(el, t); render(); } return; }
+    const ed = e.target.closest('[data-tced]'); if (ed) { const c = tcOf(t.id).find(x => x.id === ed.dataset.tced); const nt = c && prompt('Edit your comment', c.text); if (nt != null && nt.trim()) { if (await bop({ op: 'tc.upd', id: String(t.id), cid: c.id, text: nt.trim(), ...asSpv() }, true)) tcPaint(el, t); } return; }
+    const dl = e.target.closest('[data-tcdel]'); if (dl) { if (await bop({ op: 'tc.del', id: String(t.id), cid: dl.dataset.tcdel, ...asSpv() }, true)) tcPaint(el, t); return; }
     const b = e.target.closest('[data-s]'); if (b) { st = b.dataset.s; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
     if (e.target.closest('[data-bedit]')) { el.remove(); return taskModal(t); }
     if (e.target.closest('[data-bdel]')) { if (confirm('Delete this task?') && await bop({ op: 'task.del', id: t.id })) el.remove(); return; }

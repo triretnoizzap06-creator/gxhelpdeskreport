@@ -211,7 +211,18 @@ let CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]]));
 /* kategori tersimpan + kategori bawaan baru (mis. Internet Package) yang belum ada di daftar tersimpan */
 const mergeCats = (saved, def) => { if (!Array.isArray(saved) || !saved.length) return def; const out = saved.slice();
   def.forEach((d, i) => { if (out.some(c => c[0] === d[0])) return; const prev = i ? out.findIndex(c => c[0] === def[i - 1][0]) : -1; out.splice(prev >= 0 ? prev + 1 : out.length, 0, d); }); return out; };
-function applyCats() { CATS = mergeCats(KB.data.cats, DEF_CATS); CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]])); }
+/* 🔄 kategori = bagian (section) Notion, urut sesuai Notion → jumlah materi per kategori sama dengan isi tiap bagian di Notion.
+   Materi tambahan yang tidak ada di Notion (Org GX, TMRW Labs, dll.) tetap di kategorinya sendiri. */
+const nsName = t => cleanT(t).replace(/^INFO\s+/i, 'Info ').replace(/\s*\((?:bisa|on progress|info)[^)]*\)\s*/gi, ' ').trim();
+function nsCats() { if (!NT.on) return []; const P = NT.pages, hasKid = id => Object.values(P).some(q => q.p === id);
+  return Object.entries(P).filter(([id, p]) => p.p === NT.root && hasKid(id)).sort((a, b) => (a[1].o || 0) - (b[1].o || 0)).map(([id, p]) => ['ns-' + id, nsName(p.t), `Sesuai bagian “${cleanT(p.t)}” di Notion`])
+    .concat([['ns-root', 'Info Umum', `Halaman langsung di bawah “${cleanT((P[NT.root] || {}).t || 'Notion')}”`]]); }
+const nsCatOf = id => { const sec = sectionOf(id); return sec && Object.values(NT.pages).some(q => q.p === sec) ? 'ns-' + sec : 'ns-root'; };
+/* materi non-Notion masuk ke bagian Notion yang setara (mis. Info Helpdesk), selain itu tetap di kategori aslinya */
+function nsMapStatic(x) { const C = CATS.filter(c => c[0].startsWith('ns-')), f = re => (C.find(c => re.test(c[1])) || [])[0];
+  if (/promo/i.test(x.id + ' ' + x.title)) return f(/promo/i) || x.cat;
+  return ({ helpdesk: f(/helpdesk/i), dispatcher: f(/dispatcher/i), admin: f(/administ/i), umum: f(/handling/i), teknis: f(/basic/i), sdm: f(/polic|division po/i) })[x.cat] || x.cat; }
+function applyCats() { const base = mergeCats(KB.data.cats, DEF_CATS).filter(c => !String(c[0]).startsWith('ns-')); CATS = NT.on ? nsCats().concat(base) : base; CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]])); }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
@@ -236,9 +247,10 @@ function materi() {
     L.forEach(x => { if (!x.notion) return; const o = over[x.id] || {};
       if (!o.title) x.title = kbTitle(x.title, x.notion); if (!o.summary) x.summary = kbSum(x.summary);
       if (/tidak\s*di\s*gunakan|deprecated/i.test((NT.pages[x.notion] || {}).t || '') || /^info (helpdesk|dispatcher)$/i.test(x.title)) x.hideAuto = 1;
-      const k = x.cat + '|' + x.title.toLowerCase(), prev = seen.get(k); if (prev) { const keep = String(x.edited || '') > String(prev.edited || '') ? x : prev; (keep === x ? prev : x).hideAuto = 1; seen.set(k, keep); } else seen.set(k, x); }); }
+      const k = (NT.on ? nsCatOf(x.notion) : x.cat) + '|' + x.title.toLowerCase(), prev = seen.get(k); if (prev) { const keep = String(x.edited || '') > String(prev.edited || '') ? x : prev; (keep === x ? prev : x).hideAuto = 1; seen.set(k, keep); } else seen.set(k, x); }); }
   /* Info Helpdesk vs Info Dispatcher: materi Dispatcher (judul / bagian Notion "INFO Dispatcher") pindah ke kategori Info Dispatcher */
-  if (CATS.some(c => c[0] === 'dispatcher')) L.forEach(x => { x.title = cleanT(x.title); if (x.cat === 'helpdesk' && isDispatch(x)) x.cat = 'dispatcher'; });
+  if (NT.on && CATS.some(c => c[0].startsWith('ns-'))) L.forEach(x => { x.title = cleanT(x.title); x.cat = x.notion ? nsCatOf(x.notion) : nsMapStatic(x); });
+  else if (CATS.some(c => c[0] === 'dispatcher')) L.forEach(x => { x.title = cleanT(x.title); if (x.cat === 'helpdesk' && isDispatch(x)) x.cat = 'dispatcher'; });
   return L.filter(x => KB.edit || (!hid.has(x.id) && !x.hideAuto));
 }
 /* materi berdasarkan id — termasuk halaman Notion yang hanya berisi sub-halaman (dibuka dari link) */
@@ -251,7 +263,7 @@ async function load() {
     if (r.status === 200 && j.data && (j.data.HD || j.data.materi || j.data.cats)) { KB.data = { ...JSON.parse(JSON.stringify(KB_DEFAULT)), materi: { over: {}, added: [], hidden: [] }, ...j.data }; KB.data.materi = { over: {}, added: [], hidden: [], ...KB.data.materi }; KB.rev = j.revision; }
     else if (r.status === 200) KB.rev = j.revision || null;
   } catch (e) { KB.online = false; KB.canEdit = true; $('#banner').innerHTML = '<div class="banner"><b>Mode preview</b> — server belum tersambung; perubahan tidak tersimpan.</div>'; }
-  applyCats(); await loadNotion();
+  applyCats(); await loadNotion(); applyCats();
   $('#edBtn').style.display = KB.canEdit ? '' : 'none';
   $('#loginBtn').style.display = KB.online && !KB.canEdit ? '' : 'none';
   route(); drawNbar();
@@ -384,10 +396,21 @@ async function loadNotion() {
 }
 const ago = t => { if (!t) return 'belum pernah'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.round(m / 60) + ' jam lalu' : Math.round(m / 1440) + ' hari lalu'; };
 const fdate = t => t ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+/* jumlah soal unik (teks sama dihitung sekali) — sama persis dengan hitungan halaman Quiz */
+const qKey = q => String(q.q || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function qStats() { const HID = new Set((KB.data.materi || {}).hidden || []), M = materi().filter(x => !HID.has(x.id) && !x.hideAuto), seen = new Set(); let q = 0;
+  M.forEach(x => (x.quiz || []).forEach(z => { const k = qKey(z); if (!seen.has(k)) { seen.add(k); q++; } })); return { M, q }; }
+/* peta materi → kategori untuk halaman Quiz, supaya set & total soal di Quiz = Knowledge Base (disimpan saat SPV membuka KB) */
+let qmapT = 0;
+function publishQmap() { if (!KB.online || !KB.canEdit || !NT.on || NT.busy) return; clearTimeout(qmapT); qmapT = setTimeout(() => {
+  const { M } = qStats(), W = M.filter(x => (x.quiz || []).length), used = new Set(W.map(x => x.cat));
+  const qm = { cats: CATS.filter(c => used.has(c[0])).map(c => [c[0], c[1]]), m: Object.fromEntries(W.map(x => [x.id, x.cat])), t: Object.fromEntries(W.filter(x => String(x.id).startsWith('n-')).map(x => [x.id, x.title])) };
+  const old = KB.data.qmap || {}; if (JSON.stringify({ cats: old.cats, m: old.m, t: old.t }) === JSON.stringify(qm)) return;
+  KB.data.qmap = { ...qm, at: new Date().toISOString() }; save(); }, 1500); }
 function drawNbar() {
-  const el = $('#nbar'); if (!el) return;
+  const el = $('#nbar'); if (!el) return; publishQmap();
   if (!NT.configured) { el.innerHTML = KB.canEdit ? '<div class="nbar off">🔌 <span><b>Sinkronisasi materi belum aktif</b> (khusus SPV): link Notion (<code>NOTION_PUBLIC_URL</code>) tidak valid — cek README.</span></div>' : ''; return; }
-  el.innerHTML = `<div class="nbar"><button class="syncb${NT.busy ? ' spin' : ''}" data-nsync ${NT.busy ? 'disabled' : ''} title="Ambil update materi terbaru"><span class="si">⟳</span>${NT.busy ? 'Menyinkronkan…' : 'Sinkronkan'}</button><span class="ns">${NT.busy ? (NT.remaining ? NT.remaining + ' halaman lagi' : 'mengambil update…') : 'Terakhir disinkronkan ' + ago(NT.syncedAt)}</span></div>`;
+  el.innerHTML = `<div class="nbar"><button class="syncb${NT.busy ? ' spin' : ''}" data-nsync ${NT.busy ? 'disabled' : ''} title="Ambil update materi terbaru"><span class="si">⟳</span>${NT.busy ? 'Menyinkronkan…' : 'Sinkronkan'}</button><span class="ns">${NT.busy ? (NT.remaining ? NT.remaining + ' halaman lagi' : 'mengambil update…') : 'Terakhir disinkronkan ' + ago(NT.syncedAt)}</span>${NT.on && !NT.busy ? (() => { const { M, q } = qStats(), nsec = CATS.filter(c => c[0].startsWith('ns-') && c[0] !== 'ns-root').length; return `<span class="ns" style="margin-left:auto">📚 ${M.length} materi · ${nsec} bagian Notion · 🎯 ${q} soal quiz</span>`; })() : ''}</div>`;
 }
 async function runSync(auto, full) {
   if (NT.busy) return; NT.busy = true; drawNbar(); let err = null, steps = 0, ok = false;
@@ -480,15 +503,15 @@ function card(x, q) {
 function renderHome() {
   const q = $('#q').value.trim(), ql = q.toLowerCase(), HID = new Set(KB.data.materi.hidden || []), M = materi().filter(x => !HID.has(x.id)), DEL = materi().filter(x => HID.has(x.id));
   const chips = [['*', 'Semua', M.length], ...CATS.map(c => [c[0], c[1], M.filter(x => x.cat === c[0]).length]), ['am', 'Account Manager', M.filter(x => AM_IDS.includes(x.id)).length], ['links', 'Link & Referensi', (KB.data.HD || []).length + (KB.data.AM || []).length]];
-  $('#chips').innerHTML = chips.map(([k, l, n]) => `<button class="chipf" data-f="${k}" aria-pressed="${k === KB.filter}">${l}<span class="cnt">${n}</span></button>`).join('');
+  $('#chips').innerHTML = chips.filter(([k, l, n]) => n || k === '*' || k === 'links' || KB.edit).map(([k, l, n]) => `<button class="chipf" data-f="${k}" aria-pressed="${k === KB.filter}">${l}<span class="cnt">${n}</span></button>`).join('');
   document.body.classList.toggle('editing', KB.edit);
   $('#edBtn').textContent = KB.edit ? '✓ Selesai Edit' : '✎ Edit Materi & Link';
   const secs = [];
   const cats = KB.filter === '*' ? CATS : KB.filter === 'am' ? [['am', 'Account Manager', 'Materi yang paling sering dipakai tim AM VIP']] : CATS.filter(c => c[0] === KB.filter);
   if (KB.filter !== 'links') cats.forEach(([k, title, sub]) => {
     const items = M.filter(x => (k === 'am' ? AM_IDS.includes(x.id) : x.cat === k) && match(x, ql));
-    if (ql && !items.length) return;
-    secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah Kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus Kategori</button>` : ''}</div>
+    if ((ql || !KB.edit) && !items.length) return;
+    secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? (k.startsWith('ns-') ? '<span class="catdesc">🔄 ikut Notion — ubah lewat Notion</span>' : `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah Kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus Kategori</button>`) : ''}</div>
       ${items.length ? `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>` : '<div class="empty">Belum ada materi.</div>'}</section>`);
   });
   if (KB.filter === '*' || KB.filter === 'links') SECT.forEach(([k, title, sub]) => {

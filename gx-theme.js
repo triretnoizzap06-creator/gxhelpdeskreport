@@ -44,13 +44,15 @@
                  strip: 'linear-gradient(90deg,#A16207,#EAB308 50%,#A16207)', chip: 'linear-gradient(135deg,#A16207,#EAB308)', fg: '#1C1917' },
     merdeka:   { n: '🇮🇩 Independence Day', g: 'Happy Independence Day! 🇮🇩', say: 'Merdeka! 🇮🇩', m: 'flag',  fx: ['confetti', '#DC2626', '#FFFFFF', '#F87171'],
                  strip: 'linear-gradient(180deg,#DC2626 0 50%,#FFFFFF 50%)', chip: 'linear-gradient(135deg,#B91C1C,#DC2626)', fg: '#FFFFFF' },
+    ibu:       { n: '💐 Mother’s Day',     g: 'Happy Mother’s Day! 💐',               say: 'Love you, Mom! 💗', m: 'mom',  fx: ['petal', '#FBCFE8', '#F9A8D4', '#FDA4AF'],
+                 strip: 'linear-gradient(90deg,#BE123C,#F472B6 50%,#BE123C)', chip: 'linear-gradient(135deg,#BE123C,#E11D74)', fg: '#FFFFFF' },
     halloween: { n: '🎃 Halloween',        g: 'Happy Halloween! 🎃',                  say: 'Boo! 👻',         m: 'pumpkin', fx: ['spark', '#FB923C'],
                  strip: 'repeating-linear-gradient(90deg,#1F1235 0 24px,#EA580C 24px 30px)', chip: 'linear-gradient(135deg,#1F1235,#5B21B6)', fg: '#FFEDD5' }
   };
   const BD = { strip: '', chip: 'linear-gradient(135deg,#FDE68A,#FBCFE8 55%,#BFDBFE)', fg: '#3F2A00', m: 'cake', say: 'Happy Birthday! 🎉' };
 
   /* ---------- dates ---------- */
-  const FIXED = { '01-01': 'newyear', '08-17': 'merdeka', '10-31': 'halloween', '12-25': 'xmas' };
+  const FIXED = { '01-01': 'newyear', '08-17': 'merdeka', '10-31': 'halloween', '12-22': 'ibu', '12-25': 'xmas' };   // 22 Des = Hari Ibu (menggantikan tema Natal khusus hari itu)
   const DATED = {   // SKB 3 Menteri 2027
     '2027-01-05': 'isra', '2027-02-06': 'imlek', '2027-03-08': 'nyepi', '2027-03-10': 'lebaran', '2027-03-11': 'lebaran', '2027-03-28': 'easter',
     '2027-05-17': 'adha', '2027-05-20': 'waisak', '2027-06-06': 'hijri', '2027-08-15': 'maulid', '2027-12-26': 'isra'
@@ -78,12 +80,12 @@
   const css = `
 .gxt-strip{position:fixed;left:0;right:0;top:0;height:5px;z-index:2147483600;pointer-events:none}
 .gxt-fx{position:fixed;inset:0;z-index:2147483500;pointer-events:none}
-.gxt-chip{position:fixed;left:16px;bottom:16px;z-index:2147483560;display:flex;align-items:center;gap:10px;border-radius:999px;padding:9px 9px 9px 16px;font:700 13.5px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.22);max-width:calc(100vw - 32px);animation:gxtIn .5s cubic-bezier(.2,1.3,.4,1)}
+.gxt-chip{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:2147483560;display:flex;align-items:center;gap:10px;border-radius:999px;padding:9px 9px 9px 16px;font:700 13.5px/1.3 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.22);max-width:calc(100vw - 32px);animation:gxtIn .5s cubic-bezier(.2,1.3,.4,1)}
 .gxt-chip button{border:0;background:rgba(255,255,255,.2);color:inherit;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:12px;flex:none}
 .gxt-chip.bd button{background:rgba(0,0,0,.08)}
-@keyframes gxtIn{from{transform:translateY(12px) scale(.96);opacity:0}}
+@keyframes gxtIn{from{opacity:0;margin-top:-10px}}
 .gxt-m{position:fixed;right:18px;bottom:14px;width:112px;z-index:2147483555;pointer-events:none}
-.gxt-m svg{display:block;width:100%;height:auto;pointer-events:auto;cursor:pointer;overflow:visible}
+.gxt-m svg{display:block;width:100%;height:auto;pointer-events:auto;cursor:grab;overflow:visible;user-select:none;-webkit-user-select:none}.gxt-chip{cursor:grab;user-select:none;-webkit-user-select:none}
 .gxt-m [class^="k-"],.gxt-m [class*=" k-"]{transform-box:view-box}
 .gxt-m .k-blink,.gxt-m .k-tw,.gxt-m .k-flap{transform-box:fill-box;transform-origin:center}
 .gxt-m.jump svg{animation:gxkJump .5s ease-out 2}
@@ -288,6 +290,21 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
         ${[44, 56, 68].map(x => `<rect x="${x - 2.5}" y="64" width="5" height="16" rx="1.5" fill="#fff" stroke="#93C5FD" stroke-width="1.2"/><path d="M${x} 64v-4" stroke="#3F3F46" stroke-width="1.4"/>${FLAME(x, 61, .75)}`).join('')}
       </g>`
   };
+  M.mom = `${SH(32)}
+      <g class="k-legL" ${O(53, 124)}><path d="M53 124v12" stroke="#BE123C" stroke-width="5" stroke-linecap="round"/><ellipse cx="51" cy="138" rx="6" ry="3.5" fill="#881337"/></g>
+      <g class="k-legR" ${O(67, 124)}><path d="M67 124v12" stroke="#BE123C" stroke-width="5" stroke-linecap="round"/><ellipse cx="69" cy="138" rx="6" ry="3.5" fill="#881337"/></g>
+      <g class="k-bob" ${O(60, 132)}>
+        <g class="k-armL" ${O(24, 82)}><path d="M24 82c-8-4-12-12-12-20" stroke="#E11D48" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="12" cy="60" r="4.5" fill="#FDA4AF"/></g>
+        <g ${O(96, 82)}><path d="M96 82c7-3 10-10 10-18" stroke="#E11D48" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M104 64l-6-20M106 64l2-22M108 64l8-18" stroke="#15803D" stroke-width="2" stroke-linecap="round"/>
+          <g class="k-tw"><circle cx="97" cy="42" r="6" fill="#F9A8D4"/><circle cx="97" cy="42" r="2.4" fill="#FDE68A"/></g>
+          <g class="k-tw" style="animation-delay:-.5s"><circle cx="108" cy="38" r="6.5" fill="#FB7185"/><circle cx="108" cy="38" r="2.6" fill="#FDE68A"/></g>
+          <g class="k-tw" style="animation-delay:-1s"><circle cx="117" cy="45" r="5.5" fill="#FBCFE8"/><circle cx="117" cy="45" r="2.2" fill="#FDE68A"/></g>
+          <path d="M100 60l8 6 8-6-3 8h-10z" fill="#FDE68A" stroke="#CA8A04" stroke-width="1"/><circle cx="106" cy="65" r="4.5" fill="#FDA4AF"/></g>
+        <path d="M60 130C30 109 18 92 18 74c0-15 11-26 25-26 8 0 14 4 17 10 3-6 9-10 17-10 14 0 25 11 25 26 0 18-12 35-42 56z" fill="#F43F5E" stroke="#BE123C" stroke-width="2"/>
+        <path d="M32 64c2-6 7-9 12-9" stroke="#FFE4E6" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>
+        ${EYES(50, 70, 78, 2.6)}<path d="M52 88q8 7 16 0" stroke="#4C0519" stroke-width="2.2" fill="none" stroke-linecap="round"/>${CHEEK(43, 77, 86)}
+      </g>`;
   M.mosque = M.moon.replace('<g class="k-rock"', '<g fill="#0F766E"><rect x="76" y="112" width="34" height="26" rx="2"/><path d="M78 112q15-22 30 0z"/><rect x="104" y="96" width="5" height="42"/><path d="M106.5 88l3 8h-6z"/></g><path d="M89 138v-10q4-5 8 0v10" fill="#FDE68A"/><g class="k-rock"');
   M.shoot = M.moon + '<path class="k-pop" d="M96 18h18" stroke="#FDE68A" stroke-width="2.5" stroke-linecap="round" style="--tx:-40px;--ty:30px;--r:0deg;transform-box:fill-box"/>';
   M.penjor2 = M.penjor.replace('<g class="k-swing"', '<circle cx="66" cy="92" r="11" fill="#FDE68A" stroke="#CA8A04" stroke-width="2"/><path d="M66 81v22M55 92h22M58 84l16 16M74 84L58 100" stroke="#CA8A04" stroke-width="1.2"/><g class="k-swing"');
@@ -334,6 +351,23 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     return { el: c, stop: () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); c.remove(); } };
   }
 
+  /* ---------- drag (mascot & greeting can be moved anywhere; position kept in this browser) ---------- */
+  const POS = 'gx-theme-pos', getPos = () => { try { return JSON.parse(localStorage.getItem(POS) || '{}') || {}; } catch (e) { return {}; } };
+  const putAt = (el, p) => { if (!el || !p) return; const w = el.offsetWidth || 110, h = el.offsetHeight || 40, x = Math.max(4, Math.min(innerWidth - w - 4, p.x * innerWidth)), yy = Math.max(4, Math.min(innerHeight - h - 4, p.y * innerHeight));
+    el.style.left = x + 'px'; el.style.top = yy + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; if (el.classList.contains('gxt-chip')) el.style.transform = 'none'; el.dataset.moved = '1'; };
+  function draggable(el, handle, key) {
+    const p0 = getPos()[key]; if (p0) requestAnimationFrame(() => putAt(el, p0));
+    handle.style.touchAction = 'none'; handle.style.cursor = 'grab';
+    handle.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('button')) return; const r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY; let moved = false;
+      const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 5) return; moved = true; handle.style.cursor = 'grabbing';
+        putAt(el, { x: (r.left + dx) / innerWidth, y: (r.top + dy) / innerHeight }); };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); handle.style.cursor = 'grab';
+        if (moved) { const b = el.getBoundingClientRect(), P = getPos(); P[key] = { x: b.left / innerWidth, y: b.top / innerHeight }; try { localStorage.setItem(POS, JSON.stringify(P)); } catch (er) {}
+          el._dragged = Date.now(); } };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+  }
+  addEventListener('resize', () => { const P = getPos(); document.querySelectorAll('[data-gxdrag]').forEach(el => { if (P[el.dataset.gxdrag]) putAt(el, P[el.dataset.gxdrag]); }); });
+
   /* ---------- building blocks ---------- */
   const ss = { get: k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
   function mascot(id, svg, say, label, notes) {
@@ -341,7 +375,8 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     const w = document.createElement('div'); w.className = 'gxt-m'; w.setAttribute('role', 'img'); w.setAttribute('aria-label', label);
     w.innerHTML = `<div class="gxt-ho" hidden>${esc(say)}</div>${notes ? '<span class="gxt-note n1">♪</span><span class="gxt-note n2">♫</span>' : ''}<svg viewBox="0 0 120 150" aria-hidden="true">${svg}</svg><button type="button" class="gxt-sx" title="Hide" aria-label="Hide">✕</button>`;
     const ho = w.querySelector('.gxt-ho');
-    w.querySelector('svg').addEventListener('click', () => { ho.hidden = false; w.classList.add('jump'); clearTimeout(w._t); w._t = setTimeout(() => { ho.hidden = true; w.classList.remove('jump'); }, 2200); });
+    const dk = id === 'bday' ? 'm-bday' : 'm-holiday'; w.dataset.gxdrag = dk; draggable(w, w.querySelector('svg'), dk);
+    w.querySelector('svg').addEventListener('click', () => { if (w._dragged && Date.now() - w._dragged < 400) return; ho.hidden = false; w.classList.add('jump'); clearTimeout(w._t); w._t = setTimeout(() => { ho.hidden = true; w.classList.remove('jump'); }, 2200); });
     w.querySelector('.gxt-sx').onclick = () => { w.remove(); ss.set('gx-mascot-off-' + id, '1'); layout(); };
     document.body.appendChild(w); return w;
   }
@@ -349,7 +384,7 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     const e = document.createElement('div'); e.className = 'gxt-chip ' + cls; e.setAttribute('role', 'status'); e.style.background = bg; e.style.color = fg;
     e.innerHTML = `<span>${txt}</span><button type="button" title="Close" aria-label="Close">✕</button>`;
     e.querySelector('button').onclick = () => { e.remove(); onX && onX(); layout(); };
-    document.body.appendChild(e); return e;
+    document.body.appendChild(e); const dk = cls === 'bd' ? 'c-bday' : 'c-holiday'; e.dataset.gxdrag = dk; e.title = 'Drag to move'; draggable(e, e, dk); return e;
   }
 
   /* ---------- holiday theme ---------- */
@@ -357,8 +392,8 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
   const clear = () => { if (H.fx) H.fx.stop(); H.nodes.forEach(n => n && n.remove()); H = { nodes: [], fx: null }; document.documentElement.removeAttribute('data-gxtheme'); };
   function layout() {   // birthday chip sits above the holiday chip; birthday cake sits left of the holiday mascot
     const hc = H.nodes.find(n => n && n.isConnected && n.classList.contains('gxt-chip')), hm = H.nodes.find(n => n && n.isConnected && n.classList.contains('gxt-m'));
-    if (B.chip) B.chip.style.bottom = hc ? (hc.offsetHeight + 26) + 'px' : '';
-    if (B.m) B.m.style.right = hm ? (hm.offsetWidth + 30) + 'px' : '';
+    if (B.chip && !B.chip.dataset.moved) B.chip.style.top = hc && !hc.dataset.moved ? (64 + hc.offsetHeight + 8) + 'px' : '';   // greetings stack at the top centre
+    if (B.m && !B.m.dataset.moved) B.m.style.right = hm && !hm.dataset.moved ? (hm.offsetWidth + 30) + 'px' : '';
   }
   function apply() {
     const t = pick(); if (t === cur && H.nodes.length) return; clear(); cur = t; if (!t || !document.body) { layout(); return; }

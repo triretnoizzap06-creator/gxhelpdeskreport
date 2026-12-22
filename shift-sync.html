@@ -117,11 +117,16 @@ const ag=await g('agents?select=name,nickname&sub_division=in.(helpdesk,account_
 P.months.forEach(o=>['HD','AM'].forEach(k=>o.teams[k].forEach(p=>{p.nick=nk[p.name]||'';})));const codes={};cat.forEach(c=>{codes[c.code]={label:c.label,time:c.time_range,type:c.type,bg:c.color_bg,fg:c.color_fg};});Object.entries(P.col).forEach(([c,x])=>{const o=codes[c]||{label:c};codes[c]={...o,bg:x.bg||o.bg,fg:x.fg||o.fg};});
 window.name='GXSHIFT:'+JSON.stringify({months:P.months.map(o=>({month:o.month,teams:o.teams})),codes});return P.months.map(o=>o.month+' HD '+o.teams.HD.length+' / AM '+o.teams.AM.length).join(' · ');})()`;
   const wc = document.getElementById('wnCode'); if (wc) wc.value = WN_CODE;
+  const MNS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const chHtml = C => { if (!C.length) return '<p id="chg" class="muted">🔔 No changes since the last sync.</p>';
+    const pub = C.filter(c => c.kind === 'month').map(c => `📅 Schedule <b>${MNS[+c.month.slice(5) - 1]} ${c.month.slice(0, 4)}</b> is published`), by = {};
+    C.filter(c => c.kind !== 'month').forEach(c => { (by[c.name] = by[c.name] || { nick: c.nick || c.name.split(' ')[0], team: c.team, L: [] }).L.push(c); });
+    return `<div id="chg"><h3>🔔 Changes since the last sync</h3><ul>${pub.map(x => `<li>${x}</li>`).join('')}${Object.values(by).map(p => `<li><b>${esc(p.nick)}</b> (${p.team}): ${p.L.map(c => `${esc(new Date(c.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }))} ${esc(c.from || '—')} → <b>${esc(c.to || '—')}</b>`).join(', ')}</li>`).join('')}</ul></div>`; };
   const save = async d => { st.textContent = 'Saving…';
     const r = await fetch('/api/todo?shift=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ months: d.months, codes: d.codes }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { st.innerHTML = '<span class="ok">✓ Schedule synced</span> — the <a href="/schedule">Shift Schedule</a> page shows it now.';
-      res.innerHTML = `<table><tr><th>Month</th><th>Helpdesk</th><th>Account Manager</th></tr>${d.months.map(m => `<tr><td>${esc(m.month)}</td><td>${m.teams.HD.length} people</td><td>${m.teams.AM.length} people</td></tr>`).join('')}</table>`; showLast(); }
+      res.innerHTML = `<table><tr><th>Month</th><th>Helpdesk</th><th>Account Manager</th></tr>${d.months.map(m => `<tr><td>${esc(m.month)}</td><td>${m.teams.HD.length} people</td><td>${m.teams.AM.length} people</td></tr>`).join('')}</table>` + chHtml(j.changes || []); showLast(); }
     else st.innerHTML = r.status === 401 ? '<span class="bad">Log in as SPV on this dashboard first, then click the bookmark again.</span>' : `<span class="bad">Could not save (${esc(j.detail || j.error || r.status)}).</span>`;
     document.body.dataset.shift = r.ok ? 'ok' : 'fail'; };
   addEventListener('message', async e => {

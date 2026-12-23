@@ -369,3 +369,19 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - Knowledge Base: kategori = bagian Notion (urut sesuai Notion) → jumlah materi per kategori sesuai Notion; materi non-Notion tetap di kategorinya. Bar sync menampilkan total materi & soal quiz unik. Halaman Quiz memakai peta kategori yang sama (qmap disimpan otomatis saat SPV membuka KB) → set & total soal sama dengan KB.
 - Shift Schedule: sync membaca bulan aktif + bulan berjalan + bulan depan dari dropdown Public Recap (Des & Jan sekaligus). /shift-sync dan /mom-sync bisa menerima data lewat window.name (dipakai scheduled task "Sync Shift Schedule & MoM Aftersales", 07:37 & 19:37 WITA, perlu Chrome di komputer Putri).
 - 🆕 What's New (gx-nav.js): saat ada deploy baru, semua halaman yang terbuka menampilkan kartu "Dashboard ada update — refresh dulu" + daftar perubahan baru (diambil dari gx-nav.js versi baru, difilter semua / tim / SPV) dengan tombol ↻ Refresh sekarang (✕ = diingatkan lagi 10 menit). Riwayat ada di panel ⊞. Setiap upload update, tambahkan entri baru di paling atas array CHANGES di gx-nav.js.
+- Roster: Fay (Fairuz Artanti Putri) & Carol (Carolus Evan Putra Edginio) dijadwalkan pindah HD → AM per 2027-01-01 (team-roster-schedule, jalan otomatis saat dashboard dibuka tanggal itu).
+
+## Update 23 Des 2026
+- Knowledge Base: isi materi selalu dari halaman Notion (tidak ada lagi link "Buka sumber"); link ke sub-halaman Notion dibuka di dalam KB. Materi KB + halaman Notion yang topiknya sama digabung otomatis (Notion disembunyikan, quiz tetap). Notion sudah di-full-sync.
+- 🧭 Onboarding 2 Minggu (#guide): Day 1–10 materi utama + bacaan tambahan (semua materi tercakup) + tugas harian; progres per browser.
+- Quiz: Pre-Test wajib sebelum latihan quiz per set (10 soal, tanpa kunci sampai akhir); live session bisa tipe Pre-Test (set_key "pre:…"), riwayat sesi punya "📊 vs Pre".
+- Helpdesk Performance: link observasi → https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap; warna attendance hijau ≥90%, oranye <90%.
+- Knowledge Base hanya 6 kategori (Info Helpdesk, Info Dispatcher, Administrasi, TMRW Labs, Product Knowledge, Teknis) — fungsi cat6() di kb.html; materi organisasi/kebijakan/KPI/absensi/shift & Link Referensi tidak ditampilkan. CS Language & NATO Alphabet tetap (Info Helpdesk).
+
+### 23 Des 2026 (lanjutan)
+- Knowledge Base: tambah materi "KPI Helpdesk & Account Manager (Q3 2026)" (isi dari kb-data.js, rumus sama dengan Helpdesk Performance Report Q3). Materi Observation (Poin Q3 2026) tetap tampil di Info Helpdesk dan memakai isi KB (bukan halaman Notion lama).
+- Dihapus dari KB: bagian Notion "Tugas Shift", "KPI" lama, "Performance Team", Shift Guide (tidak digunakan), Promo Free Router, Cashier/DCR.
+- Semua materi TV (Transvision + Troubleshooting) digabung ke 1 materi; semua materi TMRW Labs digabung ke 1 materi (isi jadi bagian-bagian, quiz digabung; Quiz ikut peta qmap).
+- Semua teks "Maxchat" di KB ditampilkan sebagai "Qiscus".
+- Customer Visit Report: tampilan mengikuti CSO Workspace (Create report / History, langkah 1–4).
+- My Notes & Kalender (team.html): catatan pribadi per anggota lewat endpoint `/api/todo?pnote` (disimpan di gx_docs kunci `pnote-<tim>-<nama>`, SPV `pnote-spv`). Tidak terlihat oleh orang lain.

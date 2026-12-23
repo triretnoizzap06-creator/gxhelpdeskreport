@@ -5,8 +5,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const FONT = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
   const L = {
-    id: { doc: 'LAPORAN KUNJUNGAN TEKNISI', title: 'Hasil Pengecekan Teknisi', intro: 'Berikut hasil pengecekan teknisi kami:', cust: 'Detail Pelanggan', loc: 'Location ID', circ: 'Circuit ID', name: 'Account Name', addr: 'Alamat', issue: 'Kendala', steps: 'Penanganan & Hasil', dev: 'Kebutuhan Perangkat', concl: 'Kesimpulan', cost: 'Rincian Biaya', item: 'Item', qty: 'Qty', price: 'Harga satuan', sub: 'Subtotal', total: 'Total', note: 'Catatan', date: 'Tanggal kunjungan', tech: 'Teknisi', ticket: 'No. Ticket', wo: 'No. Work Order', by: 'Disiapkan oleh', team: 'GlobalXtreme Customer Support', thanks: 'Terima kasih atas kepercayaan Anda kepada GlobalXtreme.', st: { done: 'Selesai', prog: 'Dalam proses', fu: 'Perlu tindak lanjut' } },
-    en: { doc: 'TECHNICIAN VISIT REPORT', title: 'Technician Check Results', intro: 'Here are the results of our technician’s visit:', cust: 'Customer Details', loc: 'Location ID', circ: 'Circuit ID', name: 'Account Name', addr: 'Address', issue: 'Issue', steps: 'Action & Result', dev: 'Equipment Needed', concl: 'Conclusion', cost: 'Cost Breakdown', item: 'Item', qty: 'Qty', price: 'Unit price', sub: 'Subtotal', total: 'Total', note: 'Notes', date: 'Visit date', tech: 'Technician', ticket: 'Ticket No.', wo: 'Work Order No.', by: 'Prepared by', team: 'GlobalXtreme Customer Support', thanks: 'Thank you for trusting GlobalXtreme.', st: { done: 'Completed', prog: 'In progress', fu: 'Follow-up needed' } },
+    id: { doc: 'LAPORAN KUNJUNGAN TEKNISI', title: 'Technical Analysis Report', intro: 'Berikut hasil pengecekan teknisi kami:', cust: 'Detail Pelanggan', loc: 'Location ID', circ: 'Circuit ID', name: 'Account Name', addr: 'Alamat', issue: 'Kendala', steps: 'Penanganan & Hasil', dev: 'Kebutuhan Perangkat', concl: 'Kesimpulan', cost: 'Rincian Biaya', item: 'Item', qty: 'Qty', price: 'Harga satuan', sub: 'Subtotal', total: 'Total', note: 'Catatan', date: 'Tanggal kunjungan', tech: 'Teknisi', ticket: 'No. Ticket', wo: 'No. Work Order', by: 'Disiapkan oleh', team: 'GlobalXtreme Customer Support', thanks: 'Terima kasih atas kepercayaan Anda kepada GlobalXtreme.', st: { done: 'Selesai', prog: 'Dalam proses', fu: 'Perlu tindak lanjut' } },
+    en: { doc: 'TECHNICIAN VISIT REPORT', title: 'Technical Analysis Report', intro: 'Here are the results of our technician’s visit:', cust: 'Customer Details', loc: 'Location ID', circ: 'Circuit ID', name: 'Account Name', addr: 'Address', issue: 'Issue', steps: 'Action & Result', dev: 'Equipment Needed', concl: 'Conclusion', cost: 'Cost Breakdown', item: 'Item', qty: 'Qty', price: 'Unit price', sub: 'Subtotal', total: 'Total', note: 'Notes', date: 'Visit date', tech: 'Technician', ticket: 'Ticket No.', wo: 'Work Order No.', by: 'Prepared by', team: 'GlobalXtreme Customer Support', thanks: 'Thank you for trusting GlobalXtreme.', st: { done: 'Completed', prog: 'In progress', fu: 'Follow-up needed' } },
   };
   const STYLES = {
     clean: { name: 'Clean', bg: '#FFFFFF', head: '#FFFFFF', headInk: '#1D1D1F', sub: '#6E6E73', accent: '#F5B400', logo: 'wordmark.png', card: '#F5F5F7', ink: '#1D1D1F', mut: '#6E6E73', line: '#E5E5EA', bar: true },
@@ -58,12 +58,13 @@
   const CHATTY = /^(halo|hallo|hai|hi|hello|dear|selamat (pagi|siang|sore|malam)|permisi|mohon maaf|terima kasih|thanks|thank you|berikut|here (is|are))\b/i;
   /* masking for the image: customer details are partly hidden with * */
   const star = n => '*'.repeat(Math.max(3, n));
-  const maskId = v => { v = String(v || '').trim(); if (!v) return v; if (v.length <= 4) return v[0] + star(v.length - 1); const keep = v.length >= 8 ? 3 : 2; return v.slice(0, keep) + star(v.length - keep - 2) + v.slice(-2); };
+  const maskId = v => { v = String(v || '').trim(); if (!v) return v; if (v.length <= 2) return v[0] + star(v.length - 1); return v[0] + star(v.length - 2) + v.slice(-1); };   // sama dengan CSO Workspace: 1****6
   const maskWord = w => { const m = w.match(/^([^A-Za-z0-9]*)(.*?)([^A-Za-z0-9]*)$/); const core = m[2]; if (!core || (core.length <= 2 && !/^\d+$/.test(core))) return w; if (/^\d+$/.test(core)) return m[1] + star(core.length).slice(0, Math.max(1, core.length)) + m[3]; return m[1] + core.slice(0, core.length > 3 ? 2 : 1) + '*'.repeat(Math.max(2, core.length - (core.length > 3 ? 2 : 1))) + m[3]; };
   const maskName = v => String(v || '').trim().split(/\s+/).map(w => /^(ibu|bapak|bpk|pak|bu|mr\.?|mrs\.?|ms\.?|pt\.?|cv\.?)$/i.test(w) ? w : maskWord(w)).join(' ');
   const KEEP = /^(jl\.?|jln\.?|jalan|gg\.?|gang|no\.?|nomor|blok|lt\.?|lantai|perum(ahan)?|komp(leks)?\.?|rt\.?|rw\.?|kec\.?|kel\.?|desa|kab(upaten)?\.?|kota)$/i;
   const maskAddr = v => { const parts = String(v || '').split(','); return parts.map((seg, i) => i === 0 ? seg.replace(/\S+/g, w => KEEP.test(w) ? w : /\d/.test(w) ? w.replace(/\d/g, '*') : maskWord(w)) : seg).join(','); };
-  const masked = F => ({ ...F, loc: maskId(F.loc), name: maskName(F.name), addr: maskAddr(F.addr) });   // Circuit ID is shown in full
+  const unstar = v => String(v || '').replace(/\s*\*+\s*$/, '').replace(/^\s*\*+\s*/, '');
+  const masked = F => ({ ...F, loc: maskId(unstar(F.loc)), name: maskName(unstar(F.name)), addr: maskAddr(unstar(F.addr)) });   // Circuit ID is shown in full
   /* fuzzy label match for drafts that don't follow the template exactly */
   const FUZZY = [['wo', /\bwo\b|work ?order/], ['ticket', /ticket|tiket|tkt/], ['loc', /location|lokasi id|\buid\b|id pelanggan|customer id/], ['circ', /circuit|\bcid\b/],
     ['name', /nama|name|account|pelanggan|customer/], ['addr', /alamat|address|lokasi/], ['status', /status/], ['issue', /kendala|keluhan|issue|masalah|complain|problem|laporan/],
@@ -175,7 +176,7 @@
       const HH = 220;
       if (!dry) { ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, 99999); ctx.fillStyle = S.head; ctx.fillRect(0, 0, W, HH); if (S.bar) { ctx.fillStyle = S.accent; ctx.fillRect(0, HH - 6, W, 6); } }
       if (logo && !dry) { const lh = 44, lw = logo.width * lh / logo.height; ctx.drawImage(logo, P, 52, lw, lh); }
-      f('700', 17); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right'; txt(T.doc, W - P, 72, S.sub); f('600', 20); txt(fmtDate(F.date, o.lang), W - P, 100, S.headInk); ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right'; f('600', 21); txt(fmtDate(F.date, o.lang), W - P, 86, S.headInk); ctx.textAlign = 'left';
       f('800', 46); txt(T.title, P, 175, S.headInk);
       y = HH + 44;
       /* intro + status */
@@ -219,10 +220,9 @@
           if (!dry) { ctx.fillStyle = S.line; ctx.fillRect(P + 20, ry + h - 2, CW - 40, 1.5); } ry += h; });
         f('800', 24); txt(T.total, cx[0], ry + 44, S.ink); ctx.textAlign = 'right'; f('800', 28); txt(rupiah(tot), cx[3], ry + 46, S.accent === '#F5B400' ? '#B07D00' : S.accent === '#111111' ? '#111' : S.ink); ctx.textAlign = 'left';
         y += hh + 44; }
-      if (F.note) { f('500', 22); const nl = wrapJ(ctx, F.note, CW - 64), nh = nl.length * 32 + 70;
-        if (!dry) { rr(ctx, P, y - 8, CW, nh, 20); ctx.fillStyle = S.card; ctx.fill(); }
-        f('800', 16); txt(T.note.toUpperCase(), P + 32, y + 26, S.mut); f('500', 22); nl.forEach((l, i) => jtxt(l, P + 32, y + 60 + i * 32, S.ink, CW - 64)); y += nh + 36; }
-      if (F.concl) { f('600', 24); const cl = wrapJ(ctx, F.concl, CW - 120), ch = cl.length * 36 + 82;
+      if (F.note) { head(T.note); f('500', 24); wrapJ(ctx, F.note, CW).forEach(l => { jtxt(l, P, y + 8, S.ink, CW); y += 36; }); y += 34; }
+      if (F.concl) { head(T.concl); f('500', 24); wrapJ(ctx, F.concl, CW).forEach(l => { jtxt(l, P, y + 8, S.ink, CW); y += 36; }); y += 34; }
+      if (false) { f('600', 24); const cl = wrapJ(ctx, F.concl, CW - 120), ch = cl.length * 36 + 82;
         if (!dry) { rr(ctx, P, y - 8, CW, ch, 24); ctx.fillStyle = '#E9F7EF'; ctx.fill(); ctx.fillStyle = '#1E8E3E'; ctx.beginPath(); ctx.arc(P + 50, y + 34, 22, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P + 40, y + 35); ctx.lineTo(P + 48, y + 43); ctx.lineTo(P + 61, y + 27); ctx.stroke(); }
         f('800', 17); txt(T.concl.toUpperCase(), P + 96, y + 24, '#1E8E3E'); f('600', 24); cl.forEach((l, i) => jtxt(l, P + 96, y + 60 + i * 36, '#14532D', CW - 120)); y += ch + 40; }
       /* footer */
@@ -268,30 +268,43 @@ Kesimpulan: `;
   function open(opt = {}) {
     const st = { style: 'clean', lang: 'id', mask: true, by: opt.by || '', F: parse(''), busy: 0 };
     const el = document.createElement('div'); el.className = 'md vrm'; el.style.zIndex = 80;
-    el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><h3>📄 Customer Visit Report</h3><span class="sp"></span><span class="vr-note" data-hnote>Saved automatically to History per CID · deleted after 7 days</span><button class="btn" type="button" data-hist>🕘 History</button><button class="btn" type="button" data-new>＋ New</button><button class="btn" type="button" data-x>Close</button></div>
+    const STOPT = [['Selesai', 'Selesai (Completed)', 'The visit is finished and the issue was handled successfully — including when extra equipment is recommended to optimise the service.'],
+      ['Dalam Proses', 'Dalam Proses (In progress)', 'Work has started but is not finished yet (e.g. waiting for a part or another team).'],
+      ['Perlu Kunjungan Ulang', 'Perlu Kunjungan Ulang (Revisit needed)', 'The technician has to come back to finish the job.'],
+      ['Tidak Selesai', 'Tidak Selesai (Not completed)', 'The issue could not be handled during this visit.']];
+    const card = (n, t, d, body) => `<section class="vr-card"><h4>${n}. ${t}</h4>${d ? `<p class="vr-d">${d}</p>` : ''}${body}</section>`;
+    el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><div><h3>Customer Visit Report</h3><p class="vr-sub">Turn the technician's draft into a clean report image you can send to customers on WhatsApp.</p></div><span class="sp"></span><button class="btn" type="button" data-new>＋ New</button><button class="btn" type="button" data-x>Close</button></div>
+      <div class="vr-tabs"><span class="vr-seg vr-tab"><button type="button" data-tab="make" aria-pressed="true">Create report</button><button type="button" data-hist>History</button></span><button class="btn sm" type="button" data-howto>📖 Cara pakai</button><span class="vr-note" data-hnote>Saved automatically to History per CID · deleted after 7 days</span></div>
+      <div class="vr-howto" hidden><b>Cara pakai</b><ol><li>Tempel draft dari teknisi (format apa saja) atau isi template, lalu klik <b>Tidy &amp; fill</b>.</li><li>Cek &amp; rapikan isian di bagian 2 — salam, tiket GX-CSC/TCK, nomor HP, email dan nama teknisi dibuang otomatis.</li><li>Pilih bahasa &amp; gaya. Biarkan <b>Hide customer details with *</b> menyala.</li><li>Cek gambar, lalu <b>Download PNG</b> atau <b>Copy image</b> dan kirim ke customer via WhatsApp.</li></ol></div>
       <div class="vr-hist" hidden></div>
       <div class="vr-grid"><div class="vr-form">
-        <label class="vr-l">1 · Fill in the draft below — or paste any draft: it is tidied into the template automatically</label><textarea class="vr-paste" data-plain rows="12" placeholder="${esc(SAMPLE_HINT)}">${esc(TEMPLATE)}</textarea>
-        <div class="vr-row"><button class="btn pri" type="button" data-parse>✨ Tidy &amp; Fill</button><button class="btn" type="button" data-clear>Clear (paste my own)</button><button class="btn" type="button" data-tpl>📋 Copy Blank Template</button></div>
-        <div class="vr-st"></div><details class="vr-tips"><summary>Format Suggestions</summary>${TIPS}</details>
-        <label class="vr-l">2 · Check &amp; Edit</label>
-        <div class="vr-fields">
-          ${[['loc', 'Location ID'], ['circ', 'Circuit ID'], ['name', 'Account name'], ['addr', 'Address'], ['status', 'Status'], ['date', 'Visit date', 'date'], ['wo', 'Work order no. (optional)']].map(([k, n, t]) => `<div class="vf${k === 'name' || k === 'addr' ? ' full' : ''}"><span>${n}</span><input data-k="${k}" type="${t || 'text'}"></div>`).join('')}
+        ${card(1, 'Paste or fill in the draft', 'Any format works. Pasting tidies it up automatically, and removes greetings, GX-CSC/TCK tickets, phone numbers, emails and technician names.', `<textarea class="vr-paste" data-plain rows="12" placeholder="${esc(SAMPLE_HINT)}">${esc(TEMPLATE)}</textarea>
+          <div class="vr-row"><button class="btn vr-y" type="button" data-parse>✨ Tidy &amp; fill</button><button class="btn" type="button" data-clear>⌫ Clear</button><button class="btn" type="button" data-tpl>📋 Copy blank template</button></div>
+          <div class="vr-st"></div><details class="vr-tips"><summary>Tips &amp; examples</summary>${TIPS}</details>`)}
+        ${card(2, 'Check &amp; edit', '', `<div class="vr-fields">
+          ${[['loc', 'Location ID'], ['circ', 'Circuit ID'], ['name', 'Account name'], ['addr', 'Address'], ['date', 'Visit date', 'date'], ['wo', 'Work order no. (optional)']].map(([k, n, t]) => `<div class="vf${k === 'name' || k === 'addr' ? ' full' : ''}"><span>${n}</span><input data-k="${k}" type="${t || 'text'}"></div>`).join('')}
+          <div class="vf full"><span>Status</span><select data-k="status">${STOPT.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select><small class="vr-sd"></small></div>
           <div class="vf full"><span>Issue (Kendala)</span><textarea data-plain data-k="issue" rows="2"></textarea></div>
-          <div class="vf full"><span>Action &amp; result — one step per line</span><textarea data-plain data-k="steps" rows="5"></textarea></div>
-          <div class="vf full"><span>Equipment needed — one per line</span><textarea data-plain data-k="dev" rows="2"></textarea></div>
-          <div class="vf full"><span>Cost breakdown — one per line: Item | Qty | Unit price (leave empty if none)</span><textarea data-plain data-k="cost" rows="3" placeholder="HG5013 | 1 | 450000"></textarea></div>
-          <div class="vf full"><span>Notes (optional)</span><textarea data-plain data-k="note" rows="2"></textarea></div>
+          <div class="vf full"><span>Action &amp; result (one step per line)</span><textarea data-plain data-k="steps" rows="5"></textarea></div>
+          <div class="vf full"><span>Equipment needed (one per line)</span><textarea data-plain data-k="dev" rows="2"></textarea></div>
+          <div class="vf full"><span>Costs — one per line: Item | Qty | Unit price</span><textarea data-plain data-k="cost" rows="3" placeholder="Jasa pasang | 1 | 150000"></textarea></div>
+          <div class="vf full"><span>Notes</span><textarea data-plain data-k="note" rows="2"></textarea></div>
           <div class="vf full"><span>Conclusion</span><textarea data-plain data-k="concl" rows="3"></textarea></div>
           <div class="vf full"><span>Prepared by (shown in the footer)</span><input data-k="by"></div>
-        </div></div>
-        <div class="vr-prev"><div class="vr-opts"><span class="vr-seg" data-g="style">${Object.entries(STYLES).map(([k, s]) => `<button type="button" data-v="${k}">${s.name}</button>`).join('')}</span><label class="vr-mask"><input type="checkbox" data-mask checked> Hide customer details with *</label><span class="vr-seg" data-g="lang"><button type="button" data-v="id">Bahasa</button><button type="button" data-v="en">English</button></span></div>
-          <div class="vr-warn" hidden></div>
-          <div class="vr-canvas"><div class="vr-empty" style="padding:0 0 10px;font-size:12.5px">👀 Template preview — fill the draft on the left (or paste your own) and your report appears here.</div><canvas></canvas></div>
-          <div class="vr-row"><button class="btn pri" type="button" data-dl>⬇ Download PNG</button><button class="btn" type="button" data-cp>⧉ Copy Image</button><span class="sp"></span><span class="vr-st2"></span></div></div></div></div>`;
+        </div>`)}</div>
+        <div class="vr-prev">
+          ${card(3, 'Choose the language &amp; style', '', `<div class="vr-opts"><span class="vr-seg" data-g="lang"><button type="button" data-v="id">Bahasa Indonesia</button><button type="button" data-v="en">English</button></span><span class="vr-seg" data-g="style">${Object.entries(STYLES).map(([k, x]) => `<button type="button" data-v="${k}">${x.name}</button>`).join('')}</span></div>
+            <label class="vr-mask"><input type="checkbox" data-mask checked> Hide customer details with *</label><div class="vr-warn" hidden></div>`)}
+          ${card(4, 'Check the image &amp; send it', '', `<div class="vr-canvas"><div class="vr-empty"><b>📄 Still empty</b><span>Fill in or paste a draft, and the image will show up here.</span></div><canvas></canvas></div>
+            <div class="vr-row"><button class="btn vr-y" type="button" data-dl>⬇ Download PNG</button><button class="btn" type="button" data-cp>⧉ Copy image</button><span class="sp"></span><span class="vr-st2"></span></div>
+            <p class="vr-d" style="margin-top:8px">Downloading or copying adds this report to History (only the hidden version is saved there). The full name, address and Location ID stay in this tab.</p>`)}
+        </div></div></div>`;
     document.body.appendChild(el);
     const $ = s => el.querySelector(s), cv = $('canvas');
-    const fill = () => el.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; i.value = k === 'by' ? st.by : k === 'cost' ? costText(st.F.cost) : Array.isArray(st.F[k]) ? st.F[k].join('\n') : (st.F[k] || ''); });
+    const stDesc = () => { const sel = el.querySelector('select[data-k="status"]'), o = STOPT.find(x => x[0] === (sel && sel.value)); const d = el.querySelector('.vr-sd'); if (d) d.textContent = o ? o[2] : ''; };
+    const fill = () => { el.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; let v = k === 'by' ? st.by : k === 'cost' ? costText(st.F.cost) : Array.isArray(st.F[k]) ? st.F[k].join('\n') : (st.F[k] || '');
+      if (i.tagName === 'SELECT') { const m = STOPT.find(o => o[0].toLowerCase() === String(v).trim().toLowerCase()) || (/proses|progress/i.test(v) ? STOPT[1] : /ulang|revisit|tindak lanjut|follow/i.test(v) ? STOPT[2] : /tidak|not|gagal/i.test(v) ? STOPT[3] : STOPT[0]); v = m[0]; }
+      i.value = v; }); stDesc(); };
     const paintSeg = () => el.querySelectorAll('.vr-seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', st[g.dataset.g] === b.dataset.v)));
     /* before anything is filled, the preview shows the empty template so the team sees what the report will look like */
     const PH = lang => lang === 'en' ? { loc: '[Location ID]', circ: '[Circuit ID]', name: '[Account name]', addr: '[Address]', wo: '[Work order no.]', status: 'Selesai', issue: '[The customer’s issue]', steps: ['[Action / check 1]', '[Action / check 2]', '[Result]'], dev: ['[Equipment needed]'], cost: [{ item: '[Cost item]', qty: 1, price: 0 }], note: '[Notes — optional]', concl: '[Conclusion]' }
@@ -300,15 +313,19 @@ Kesimpulan: `;
     const exposed = () => st.mask ? [] : [['loc', 'Location ID'], ['name', 'Account name'], ['addr', 'Address']].filter(([k]) => String(st.F[k] || '').trim() && !String(st.F[k]).includes('*')).map(x => x[1]);
     const warn = () => { const w = $('.vr-warn'), x = exposed(); w.hidden = !x.length; if (x.length) w.innerHTML = `⚠ <b>Customer details are not hidden with *</b> — only the CID may be fully visible. Shown in full: ${x.join(', ')}. <button type="button" class="btn sm" data-fixmask>Hide with *</button>`; return x; };
     let t; const render = () => { warn(); clearTimeout(t); t = setTimeout(async () => { const has = st.F.name || st.F.loc || st.F.issue || (st.F.steps || []).length; st.empty = !has;
-      $('.vr-empty').style.display = has ? 'none' : ''; cv.style.display = ''; cv.style.opacity = has ? '' : '.75';
+      $('.vr-empty').style.display = has ? 'none' : ''; cv.style.display = has ? '' : 'none'; cv.style.opacity = '';
       await draw(cv, has ? st.F : { ...PH(st.lang), date: st.F.date }, has ? st : { ...st, mask: false }); if (has) hSave(); }, 60); };
-    el.addEventListener('change', e => { if (e.target.matches('[data-mask]')) { st.mask = e.target.checked; render(); } });
+    el.addEventListener('change', e => { if (e.target.matches('[data-mask]')) { st.mask = e.target.checked; render(); } if (e.target.matches('select[data-k="status"]')) { st.F.status = e.target.value; stDesc(); render(); } });
     el.addEventListener('input', e => { const i = e.target.closest('[data-k]'); if (!i) return; const k = i.dataset.k; if (k === 'by') st.by = i.value; else if (k === 'cost') st.F.cost = i.value.split('\n').map(costLine).filter(c => c && !c.total); else st.F[k] = LIST[k] ? i.value.split('\n').map(s => s.replace(/^\s*[*\-•]\s*/, '').trim()).filter(Boolean) : i.value; render(); });
     el.addEventListener('click', async e => {
       if (e.target === el || e.target.closest('[data-x]')) { if (!st.empty) await hSave(true); return el.remove(); }
-      if (e.target.closest('[data-hist]')) return hDraw();
+      const tabP = h => el.querySelectorAll('.vr-tab button').forEach(b => b.setAttribute('aria-pressed', String(h ? b.hasAttribute('data-hist') : b.dataset.tab === 'make')));
+      if (e.target.closest('[data-howto]')) { const H = $('.vr-howto'); H.hidden = !H.hidden; return; }
+      if (e.target.closest('[data-tab="make"]')) { $('.vr-hist').hidden = true; $('.vr-grid').hidden = false; tabP(false); return; }
+      if (e.target.closest('[data-hist]')) { tabP(true); $('.vr-grid').hidden = true; return hDraw(); }
+      if (e.target.closest('[data-hclose]')) { tabP(false); $('.vr-grid').hidden = false; }
       if (e.target.closest('[data-new]')) { if (!st.empty) await hSave(true); st.F = parse(''); st.F.date = today(); lastSaved = ''; $('.vr-paste').value = TEMPLATE; fill(); $('.vr-st').textContent = ''; $('[data-hnote]').textContent = 'New report — saved automatically to History once the CID is filled'; return render(); }
-      const sg = e.target.closest('.vr-seg button'); if (sg) { st[sg.closest('.vr-seg').dataset.g] = sg.dataset.v; paintSeg(); return render(); }
+      const sg = e.target.closest('.vr-seg[data-g] button'); if (sg) { st[sg.closest('.vr-seg').dataset.g] = sg.dataset.v; paintSeg(); return render(); }
       if (e.target.closest('[data-parse]')) return doParse(true, true);
       if (e.target.closest('[data-fixmask]')) { st.mask = true; $('[data-mask]').checked = true; return render(); }
       if (e.target.closest('[data-dl],[data-cp]') && !st.empty && warn().length && !confirm('⚠ Customer details are not hidden with * (only the CID may be fully visible).\n\nShown in full: ' + exposed().join(', ') + '\n\nContinue anyway?')) return;
@@ -351,6 +368,12 @@ Kesimpulan: `;
   }
   const css = document.createElement('style');
   css.textContent = `.vr-box{max-width:1180px!important;width:100%}.vr-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.vr-top h3{margin:0}.vr-note{font-size:12px;color:var(--muted)}
+.vr-top>div:first-child{display:block}.vr-sub{margin:2px 0 0;font-size:13.5px;color:var(--muted,#6E6E73)}.vr-tabs{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}.vr-tabs .vr-note{margin-left:auto}
+.vr-card{display:block!important;background:#fff;border:1px solid #E5E5EA;border-radius:18px;padding:16px 18px;margin-bottom:14px}.vr-card h4{margin:0 0 4px;font-size:15px;font-weight:800}.vr-d{margin:0 0 10px;font-size:12.5px;color:var(--muted,#6E6E73);line-height:1.45}
+.vr-howto{background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:12px 16px;margin:0 0 14px;font-size:13.5px}.vr-howto ol{margin:6px 0 0;padding-left:20px}.vr-howto li{margin:3px 0}
+.btn.vr-y{background:#F5C518;border-color:#F5C518;color:#111;font-weight:800}.btn.vr-y:hover{background:#E8B90F}
+.vr-sd{display:block;margin-top:4px;font-size:12px;color:var(--muted,#6E6E73);line-height:1.4}.vf select{width:100%;padding:10px 12px;border:1px solid #E5E5EA;border-radius:12px;font:inherit;background:#fff}
+.vr-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:56px 16px!important;border:2px dashed #E5E5EA;border-radius:14px;background:#fff;color:var(--muted,#6E6E73);font-size:13px}.vr-empty b{color:#1D1D1F;font-size:15px}
 .vr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px}.vr-l{display:block;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:4px 0 6px}
 .vr-paste{width:100%;font:13px/1.45 ui-monospace,Menlo,monospace}.vr-row{display:flex;gap:8px;align-items:center;margin:8px 0 14px;flex-wrap:wrap}.vr-st,.vr-st2{font-size:12.5px;color:#1E8E3E;font-weight:600}.vr-st{margin:-6px 0 8px;min-height:16px}.vr-st .warn{color:#B25E00}.vr-st .bad{color:#C62828}.vr-tips{font-size:12.5px;color:var(--muted);margin:0 0 12px;background:rgba(118,118,128,.08);border-radius:10px;padding:8px 12px}.vr-tips summary{cursor:pointer;font-weight:700;color:var(--ink)}.vr-tips ul{margin:6px 0 0;padding-left:18px;line-height:1.6}.vr-tips code{font-size:11.5px;background:rgba(118,118,128,.14);padding:1px 5px;border-radius:5px}
 .vr-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.vf{display:flex;flex-direction:column;gap:3px}.vf.full{grid-column:1/-1}.vf>span{font-size:11.5px;font-weight:600;color:var(--muted)}.vf input,.vf textarea{width:100%;box-sizing:border-box;font-size:13.5px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-family:inherit}

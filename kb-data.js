@@ -241,7 +241,7 @@ window.KB_MATERI = [
   body: `## Link
 - **Penilaian Observation (Observation Audit Helpdesk Responses)**: https://docs.google.com/spreadsheets/d/1QdHBsPjKp_2Ma_9ZmKvl_CIRajAccSKI923Ep9R3FAU/edit?gid=1289126939#gid=1289126939
 - **Kualifikasi Observasi Helpdesk**: https://digest-role-07712888.figma.site/
-- Detail observation per orang juga bisa dicek di **CSO Workspace**: https://cso-workspace.vercel.app
+- Detail observation per orang juga bisa dicek di **CSO Workspace**: https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap
 > Observation dinilai 2 kasus per bulan dan menyumbang 30% skor Best Employee.`,
   quiz: [
     { q: 'Observation menyumbang berapa persen skor Best Employee?', o: ['20%', '30%', '50%', '10%'], a: 1, e: 'Bobot Observation = 30% (Productivity 50%, Attendance 20%).' },
@@ -534,15 +534,15 @@ window.KB_MATERI.push(
 ## Contact Center (CC)
 - Phone call, Omnichannel (Qiscus).
 ## Piket CC (pagi & siang, 1 orang per pos)
-1. **Backup Helpdesk & Account Manager** — login Maxchat Helpdesk, bantu kebutuhan Helpdesk & AM.
+1. **Backup Helpdesk & Account Manager** — login Qiscus Helpdesk, bantu kebutuhan Helpdesk & AM.
 2. **MyGX & Qiscus** — monitoring & handling customer via MyGX & Qiscus.
 3. **Tawk.to, PP & Group Ticket Request CTSO** — handling Tawk.to, monitoring List PP & group CTSO.
 ## Shift 3 (night shift / full backup operasional)
 - Mengawal List Wiredown (jobdesk Dispatch Bravo) & mengisi link penjadwalan Maintenance hari berikutnya.
 - Monitoring outage GX Network.
-- Handling Qiscus, Cust Support, WhatsApp Piket (jobdesk Helpdesk), Maxchat, email, Tawk.to, MyGX, incoming call.
+- Handling Qiscus, Cust Support, WhatsApp Piket (jobdesk Helpdesk), Qiscus, email, Tawk.to, MyGX, incoming call.
 - Serah terima pengawalan saat pergantian shift (Serter) & monitoring List PP.
-> Maxchat & Tawk.to sudah ditandai **discontinued** di Notion — ikuti arahan SPV terbaru.`,
+> Qiscus & Tawk.to sudah ditandai **discontinued** di Notion — ikuti arahan SPV terbaru.`,
   quiz: [
     { q: 'Kanal yang ditangani CS (bukan CC) adalah…', o: ['Phone call', 'Walk-in, Qiscus & Email', 'Hanya telepon', 'Group VIP'], a: 1, e: 'CS: walk-in, omnichannel (Qiscus), email. CC: phone & Qiscus.' },
     { q: 'Siapa yang mengawal List Wiredown pada malam hari?', o: ['Helpdesk', 'Shift 3', 'Piket pagi', 'Account Manager'], a: 1, e: 'Shift 3 mengawal List Wiredown (jobdesk Dispatch Bravo).' },
@@ -1318,7 +1318,7 @@ S('cs-language', [
   ['Kamu mengeja huruf "J" dari User ID customer lewat telepon. Ejaan NATO yang benar?', ['Juliet', 'Jakarta', 'Jacket', 'Jupiter'], 0, 'Dalam NATO phonetic alphabet, J = Juliet.'],
 ]);
 S('service-channels', [
-  ['Hari ini kamu bertugas Piket CC di pos Backup Helpdesk & AM. Apa tugas utamamu?', ['Login Maxchat Helpdesk', 'Handling Tawk.to dan List PP', 'Monitoring outage GX', 'Handling MyGX dan Qiscus'], 0, 'Pos Backup Helpdesk & AM: login Maxchat Helpdesk dan membantu kebutuhan Helpdesk & AM.'],
+  ['Hari ini kamu bertugas Piket CC di pos Backup Helpdesk & AM. Apa tugas utamamu?', ['Login Qiscus Helpdesk', 'Handling Tawk.to dan List PP', 'Monitoring outage GX', 'Handling MyGX dan Qiscus'], 0, 'Pos Backup Helpdesk & AM: login Qiscus Helpdesk dan membantu kebutuhan Helpdesk & AM.'],
   ['Kamu mendapat Shift 3 (malam). Tugas mana yang khusus menjadi bagian shift ini?', ['Mengawal List Wiredown', 'Menerima customer walk-in', 'Membuat proforma invoice', 'Mengisi DCR harian'], 0, 'Shift 3 mengawal List Wiredown dan mengisi link penjadwalan Maintenance untuk hari berikutnya.'],
   ['Seorang customer datang langsung ke kantor untuk mengurus layanannya. Kanal ini ditangani oleh siapa?', ['Customer Service', 'Contact Center', 'Helpdesk', 'Dispatcher Alpha'], 0, 'Customer Service menangani walk-in, omnichannel, dan email. Contact Center menangani telepon dan omnichannel.'],
 ]);
@@ -1649,7 +1649,7 @@ put({ id: 'tmrw-journey', cat: 'tmrw', curated: true, title: 'TMRW Labs — Cust
     ['Customer sudah transfer. Siapa yang memverifikasi pembayaran?', ['Finance', 'Billing', 'CTSO', 'TMRW Labs Support'], 0, 'Bukti transfer dikirim TMRW Agent lewat Ticketing → Finance verifikasi.'],
     ['Apa yang dilaporkan teknisi setelah site survey?', ['Hasil survey dan hardware requirement', 'Invoice final', 'Kontrak berlangganan', 'Password dashboard'], 0, 'Technician: conduct survey, report survey results & hardware requirements.'],
     ['Pada model ke depan, siapa yang masih mendapat Dedicated Group?', ['Hanya customer Enterprise', 'Semua customer', 'Customer Basic', 'Customer Pro dan Enterprise'], 0, 'Dedicated Group direservasi untuk Enterprise; Basic & Pro lewat Gorgias + Ticketing.'],
-    ['Channel omnichannel yang dipakai untuk live chat & WhatsApp support TMRW Labs adalah…', ['Gorgias', 'Qiscus', 'Maxchat', 'Tawk.to'], 0, 'Gorgias: Live Chat, WhatsApp Support, customer communication.'],
+    ['Channel omnichannel yang dipakai untuk live chat & WhatsApp support TMRW Labs adalah…', ['Gorgias', 'Qiscus', 'Qiscus', 'Tawk.to'], 0, 'Gorgias: Live Chat, WhatsApp Support, customer communication.'],
     ['Jam operasional TMRW Labs Support adalah…', ['08.00–20.00 WITA, weekdays', '24 jam setiap hari', '09.00–17.00 WITA, Senin–Sabtu', '08.00–17.00 WITA, weekend saja'], 0, 'TMRW Labs Support +62 817-9114-392, 08.00–20.00 WITA, weekdays.'],
     ['Urutan customer journey TMRW Labs yang benar adalah…', ['Identification → Demo → Site Survey → Quotation → Payment → Deployment → Go-Live', 'Payment → Survey → Demo → Deployment', 'Deployment → Survey → Payment → Demo', 'Demo → Deployment → Payment → Survey'], 0, '9 tahap: Identification, Demo/Qual., Site Survey, Quotation, Payment, Deployment, Go-Live, Onboarding, Post-Sale.'],
     ['Untuk deployment, siapa yang membuat Deployment Ticket?', ['TMRW Agent', 'Customer', 'Finance', 'Teknisi'], 0, 'TMRW Agent membuat Deployment Ticket lalu koordinasi CTSO → WO → teknisi.'],
@@ -1926,4 +1926,52 @@ FIX.forEach(([id, oldQ, [q, o, a, e]]) => { const m = window.KB_MATERI.find(x =>
   const Q = q || m.quiz[i].q, p = mix(id + Q, o.length); m.quiz[i] = { q: Q, o: p.map(k => o[k]), a: p.indexOf(a), e: e || m.quiz[i].e }; });
 /* soal kembar (teks sama) dalam satu materi → simpan satu */
 window.KB_MATERI.forEach(m => { if (!m.quiz) return; const seen = new Set(); m.quiz = m.quiz.filter(x => { const k = norm(x.q); if (seen.has(k)) return false; seen.add(k); return true; }); });
+})();
+
+/* ===== Des 2026: KPI & Observation mengikuti Helpdesk Performance Report Q3 2026 (isi KB ini yang dipakai, bukan halaman Notion lama) ===== */
+(() => {
+const M = window.KB_MATERI, ob = M.find(x => x.id === 'observation-hd-am');
+if (ob) { ob.keep6 = 'helpdesk'; ob.local = true; }
+const mix = (seed, n) => { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const p = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ i, 16777619); const j = (h >>> 0) % (i + 1); [p[i], p[j]] = [p[j], p[i]]; } return p; };
+const Q = (q, o, a, e) => { const p = mix(q, o.length); return { q, o: p.map(k => o[k]), a: p.indexOf(a), e }; };
+M.push({ id: 'kpi-q3', cat: 'helpdesk', keep6: 'helpdesk', local: true, curated: true, edited: '2026-12-23',
+  title: 'KPI Helpdesk & Account Manager (Q3 2026)',
+  summary: 'Cara skor Best Employee dihitung sesuai Helpdesk Performance Report Q3 2026: Produktivitas 50%, Observasi 30%, Kehadiran 20%, plus bonus & penalti.',
+  body: `> Sama dengan **Helpdesk Performance Report Q3 2026**. Tiga komponen, satu skor akhir dari **100**.
+
+## Rumus Skor Akhir
+**Skor Akhir = (Produktivitas × 0.50) + (Observasi × 0.30) + (Kehadiran × 0.20) + Bonus back-up (maks +2.5)**
+
+## 1. Produktivitas — 50%
+- **Helpdesk:** CS Monitoring 38% + CS Handled 57%.
+- **Account Manager:** VIP Handled 95%.
+- Setiap metrik dinormalisasi **dalam divisinya sendiri** (Helpdesk dibandingkan dengan Helpdesk, AM dengan AM).
+- **Core Score maks 95 + Assist Bonus maks +5 = 100.** Assist Bonus = (nilai agent ÷ nilai tertinggi divisi) × 5 poin, untuk performer terkuat di KPI utama divisinya.
+- **Target resolution rate per bulan:** Helpdesk **90%**, Account Manager **95%** — di bawah target dikurangi **−1 poin per 1%** (maks −5).
+
+## 2. Observasi — 30%
+- **2 kasus diobservasi per bulan**, dinilai lewat Google Form.
+- **10 kriteria**, maks **100 poin** per kasus — lihat materi **Observation Helpdesk & Account Manager (Poin Q3 2026)**.
+- Nilai kuartal = rata-rata observasi bulanan.
+
+## 3. Kehadiran — 20%
+- **Tingkat Kehadiran × 0.70 + Ketepatan Waktu × 0.30.**
+- Ketepatan waktu dihitung dari menit telat dibanding total menit kerja.
+- Kredit ketidakhadiran: **Sakit 75% · Cuti Pribadi 50% · Alpha 0%**.
+- Skor sempurna = 100.00.
+
+## Bonus back-up (maks +2.5 di Skor Akhir)
+Helpdesk yang ikut menangani VIP, atau AM yang ikut menangani CS, dinilai dengan skala divisi lain lalu dibandingkan dengan back-up terbesar di tim.
+
+## Detail observasi
+Rekap observasi lengkap: CSO Workspace › Observation Recap — https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap`,
+  quiz: [
+    Q('Bobot komponen Skor Akhir Best Employee Q3 2026 adalah…', ['Produktivitas 50% · Observasi 30% · Kehadiran 20%', 'Produktivitas 40% · Observasi 40% · Kehadiran 20%', 'Produktivitas 30% · Observasi 50% · Kehadiran 20%', 'Produktivitas 50% · Observasi 20% · Kehadiran 30%'], 0, 'Skor Akhir = Produktivitas × 0.50 + Observasi × 0.30 + Kehadiran × 0.20, ditambah bonus back-up maks +2.5.'),
+    Q('Resolution rate bulanan seorang Helpdesk 86%. Berapa pengurangan poin produktivitasnya?', ['−4 poin', '−5 poin', '−9 poin', 'Tidak ada pengurangan'], 0, 'Target Helpdesk 90%: kurang 4% × −1 poin = −4 (maksimal −5).'),
+    Q('Seorang Account Manager resolution rate-nya 88% di satu bulan. Pengurangannya…', ['−5 poin (sudah maksimal)', '−7 poin', '−2 poin', 'Tidak ada, target AM 85%'], 0, 'Target AM 95%: kurang 7% → −7, tetapi penalti dibatasi maksimal −5.'),
+    Q('Komponen Kehadiran dihitung dari…', ['Tingkat Kehadiran × 0.70 + Ketepatan Waktu × 0.30', 'Jumlah hari masuk saja', 'Ketepatan Waktu × 0.70 + Tingkat Kehadiran × 0.30', 'Jumlah shift malam'], 0, 'Kehadiran = Tingkat Kehadiran 70% + Ketepatan Waktu 30%.'),
+    Q('Agent sakit 1 hari (dengan keterangan). Berapa kredit kehadiran untuk hari itu?', ['75%', '50%', '0%', '100%'], 0, 'Kredit: Sakit 75% · Cuti Pribadi 50% · Alpha 0%.'),
+    Q('Helpdesk yang ikut menangani chat VIP saat AM overload mendapat…', ['Bonus back-up, maksimal +2.5 di Skor Akhir', 'Tambahan +5 di Observasi', 'Tidak ada tambahan apa pun', 'Penalti karena di luar jobdesk'], 0, 'Back-up lintas divisi dinilai dengan skala divisi lain dan masuk Skor Akhir sebagai bonus maks +2.5.'),
+    Q('Berapa kasus yang diobservasi per agent setiap bulan?', ['2 kasus', '5 kasus', '1 kasus', '10 kasus'], 0, 'Observasi: 2 kasus per bulan, 10 kriteria, maks 100 poin per kasus.')
+  ] });
 })();

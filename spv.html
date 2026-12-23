@@ -747,7 +747,7 @@ async function ensureIntracity() {
   const have = new Set(ST.tasks.filter(t => t.team).map(t => String(t.title).replace(/\s+/g, ' ').trim().toLowerCase())), miss = INTRA.filter(r => !have.has(intraTitle(r[0]).toLowerCase())); if (!miss.length) return;
   let flag = 'gx-intra-made-' + ST.month; try { if (localStorage.getItem(flag)) return; } catch (e) {}   // created once per month — tasks you delete on purpose are not re-created
   const R = []; for (const tm of ['HD', 'AM']) { try { const j = await (await fetch('/api/todo?board=' + tm, { cache: 'no-store', credentials: 'same-origin' })).json(); ((j.board && j.board.roster) || []).forEach(x => R.push({ ...x, team: tm })); } catch (e) {} }
-  const who = nk => { const k = nk.toLowerCase(), full = INTRA_FULL[k]; return R.find(x => String(x.nick || '').toLowerCase() === k) || R.find(x => x.name === full) || R.find(x => String(x.name).toLowerCase().split(' ')[0] === k) || (full ? { name: full, team: ['sevia', 'desi', 'sita'].includes(k) ? 'AM' : 'HD' } : null); };
+  const who = nk => { const k = nk.toLowerCase(), full = INTRA_FULL[k]; return R.find(x => String(x.nick || '').toLowerCase() === k) || R.find(x => x.name === full) || R.find(x => String(x.name).toLowerCase().split(' ')[0] === k) || (full ? { name: full, team: ['sevia', 'desi', 'sita'].concat(ST.month >= '2027-01' ? ['fay', 'carol'] : []).includes(k) ? 'AM' : 'HD' } : null); };
   let n = 0;
   for (const [i, [g, nk, url, label]] of miss.entries()) { const p = who(nk); if (!p) continue;
     if (await saveTask({ month: ST.month, section: 'MONTHLY', category: 'Intracity', title: intraTitle(g), links: [L(label, url), L('Reminder Bill — Intracity', INTRA_SHEET)], priority: 'High', status: 'NOT STARTED',
@@ -1059,7 +1059,7 @@ const QL = {
   tools: [['📊', 'Helpdesk Report', 'Aftersales', '/helpdesk-report'], ['⭐', 'Helpdesk Performance Report', 'Best Employee', '/helpdesk-performance'], ['👥', 'Helpdesk Employee Directory', 'Helpdesk', '/helpdesk-directory']],
   team: [['📈', 'Management Report', 'Link viewer H2 2026 (tanpa login)', '/management-report?r=h2-2026'], ['💰', 'Recap Reactivation', 'Link viewer per year / month (tanpa login)', '/reactivation?y=' + rxNowY()], ['🎧', 'Dashboard Helpdesk', 'To-Do List Helpdesk Customer Support', '/dashboard-helpdesk'], ['💼', 'Dashboard Account Manager', 'To-Do List Account Manager VIP', '/dashboard-am'], ['📚', 'Knowledge Base', 'Helpdesk & Account Manager', '/knowledge-base'], ['🏠', 'Dashboard utama', 'All Report CS', '/']],
   src: [['📗', 'Monthly Tracker - Putri.xlsx', 'Google Drive', 'https://docs.google.com/spreadsheets/d/1RcMydkdifDAad3iEy9eD-gv37rN-4VId/edit?gid=1379858779#gid=1379858779'],
-    ['🗂', 'CSO Workspace', 'Detail observation', 'https://cso-workspace.vercel.app']],
+    ['🗂', 'CSO Workspace', 'Detail observation', 'https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap']],
 };
 const qlc = ([i, n, s, h]) => `<a class="qlc" href="${esc(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}><i>${i}</i><span>${esc(n)}<small>${esc(s)}</small></span></a>`;
 $('#qlTools').innerHTML = QL.tools.map(qlc).join(''); $('#qlTeam').innerHTML = QL.team.map(qlc).join(''); $('#qlSrc').innerHTML = QL.src.map(qlc).join('');

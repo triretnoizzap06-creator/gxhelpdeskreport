@@ -42,6 +42,16 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-23', 'all', 'Baru: <b>📝 My Notes & Kalender</b> di dashboard tim — catatan pribadi per orang, bisa per tanggal (titik kuning di kalender).'],
+    ['2026-12-23', 'all', 'Customer Visit Report tampil baru (sama seperti CSO Workspace): langkah 1–4, status pilihan, gambar <b>Technical Analysis Report</b>.'],
+    ['2026-12-23', 'all', 'Knowledge Base: materi baru <b>KPI Helpdesk & AM (Q3 2026)</b>, Observation sesuai poin Q3, materi TV & TMRW Labs masing-masing jadi satu, Maxchat → Qiscus.'],
+    ['2026-12-23', 'all', 'Knowledge Base & Quiz sekarang hanya 6 kategori: <b>Info Helpdesk, Info Dispatcher, Administrasi, TMRW Labs, Product Knowledge, Teknis</b>.'],
+    ['2026-12-23', 'all', 'Knowledge Base: isi materi sekarang <b>langsung dari Notion</b> (versi terbaru), materi yang dobel digabung jadi satu.'],
+    ['2026-12-23', 'all', 'Baru: <b>🧭 Onboarding 2 Minggu</b> di Knowledge Base — panduan Day 1–10 materi yang perlu dipelajari anggota baru.'],
+    ['2026-12-23', 'all', 'Quiz: kerjakan <b>📝 Pre-Test</b> dulu (10 soal) sebelum latihan quiz — nilai pre-test vs quiz tampil berdampingan.'],
+    ['2026-12-23', 'spv', 'Live quiz bisa dibuat sebagai <b>Pre-Test</b>; di riwayat sesi ada tombol <b>📊 vs Pre</b> untuk bandingkan nilai tiap orang.'],
+    ['2026-12-23', 'spv', 'Performance Report: link observasi ke <b>CSO Workspace › Observation Recap</b>; attendance oranye hanya kalau di bawah 90%.'],
+    ['2026-12-22', 'team', 'Per <b>1 Jan 2027</b> Fay & Carol pindah ke <b>Account Manager</b> — roster dashboard, task Intracity & jadwal ikut otomatis.'],
     ['2026-12-22', 'team', 'Team Tasks: urutan kolom jadi <b>From → For</b>, dan sekarang bisa <b>komentar</b> di detail task (ketik @nama untuk kasih notif).'],
     ['2026-12-22', 'all', 'Tema hari besar: ucapan pindah ke <b>tengah atas</b>, maskot & ucapan bisa <b>digeser</b>. Ada tema baru <b>Hari Ibu</b> 💐.'],
     ['2026-12-22', 'all', 'Knowledge Base: kategori sekarang <b>sama dengan bagian di Notion</b>; total materi & soal quiz tampil di bar sinkron.'],

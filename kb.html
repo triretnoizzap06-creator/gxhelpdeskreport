@@ -158,6 +158,17 @@ pre.ncode{background:#111827;color:#E5E7EB;border-radius:10px;padding:12px 14px;
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .isp-anim{} :root:not([data-theme="light"]) .ia-bg.isp{fill:#2A2210;stroke:#8A6A1E} :root:not([data-theme="light"]) .ia-bg.cus{fill:#0F1E33;stroke:#2F5C94} :root:not([data-theme="light"]) .ia-n circle{fill:#1C1C1F} :root:not([data-theme="light"]) .ia-tag.isp{background:#3A2E10;color:#FFD866} :root:not([data-theme="light"]) .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root:not([data-theme="light"]) .ia-info b.isp{color:#FFD866} :root:not([data-theme="light"]) .ia-info b.cus{color:#9CC8FF} :root:not([data-theme="light"]) .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}}
 :root[data-theme="dark"] .ia-bg.isp{fill:#2A2210;stroke:#8A6A1E} :root[data-theme="dark"] .ia-bg.cus{fill:#0F1E33;stroke:#2F5C94} :root[data-theme="dark"] .ia-n circle{fill:#1C1C1F} :root[data-theme="dark"] .ia-tag.isp{background:#3A2E10;color:#FFD866} :root[data-theme="dark"] .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root[data-theme="dark"] .ia-info b.isp{color:#FFD866} :root[data-theme="dark"] .ia-info b.cus{color:#9CC8FF} :root[data-theme="dark"] .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}
 details.nfull{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 14px}details.nfull>summary{cursor:pointer;padding:11px 0;font-size:13.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}details.nfull>summary span{color:var(--muted);font-size:12px}details.nfull .nbody{padding-bottom:12px}
+/* onboarding */
+.onb{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:12px 16px;border:1px solid #FDE68A;background:linear-gradient(90deg,#FFFBEB,#FFF);border-radius:16px;text-decoration:none;color:inherit}.onb:hover{border-color:#F5C518}
+.onb .oi{font-size:26px}.onb .ot{flex:1;min-width:0;display:flex;flex-direction:column}.onb .ot b{font-size:15px}.onb .ot span{font-size:12.5px;color:var(--muted)}.onb .opc{font-size:14px}
+.op{display:block;width:120px;height:8px;border-radius:99px;background:#F1F5F9;overflow:hidden}.op i{display:block;height:100%;background:#F5C518;border-radius:99px}.op.big{flex:1;width:auto;height:10px}
+.ogbar{display:flex;align-items:center;gap:12px;margin:8px 0 16px}
+.oday{border:1px solid var(--line,#E5E5EA);border-radius:14px;margin:0 0 10px;background:var(--card,#fff)}.oday>summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}.oday>summary::-webkit-details-marker{display:none}
+.oday .dn{background:#1D1D1F;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800}.oday.done .dn{background:#16A34A}.oday .dc{font-size:12.5px;color:var(--muted);font-weight:700}
+.oday .og{margin:0 14px 8px;font-size:13.5px;color:var(--muted)}.oday .ol{display:flex;flex-direction:column;gap:2px;padding:0 10px 12px}
+.oi2{display:flex;align-items:center;gap:10px;padding:7px 6px;border-radius:10px;font-size:14px}.oi2:hover{background:rgba(127,127,127,.06)}.oi2 a{font-weight:600;color:inherit}.oi2 .oq{font-size:11.5px;color:var(--muted)}.oi2.task span{color:#3F3F46}.oi2 input{width:18px;height:18px;accent-color:#16A34A}
+.oday .oqz{padding:0 14px 14px}.oex{margin:4px 0 4px;padding:0 6px}.oex>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#92400E;padding:6px 0}
+@media (max-width:640px){.onb .op{display:none}}
 </style>
 </head>
 <body>
@@ -168,13 +179,14 @@ details.nfull{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;
 </header>
 <main>
   <div id="home">
-    <div class="hero"><h1>Knowledge Base</h1><p>Materi tim Helpdesk Customer Support & Account Manager — dikelompokkan per Info Helpdesk, Administrasi, Teknis, Internet Package, Organisasi GX, SDM & Schedule, serta Handling & Kebijakan. Quiz ada di tab <b>🎯 Quiz</b> (terbuka tanpa password).</p></div>
-    <div id="banner"></div><div id="nbar"></div>
+    <div class="hero"><h1>Knowledge Base</h1><p>Materi tim Helpdesk Customer Support & Account Manager — Info Helpdesk, Info Dispatcher, Administrasi, TMRW Labs, Product Knowledge & Teknis. Isi materi selalu mengikuti Notion versi terbaru. Quiz ada di tab <b>🎯 Quiz</b>.</p></div>
+    <div id="banner"></div><div id="nbar"></div><a class="onb" id="onbCard" href="#guide"></a>
     <input class="search" id="q" type="search" placeholder="Cari materi, SOP, template… (mis. grace, BOD, power ONU, tanggal 25)" aria-label="Cari knowledge base">
     <div class="bar"><div class="tabs" id="chips"></div><span class="sp"></span><button class="btn" id="edBtn" style="display:none">✎ Edit</button><button class="btn" id="loginBtn" style="display:none">🔒 Login SPV untuk Edit</button><span id="saveState" style="font-size:12px;color:var(--muted)"></span></div>
     <div id="list"></div>
   </div>
   <div id="read" class="reader hidden"></div>
+  <div id="guide" class="reader hidden"></div>
   <div id="quizView" class="hidden"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><button class="btn" data-qback>← Knowledge Base</button><b style="font-size:15px">🎯 Quiz Knowledge Base</b><span style="font-size:12.5px;color:var(--muted)">terbuka untuk semua · latihan &amp; live quiz</span></div>
     <iframe id="quizFrame" title="Quiz Knowledge Base" style="display:block;width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:14px;background:#F5F5F7"></iframe></div>
 </main>
@@ -192,7 +204,7 @@ const KB_DEFAULT = {
     A('Scope Penanganan Helpdesk Customer Support', 'Materi Weekly Meeting Helpdesk — kategori & scope penanganan.', 'https://www.figma.com/make/Q14wKSakut2DPzwoZqt7qf/Scope-Penanganan-Helpdesk-Customer-Support', 'Figma', ['Kategori', 'Weekly Meeting']),
     A('Flow Helpdesk', 'Materi Weekly Meeting SOP Helpdesk.', 'https://www.figma.com/make/4dlhK0WIMX8zgXY3xvseCn/Flow-Helpdesk', 'Figma', ['SOP', 'Weekly Meeting']),
     A('GX CS Connect', 'Portal GX Connect Customer Support.', 'https://gxcsconnect.globalxtreme-solutions.net/', 'Web', ['Tools']),
-    A('CSO Workspace', 'Detail observation & AFR (Operations / Helpdesk).', 'https://cso-workspace.vercel.app', 'Web', ['Observation', 'AFR']),
+    A('CSO Workspace', 'Detail observation & AFR (Operations / Helpdesk).', 'https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap', 'Web', ['Observation', 'AFR']),
   ],
   AM: [
     A('Flow Account Manager', 'Alur handling VIP Group oleh Account Manager.', 'https://app.notion.com/p/Flow-Account-Manager-2fe9b0fbceac808ba433d9149a7d0a4f', 'Notion', ['SOP', 'VIP']),
@@ -222,14 +234,31 @@ const nsCatOf = id => { const sec = sectionOf(id); return sec && Object.values(N
 function nsMapStatic(x) { const C = CATS.filter(c => c[0].startsWith('ns-')), f = re => (C.find(c => re.test(c[1])) || [])[0];
   if (/promo/i.test(x.id + ' ' + x.title)) return f(/promo/i) || x.cat;
   return ({ helpdesk: f(/helpdesk/i), dispatcher: f(/dispatcher/i), admin: f(/administ/i), umum: f(/handling/i), teknis: f(/basic/i), sdm: f(/polic|division po/i) })[x.cat] || x.cat; }
-function applyCats() { const base = mergeCats(KB.data.cats, DEF_CATS).filter(c => !String(c[0]).startsWith('ns-')); CATS = NT.on ? nsCats().concat(base) : base; CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]])); }
+/* 📚 hanya 6 kategori yang dipakai tim; materi lain (organisasi, kebijakan, KPI, absensi, dll.) tidak ditampilkan */
+const KB6 = [['helpdesk', 'Info Helpdesk', 'SOP, template & alur kerja Helpdesk / Account Manager'], ['dispatcher', 'Info Dispatcher', 'Gamas, broadcast & koordinasi Dispatcher'], ['admin', 'Administrasi', 'Billing, pembayaran & request administrasi customer'],
+  ['tmrw', 'TMRW Labs', 'Layanan Wi-Fi marketing TMRW Labs'], ['product', 'Product Knowledge', 'Paket internet, harga, layanan & promo'], ['teknis', 'Teknis', 'Cek jaringan, troubleshooting & perangkat']];
+const CAT6_DROP = /org ?chart|divisi|\bkpi\b|observation|absensi|absence|salary|gx employee|barcode|kecelakaan|sakit|^shift \d|cso scheduling|calendly|grooming|lobby|personal record|teguran|performance team|pindah ke workspace|kebijakan absensi|^2026$|untitled|tugas shift|policy|peran tim|customer service team/i;
+function cat6(x) { const t = (x.title || '') + ' ' + (x.id || ''), sec = x.notion ? String((NT.pages[sectionOf(x.notion)] || {}).t || '') : '';
+  if (x.keep6) return x.keep6;   // materi KB yang sengaja dipertahankan (KPI Q3, Observation Q3)
+  if (/tugas shift|^kpi$|performance team/i.test(sec) || /promo free router|cashier|daily cashier report|\bdcr\b|shift guide|tidak di ?gunakan/i.test(x.title || '')) return '';
+  if (/tmrw/i.test(t + ' ' + sec)) return 'tmrw';
+  if ((CAT6_DROP.test(x.title || '') && !/service channel/i.test(x.title || '')) || /^(org|sdm)$/.test(x.cat) || /org-|kpi|absen/i.test(x.id || '')) return '';
+  if (/info dispatcher/i.test(sec) || /dispatcher|gamas|broadcast/i.test(t)) return 'dispatcher';
+  if (/masterlist|group vip|inv vip|update inv|account manager|reminder bill/i.test(t)) return 'helpdesk';
+  if (/transvision|package|paket|service plans|bonus penjualan|\bbod\b|bandwidth on demand|\bdia\b|intracity(?!.*reminder)|promo|mygx|price list|maintenance fee|harga|router spec/i.test(t)) return 'product';
+  if (/\bonu\b|redaman|troubleshoot|restart|wiredown|teknisi|perangkat|jaringan|power|email|smtp|basic technical|relokasi|reposisi|restorasi|technical|\blan\b|garansi|router|\bwo\b|work order/i.test(t)) return 'teknis';
+  if (/administrative/i.test(sec) || /billing|payment|pembayaran|invoice|proforma|faktur|pph|grace|administrasi|reactivation|retention|customer data|service location|reaktivasi|e-?form|upgrade|cashier|refund|terminasi|inactive|booking|blokir|perubahan/i.test(t)) return 'admin';
+  if (/info helpdesk/i.test(sec) || /helpdesk|qiscus|nickname|leads|sop cases|greeting|closing|handling|chat|template|keyword|ticket|tiket|pengawalan|scope|crm|whatsapp|phone|service channel|account manager|vip|masterlist|inv\b|tools|akses|access|reminder bill|language|nato|maxchat/i.test(t)) return 'helpdesk';
+  if (/basic knowledge/i.test(sec)) return 'product';
+  return ({ helpdesk: 'helpdesk', dispatcher: 'dispatcher', admin: 'admin', teknis: 'teknis', paket: 'product', tmrw: 'tmrw' })[x.cat] || ''; }
+function applyCats() { CATS = KB6.map(c => c.slice()); CATNAME = Object.fromEntries(CATS.map(c => [c[0], c[1]])); }
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 const LSVG = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400); }
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-const HASHF = { '#hd': 'helpdesk', '#am': 'am', '#admin': 'admin', '#teknis': 'teknis', '#umum': 'umum', '#links': 'links', '#helpdesk': 'helpdesk' };
+const HASHF = { '#hd': 'helpdesk', '#am': 'helpdesk', '#admin': 'admin', '#teknis': 'teknis', '#helpdesk': 'helpdesk', '#dispatcher': 'dispatcher', '#product': 'product', '#tmrw': 'tmrw' };
 const KB = { data: { ...JSON.parse(JSON.stringify(KB_DEFAULT)), materi: { over: {}, added: [], hidden: [] } }, rev: null, canEdit: false, online: false, edit: false, filter: HASHF[location.hash] || '*', scores: LS.get('gx-kb-scores', {}) };
 
 function materi() {
@@ -248,13 +277,26 @@ function materi() {
       if (!o.title) x.title = kbTitle(x.title, x.notion); if (!o.summary) x.summary = kbSum(x.summary);
       if (/tidak\s*di\s*gunakan|deprecated/i.test((NT.pages[x.notion] || {}).t || '') || /^info (helpdesk|dispatcher)$/i.test(x.title)) x.hideAuto = 1;
       const k = (NT.on ? nsCatOf(x.notion) : x.cat) + '|' + x.title.toLowerCase(), prev = seen.get(k); if (prev) { const keep = String(x.edited || '') > String(prev.edited || '') ? x : prev; (keep === x ? prev : x).hideAuto = 1; seen.set(k, keep); } else seen.set(k, x); }); }
+  /* 🧹 materi kembar: materi KB (dengan quiz) + halaman Notion yang topiknya sama → digabung jadi satu.
+     Halaman Notion-nya disembunyikan, isinya tampil di materi KB (selalu versi Notion terbaru), quiz tetap. */
+  if (NT.on) { const nrm = t => String(t).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(dan|and|the|sop|info|guide|panduan|untuk|di|ke|flow|handling)\b/g, ' ').replace(/\s+/g, ' ').trim(),
+      tk = t => new Set(nrm(t).split(' ').filter(w => w.length > 2)), J = (a, b) => { let i = 0; a.forEach(x => b.has(x) && i++); return i / (a.size + b.size - i || 1); };
+    const NN = L.filter(x => String(x.id).startsWith('n-') && !x.hideAuto);
+    L.filter(x => !String(x.id).startsWith('n-') && !x.hideAuto).forEach(c => { const tc = tk(c.title); if (!tc.size) return; let best = null, bs = 0;
+      NN.forEach(n => { if (n.hideAuto) return; const v = J(tc, tk(n.title)); if (v > bs) { bs = v; best = n; } });
+      if (best && bs >= 0.65) { best.hideAuto = 1; best.twinOf = c.id; c.notion = best.notion; c.edited = best.edited; c.twin = best.id; if ((best.quiz || []).length) c.quiz = (c.quiz || []).concat(best.quiz); } }); }
   /* Info Helpdesk vs Info Dispatcher: materi Dispatcher (judul / bagian Notion "INFO Dispatcher") pindah ke kategori Info Dispatcher */
-  if (NT.on && CATS.some(c => c[0].startsWith('ns-'))) L.forEach(x => { x.title = cleanT(x.title); x.cat = x.notion ? nsCatOf(x.notion) : nsMapStatic(x); });
-  else if (CATS.some(c => c[0] === 'dispatcher')) L.forEach(x => { x.title = cleanT(x.title); if (x.cat === 'helpdesk' && isDispatch(x)) x.cat = 'dispatcher'; });
-  return L.filter(x => KB.edit || (!hid.has(x.id) && !x.hideAuto));
+  L.forEach(x => { x.title = cleanT(x.title); const c = cat6(x); if (c) x.cat = c; else x.out = 1; });
+  /* 📦 satu topik = satu materi: semua materi TV (Transvision) → 1, semua TMRW Labs → 1 (isi digabung jadi bagian-bagian, quiz digabung) */
+  [['tv-transvision', /transvision|\btv\b/i], ['tmrw-labs', /tmrw/i]].forEach(([hid, re]) => { const H = L.find(x => x.id === hid); if (!H) return; H.merged = [];
+    L.forEach(x => { if (x === H || x.out || !re.test(x.title || '') || (x.notion && x.notion === H.notion)) return; if (x.hideAuto) return; x.hideAuto = 1; x.twinOf = hid;
+      H.merged.push({ id: x.id, title: x.title.replace(/^TMRW Labs\s*[—-]\s*/i, ''), notion: x.notion, body: x.notion ? '' : x.body });
+      if ((x.quiz || []).length) H.quiz = (H.quiz || []).concat(x.quiz); });
+    if (/tmrw/i.test(hid)) H.title = 'TMRW Labs — Product Knowledge, Customer Journey & FAQ'; });
+  return L.filter(x => !x.out && (KB.edit || (!hid.has(x.id) && !x.hideAuto)));
 }
 /* materi berdasarkan id — termasuk halaman Notion yang hanya berisi sub-halaman (dibuka dari link) */
-function materiById(id) { const x = materi().find(m => m.id === id); if (x) return x; const k = String(id).startsWith('n-') ? id.slice(2) : ''; const p = NT.pages[k];
+function materiById(id) { const all = materi(); const x = all.find(m => m.id === id || m.twin === id); if (x) return x; { const t = all.find(m => (m.merged || []).some(g => 'n-' + g.notion === id || g.id === id)); if (t) return t; } const k = String(id).startsWith('n-') ? id.slice(2) : ''; const p = NT.pages[k];
   return p ? { id, notion: k, cat: guessCat(k), title: p.t, summary: '', body: '', src: p.u, quiz: [], icon: p.i, edited: p.e } : null; }
 async function load() {
   try {
@@ -345,7 +387,8 @@ function embedHtml(u, title) {
   return `<figure class="emb ${E[1]}"><div class="ef"><iframe src="${esc(E[0])}" loading="lazy" allow="fullscreen; clipboard-write" allowfullscreen title="${esc(t)}"></iframe></div>
     <figcaption class="ec"><b>${esc(t)}</b><span>· ${esc(E[2])}</span><span class="sp"></span><a href="${esc(u)}" target="_blank" rel="noopener">Buka ↗</a></figcaption></figure>`;
 }
-function md(src) {
+const QIS = t => String(t == null ? '' : t).replace(/max[\s-]?chat/gi, 'Qiscus');   // KB: semua Maxchat → Qiscus
+function md(src) { src = QIS(src);
   const out = []; let list = null;
   const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
   String(src || '').split('\n').forEach(raw => {
@@ -367,10 +410,10 @@ const nid = u => { const s = String(u || ''), m = s.match(/([0-9a-f]{8}-?[0-9a-f
 let NTMID = new Map();
 function sectionOf(id) { let x = id, n = 0; while (x && NT.pages[x] && NT.pages[x].p !== NT.root && n++ < 12) x = NT.pages[x].p; return NT.pages[x] && NT.pages[x].p === NT.root ? x : ''; }
 /* judul Notion kadang membawa path ikon / nama file lampiran ("/icons/art_orange.svg INFO Dispatcher", "attachment:…:logo.jpeg TmrwLabs") → dibersihkan */
-const cleanT = t => String(t || '').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+|https?:\/\/\S+\.(?:svg|png|jpe?g|gif|webp)\S*)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
+const cleanT = t => QIS(t).replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+|https?:\/\/\S+\.(?:svg|png|jpe?g|gif|webp)\S*)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim() || String(t || '').trim();
 /* ikon Notion: hanya emoji yang ditampilkan — ikon berupa file ("/icons/…svg", URL, attachment) dibuang */
 const cleanI = i => { const v = String(i || '').trim(); return !v || /[\/:.]|^[a-z0-9_-]+$/i.test(v) || v.length > 8 ? '' : v; };
-const cleanS = t => String(t || '').replace(/https?:\/\/\S*(?:notion\.site\/image\/|attachment%3A|secure\.notion-static|prod-files-secure)\S*/gi, ' ').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+const cleanS = t => QIS(t).replace(/https?:\/\/\S*(?:notion\.site\/image\/|attachment%3A|secure\.notion-static|prod-files-secure)\S*/gi, ' ').replace(/(?:^|\s)(?:\/icons\/\S+|attachment:\S+)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
 /* judul: buang awalan "(Info!)", catatan "( Bisa di Klik )", typo umum; judul generik pendek diberi konteks halaman induknya ("Panduan Pembayaran — Wise") */
 const kbTitle = (t, id) => { let s = cleanT(t).replace(/^\(\s*info!?\s*\)\s*/i, '').replace(/\(\s*bisa di klik\s*\)|\(\s*on progress\s*\)/gi, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
     .replace(/\binstallasi\b/gi, 'Instalasi').replace(/\bVia\b/g, 'via').replace(/\s+/g, ' ').trim();
@@ -404,7 +447,7 @@ function qStats() { const HID = new Set((KB.data.materi || {}).hidden || []), M 
 let qmapT = 0;
 function publishQmap() { if (!KB.online || !KB.canEdit || !NT.on || NT.busy) return; clearTimeout(qmapT); qmapT = setTimeout(() => {
   const { M } = qStats(), W = M.filter(x => (x.quiz || []).length), used = new Set(W.map(x => x.cat));
-  const qm = { cats: CATS.filter(c => used.has(c[0])).map(c => [c[0], c[1]]), m: Object.fromEntries(W.map(x => [x.id, x.cat])), t: Object.fromEntries(W.filter(x => String(x.id).startsWith('n-')).map(x => [x.id, x.title])) };
+  const qm = { cats: CATS.filter(c => used.has(c[0])).map(c => [c[0], c[1]]), m: Object.fromEntries(W.flatMap(x => [[x.id, x.cat], ...(x.merged || []).map(g => [g.id, x.cat])])), t: Object.fromEntries(W.filter(x => String(x.id).startsWith('n-')).map(x => [x.id, x.title])) };
   const old = KB.data.qmap || {}; if (JSON.stringify({ cats: old.cats, m: old.m, t: old.t }) === JSON.stringify(qm)) return;
   KB.data.qmap = { ...qm, at: new Date().toISOString() }; save(); }, 1500); }
 function drawNbar() {
@@ -434,12 +477,13 @@ function rt(r) {
     let s = esc(t).replace(/\n/g, '<br>');
     if (f.includes('c')) s = `<code>${s}</code>`; if (f.includes('b')) s = `<b>${s}</b>`; if (f.includes('i')) s = `<i>${s}</i>`; if (f.includes('s')) s = `<s>${s}</s>`; if (f.includes('u')) s = `<u>${s}</u>`;
     if (h) { const k = h.startsWith('notion:') ? h.slice(7) : (/notion\.(so|site|com)|^\//.test(h) ? nid(h.split('#')[0]) : ''), mid = k && NTMID.get(k);
-      if (mid) s = `<a href="#m/${encodeURIComponent(mid)}">${s}</a>`; else { const u = safeUrl(h) || (k ? 'https://www.notion.so/' + k : ''); if (u) s = `<a href="${esc(u)}" target="_blank" rel="noopener">${s}</a>`; } }
+      if (mid) s = `<a href="#m/${encodeURIComponent(mid)}">${s}</a>`; else if (k && NT.pages[k]) s = `<a href="#m/${encodeURIComponent('n-' + k)}">${s}</a>`; else { const u = safeUrl(h) || (k ? 'https://www.notion.so/' + k : ''); if (u) s = `<a href="${esc(u)}" target="_blank" rel="noopener">${s}</a>`; } }
     return s; }).join('');
 }
 const rtTxt = r => (r || []).map(x => x[0]).join('');
 const fileSrc = u => String(u || '').startsWith('block:') ? '/api/todo?kb=img&b=' + encodeURIComponent(u.slice(6)) : safeUrl(u);
-function blocksHtml(N) {
+function blocksHtml(N) { return QIS(blocksHtml0(N)); }
+function blocksHtml0(N) {
   const out = []; let i = 0; N = N || [];
   while (i < N.length) { const n = N[i];
     if (n.t === 'ul' || n.t === 'ol' || n.t === 'todo') { const items = [], t = n.t;
@@ -469,8 +513,9 @@ function blockHtml(n) {
     case 'cols': return `<div class="ncols">${(n.c || []).map(c => `<div>${blocksHtml(c.c)}</div>`).join('')}</div>`;
     case 'page': { const p = NT.pages[n.id] || {}, mid = NTMID.get(n.id), t = n.title || p.t || 'Halaman';
       if (mid) return `<a class="pcard" href="#m/${encodeURIComponent(mid)}"><span class="pi">${esc(p.i || '📄')}</span><b>${esc(t)}</b><span class="sp"></span><span class="pa">→</span></a>`;
+      if (NT.pages[n.id]) return `<a class="pcard" href="#m/${encodeURIComponent('n-' + n.id)}"><span class="pi">${esc(p.i || '📄')}</span><b>${esc(cleanT(t))}</b><span class="sp"></span><span class="pa">→</span></a>`;
       const u = safeUrl(p.u) || 'https://www.notion.so/' + n.id; return `<a class="pcard" href="${esc(u)}" target="_blank" rel="noopener"><span class="pi">${esc(p.i || '📄')}</span><b>${esc(t)}</b><span class="sp"></span><span class="pa">↗</span></a>`; }
-    case 'db': return `<div class="callout gray"><span class="ci">🗃</span><div>Database: <b>${esc(n.title)}</b> — buka sumber aslinya untuk melihat isinya.</div></div>`;
+    case 'db': return `<div class="callout gray"><span class="ci">🗃</span><div>Tabel database: <b>${esc(n.title)}</b>.</div></div>`;
     default: return '';
   }
 }
@@ -500,10 +545,10 @@ function card(x, q) {
   return `<button class="mat" data-open="${esc(x.id)}"${hid ? ' style="opacity:.45"' : ''}><span class="ed"><span class="btn sm" data-medit="${esc(x.id)}">Edit</span></span>
     <b>${cleanI(x.icon) ? esc(cleanI(x.icon)) + ' ' : ''}${hl(x.title, q)}</b><p>${snippet(x, q)}</p><span class="meta"><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span>${x.notion && x.edited ? `<span class="pill npill">🕑 ${esc(fdate(x.edited))}</span>` : ''}${(x.quiz || []).length ? scorePill(x) : ''}${hid ? '<span class="pill" style="color:#DC2626">dihapus</span>' : ''}</span></button>`;
 }
-function renderHome() {
+function renderHome() { paintOnbCard();
   const q = $('#q').value.trim(), ql = q.toLowerCase(), HID = new Set(KB.data.materi.hidden || []), M = materi().filter(x => !HID.has(x.id)), DEL = materi().filter(x => HID.has(x.id));
-  const chips = [['*', 'Semua', M.length], ...CATS.map(c => [c[0], c[1], M.filter(x => x.cat === c[0]).length]), ['am', 'Account Manager', M.filter(x => AM_IDS.includes(x.id)).length], ['links', 'Link & Referensi', (KB.data.HD || []).length + (KB.data.AM || []).length]];
-  $('#chips').innerHTML = chips.filter(([k, l, n]) => n || k === '*' || k === 'links' || KB.edit).map(([k, l, n]) => `<button class="chipf" data-f="${k}" aria-pressed="${k === KB.filter}">${l}<span class="cnt">${n}</span></button>`).join('');
+  const chips = [['*', 'Semua', M.length], ...CATS.map(c => [c[0], c[1], M.filter(x => x.cat === c[0]).length])];
+  $('#chips').innerHTML = chips.filter(([k, l, n]) => n || k === '*' || KB.edit).map(([k, l, n]) => `<button class="chipf" data-f="${k}" aria-pressed="${k === KB.filter}">${l}<span class="cnt">${n}</span></button>`).join('');
   document.body.classList.toggle('editing', KB.edit);
   $('#edBtn').textContent = KB.edit ? '✓ Selesai Edit' : '✎ Edit Materi & Link';
   const secs = [];
@@ -514,7 +559,7 @@ function renderHome() {
     secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? (k.startsWith('ns-') ? '<span class="catdesc">🔄 ikut Notion — ubah lewat Notion</span>' : `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah Kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus Kategori</button>`) : ''}</div>
       ${items.length ? `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>` : '<div class="empty">Belum ada materi.</div>'}</section>`);
   });
-  if (KB.filter === '*' || KB.filter === 'links') SECT.forEach(([k, title, sub]) => {
+  if (KB.filter === 'links') SECT.forEach(([k, title, sub]) => {   // link referensi tidak ditampilkan lagi (hanya 6 kategori materi)
     const items = (KB.data[k] || []).map((a, i) => ({ a, i })).filter(({ a }) => !ql || [a.title, a.desc, a.source, ...(a.tags || [])].join(' ').toLowerCase().includes(ql));
     if (ql && !items.length) return;
     secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${sub} · ${(KB.data[k] || []).length} link</span><span class="sp"></span>${KB.edit ? `<button class="btn sm" data-add="${k}">+ Link</button>` : ''}</div>
@@ -542,21 +587,20 @@ function renderRead(id) {
   if (!x) { location.hash = ''; return; }
   const list = M.filter(m => m.cat === x.cat), i = list.indexOf(x), prev = list[i - 1], next = list[i + 1];
   QZ = { id, ans: {}, done: false };
-  const src = safeUrl(x.src), live = !!(x.notion && NT.on && !x.curated);
+  const live = !x.local && !!(x.notion && NT.on && NT.pages[x.notion]);   // isi selalu ikut Notion (versi terbaru); teks bawaan KB hanya cadangan
   /* materi "curated": isi rapi dari KB tampil utama; versi lengkap Notion (selalu terbaru) bisa dibuka di bawah */
-  const nIds = x.curated ? [x.src, ...(x.alsoSrc || [])].map(nid).filter(k => k && NT.on && NT.pages[k]) : [];
+  const nIds = live ? [x.src, ...(x.alsoSrc || [])].map(nid).filter(k => k && k !== x.notion && NT.on && NT.pages[k] && NT.pages[k].n) : [];
   $('#read').innerHTML = `<div class="crumb"><button class="btn sm" data-back>← Semua Materi</button><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span></div>
     <div class="rhead"><h1>${esc(x.title)}</h1>${KB.canEdit ? `<button class="btn sm" data-medit="${esc(x.id)}" style="margin-top:10px">✎ Edit Materi</button>` : KB.online ? '<button class="btn sm" data-login style="margin-top:10px">🔒 Login SPV untuk Edit</button>' : ''}</div>${x.summary ? `<p class="lead">${esc(x.summary)}</p>` : ''}
     ${x.notion && NT.on ? `<div class="nmeta"><span>Diupdate ${esc(fdate(NT.pages[x.notion].e))}${(() => { const s = sectionOf(x.notion); return s && s !== x.notion ? ` · ${esc(NT.pages[s].t)}` : ''; })()}</span><span class="sp"></span>${NT.configured ? `<button class="syncb${NT.busy ? ' spin' : ''}" data-nsync ${NT.busy ? 'disabled' : ''} title="Ambil update terbaru"><span class="si">⟳</span>${NT.busy ? 'Menyinkronkan…' : 'Sinkronkan'}</button>` : ''}</div>` : ''}
-    <div class="rgrid"><article class="doc${live ? ' ndoc' : ''}">${live ? '<div class="skel"><i></i><i></i><i style="width:60%"></i><i></i><i style="width:75%"></i></div>' : md(x.body)}${nIds.map(k => `<details class="nfull" data-nfull="${esc(k)}"><summary>📄 Versi Lengkap di Notion — <b>${esc(NT.pages[k].t || 'Notion')}</b><span>diupdate ${esc(fdate(NT.pages[k].e))}</span></summary><div class="nbody"><div class="skel"><i></i><i></i><i style="width:60%"></i></div></div></details>`).join('')}${src && !live ? `<a class="srcl" href="${esc(src)}" target="_blank" rel="noopener">${LSVG}Buka sumber asli</a>` : ''}</article><nav class="toc hidden" id="toc"></nav></div>
+    <div class="rgrid"><article class="doc${live ? ' ndoc' : ''}">${live ? '<div class="skel"><i></i><i></i><i style="width:60%"></i><i></i><i style="width:75%"></i></div>' : md(x.body)}${(x.merged || []).map(g => g.notion && NT.on && NT.pages[g.notion] ? `<section class="nsec" data-nsec="${esc(g.notion)}"><h2>${esc(g.title)}</h2><div class="nbody"><div class="skel"><i></i><i></i></div></div></section>` : g.body ? `<section class="nsec"><h2>${esc(g.title)}</h2><div class="nbody">${md(g.body)}</div></section>` : '').join('')}${nIds.map(k => `<section class="nsec" data-nsec="${esc(k)}"><h2>${esc(cleanT(NT.pages[k].t || ''))}</h2><div class="nbody"><div class="skel"><i></i><i></i><i style="width:60%"></i></div></div></section>`).join('')}</article><nav class="toc hidden" id="toc"></nav></div>
     ${(x.quiz || []).length && CATNAME[x.cat] ? `<section class="quiz"><h2>Quiz ${esc(CATNAME[x.cat])}</h2><p class="qsub">Soal dari materi ini masuk ke quiz kategori <b>${esc(CATNAME[x.cat])}</b> — latihan sendiri pakai timer, atau ikut live quiz dari SPV.</p><a class="btn pri" href="#quiz?set=${esc(x.cat)}">🔒 Latihan Quiz ${esc(CATNAME[x.cat])} →</a> <a class="btn" href="#quiz">Masukkan PIN Live Quiz</a><p class="qsub" style="margin:10px 0 0">Quiz terbuka tanpa password.</p></section>` : ''}
     <div class="nav2">${prev ? `<button class="btn" data-open="${esc(prev.id)}">← ${esc(prev.title)}</button>` : '<span></span>'}${next ? `<button class="btn" data-open="${esc(next.id)}">${esc(next.title)} →</button>` : ''}</div>`;
   window.scrollTo(0, 0); buildToc();
-  $('#read').querySelectorAll('details.nfull').forEach(d => d.addEventListener('toggle', () => { if (!d.open || d.dataset.ok) return; d.dataset.ok = 1;
-    notionPage(d.dataset.nfull).then(pg => { d.querySelector('.nbody').innerHTML = blocksHtml(pg.b) || '<p style="color:var(--muted)">Kosong.</p>'; }).catch(() => { d.querySelector('.nbody').innerHTML = '<p style="color:var(--muted)">Belum tersinkron — klik ⟳ Sinkronkan.</p>'; delete d.dataset.ok; }); }));
+  $('#read').querySelectorAll('[data-nsec]').forEach(d => notionPage(d.dataset.nsec).then(pg => { d.querySelector('.nbody').innerHTML = blocksHtml(pg.b) || ''; if (!pg.b || !pg.b.length) d.remove(); buildToc(); }).catch(() => d.remove()));
   if (live) notionPage(x.notion).then(pg => { if (!location.hash.endsWith(encodeURIComponent(id)) && !location.hash.endsWith(id)) return; const a = $('#read article.doc'); if (!a) return;
-      a.innerHTML = blocksHtml(pg.b) || '<p style="color:var(--muted)">Halaman ini masih kosong.</p>'; buildToc(); })
-    .catch(() => { const a = $('#read article.doc'); if (a) a.innerHTML = x.body ? md(x.body) : `<p>Isi belum tersinkron — klik ⟳ Sinkronkan. <a href="${esc(safeUrl(x.src))}" target="_blank" rel="noopener">Buka Sumber ↗</a></p>`; buildToc(); });
+      const secs = [...a.querySelectorAll('[data-nsec]')]; a.innerHTML = blocksHtml(pg.b) || (x.body ? md(x.body) : '<p style="color:var(--muted)">Halaman ini masih kosong.</p>'); secs.forEach(n => a.appendChild(n)); buildToc(); })
+    .catch(() => { const a = $('#read article.doc'); if (a) { const secs = [...a.querySelectorAll('[data-nsec]')]; a.innerHTML = x.body ? md(x.body) : '<p>Isi belum tersinkron — klik ⟳ Sinkronkan.</p>'; secs.forEach(n => a.appendChild(n)); } buildToc(); });
 }
 function renderQuiz() {
   const x = materi().find(m => m.id === QZ.id), el = $('#quiz'); if (!x || !el) return;
@@ -577,10 +621,71 @@ function route() {
     const p = new URLSearchParams(qz[1] || ''); p.set('embed', '1'); const src = '/quiz?' + p.toString(), f = $('#quizFrame');
     if (f.dataset.src !== src) { f.dataset.src = src; f.src = src; } window.scrollTo(0, 0); return;
   }
+  const gd = location.hash === '#guide'; $('#guide').classList.toggle('hidden', !gd);
+  if (gd) { $('#home').classList.add('hidden'); $('#read').classList.add('hidden'); renderGuide(); return; }
   const m = location.hash.match(/^#m\/(.+)$/);
   $('#home').classList.toggle('hidden', !!m); $('#read').classList.toggle('hidden', !m);
   if (m) renderRead(decodeURIComponent(m[1])); else renderHome();
 }
+/* ================= 🧭 Onboarding 2 minggu (Day 1–10 hari kerja) =================
+   Materi dicocokkan dari judul materi yang ada (ikut Notion) — materi baru / berganti nama tetap ketemu selama kata kuncinya sama.
+   Centang progres disimpan di browser masing-masing anggota. */
+const ONB = [
+  { t: 'Kenalan Tools & Channel Layanan', c: /info helpdesk/i, x: /channel|tools|acc?ess|crm|phone|language|nato/i, g: 'Paham channel layanan CS, tools yang dipakai sehari-hari, dan bahasa layanan.',
+    m: [/divisi globalxtreme|head ?& ?jobdesk/i, /org chart|customer service division$/i, /service channels|jobdesk cs/i, /lobby|grooming/i, /tools.*acc?ess|tools & access/i],
+    k: ['Pastikan akses Qiscus, GX One, CSO Workspace & dashboard ini sudah aktif', 'Kenalan dengan buddy / senior yang mendampingi'] },
+  { t: 'Produk & Dasar Teknis', c: /product/i, g: 'Hafal paket internet & harga, bisa membedakan gangguan sisi ISP vs sisi customer.',
+    m: [/internet package|service plans/i, /basic technical|isp side/i, /router spec/i, /bandwidth on demand|\bbod\b/i, /transvision/i],
+    k: ['Catat paket & harga yang paling sering ditanyakan customer'] },
+  { t: 'Handling Customer', c: /info helpdesk/i, x: /handling|greeting|closing|chat|template|whatsapp|maxchat/i, g: 'Tahu alur handling chat / telepon / walk-in, greeting & closing yang benar, dan bahasa layanan.',
+    m: [/flow handling customer|sop handling customer/i, /template greeting|closing chat/i, /customer service language|nato/i, /whatsapp.*live chat|new flow handling/i, /how to use phone/i],
+    k: ['Shadowing senior menangani chat ±2 jam'] },
+  { t: 'SOP Helpdesk Customer Support', c: /info helpdesk/i, g: 'Bisa mengambil case, membuat & mengawal tiket sesuai SOP dan scope Helpdesk.',
+    m: [/sop flow handling helpdesk/i, /scope penanganan/i, /operational rules/i, /pengawalan tiket/i, /keyword template/i],
+    k: ['Latihan membuat tiket di GX One (didampingi senior)'] },
+  { t: 'Cek Jaringan & Troubleshooting', c: /teknis/i, g: 'Bisa membaca status ONU / redaman, troubleshooting dasar, dan tahu kapan eskalasi.',
+    m: [/status jaringan|\bonu\b/i, /troubleshooting/i, /wiredown/i, /bypass|grace period/i],
+    k: ['📝 Kerjakan Pre-Test Info Helpdesk & Teknis di tab Quiz'], quiz: 1 },
+  { t: 'Billing & Pembayaran', c: /administrasi/i, x: /billing|bayar|payment|invoice|faktur|pph|grace|proforma|cost/i, g: 'Paham sistem billing, channel pembayaran, invoice / proforma, dan faktur pajak.',
+    m: [/billing.*payment|payment system/i, /panduan pembayaran/i, /proforma|invoice/i, /faktur pajak|pph/i, /whatsapp cost/i, /perubahan billing/i],
+    k: ['Pahami cara cek tagihan & status bayar customer'] },
+  { t: 'Administrasi Customer', c: /administrasi/i, g: 'Bisa memproses request administrasi: inactive, terminasi, refund, ganti data, upgrade, reaktivasi.',
+    m: [/kelengkapan administrasi/i, /reactivation/i, /changing customer data|ganti data/i, /e-?form/i, /upgrade package/i, /booking slot/i, /cashier/i, /new customer/i],
+    k: ['Pelajari contoh request administrasi yang sudah selesai'] },
+  { t: 'Dispatcher & Gamas', c: /dispatcher/i, g: 'Paham alur gangguan massal (Gamas), broadcast Qiscus, dan koordinasi dengan Dispatcher.',
+    m: [/flow handling gamas|gamas/i, /pic gamas/i, /qiscus broadcast|broadcast handling/i, /dispatcher alpha|dispatcher bravo|e-knowledge/i],
+    k: ['Lihat contoh broadcast Gamas yang pernah dikirim'] },
+  { t: 'Account Manager, VIP & TMRW Labs', c: /tmrw/i, g: 'Kenal alur handling Group VIP, invoice VIP tanggal 25, dan layanan TMRW Labs.',
+    m: [/account manager.*vip|flow account manager|group vip/i, /masterlist vip/i, /inv vip|tanggal 25/i, /reminder bill|intracity/i, /tmrw/i],
+    k: ['Ikut pantau 1 Group VIP bersama Account Manager'] },
+  { t: 'Review & Evaluasi', c: /./, g: 'Ulang materi yang masih kurang, retensi customer & promo terbaru, lalu evaluasi hasil 2 minggu.',
+    m: [/\bkpi\b/i, /observation/i, /personal record|teguran/i, /follow up user blokir|retention/i, /promo|current promotion/i],
+    k: ['🎯 Ikut Quiz semua materi — bandingkan dengan nilai pre-test', 'Review hasil 2 minggu bersama SPV'], quiz: 2 }
+];
+const ONBK = 'gx-onboarding';
+function onbPlan() { const M = materi(), used = new Set();
+  const P = ONB.map((d, i) => ({ ...d, day: i + 1, extra: [], items: d.m.map(re => { const x = M.find(z => !used.has(z.id) && re.test(z.title)); if (x) { used.add(x.id); return x; } return null; }).filter(Boolean) }));
+  /* bacaan tambahan: semua materi lain dibagi ke hari yang kategorinya cocok (yang spesifik dulu) → seluruh Knowledge Base tercakup */
+  const order = P.slice().sort((a, b) => (b.x ? 1 : 0) - (a.x ? 1 : 0));
+  M.filter(z => !used.has(z.id)).forEach(z => { const cn = CATNAME[z.cat] || z.cat || ''; const d = order.find(d => d.c && d.c.test(cn) && (!d.x || d.x.test(z.title))) || P[P.length - 1]; d.extra.push(z); });
+  return P; }
+function onbProgress() { const st = LS.get(ONBK, {}), P = onbPlan(); let all = 0, ok = 0; P.forEach(d => { d.items.forEach(x => { all++; if (st['m:' + x.id]) ok++; }); d.k.forEach((_, j) => { all++; if (st['k:' + d.day + ':' + j]) ok++; }); }); return { P, st, pct: all ? Math.round(ok / all * 100) : 0 }; }
+function paintOnbCard() { const el = $('#onbCard'); if (!el) return; const { pct } = onbProgress();
+  el.innerHTML = `<span class="oi">🧭</span><span class="ot"><b>Onboarding 2 Minggu — panduan anggota baru</b><span>Day 1 sampai Day 10: materi apa yang dipelajari tiap hari, latihan, pre-test & quiz.</span></span><span class="op"><i style="width:${pct}%"></i></span><b class="opc">${pct}%</b>`; }
+function renderGuide() { const { P, st, pct } = onbProgress();
+  const doneDay = d => d.items.every(x => st['m:' + x.id]) && d.k.every((_, j) => st['k:' + d.day + ':' + j]);
+  const cur = (P.find(d => !doneDay(d)) || P[P.length - 1]).day;
+  $('#guide').innerHTML = `<div class="crumb"><button class="btn sm" data-back>← Knowledge Base</button></div>
+    <div class="rhead"><h1>🧭 Onboarding 2 Minggu</h1></div><p class="lead">Panduan belajar untuk anggota baru Helpdesk & Account Manager — <b>Day 1 sampai Day 10</b> (10 hari kerja). Buka materinya, centang kalau sudah paham. Progres tersimpan di perangkat ini.</p>
+    <div class="ogbar"><span class="op big"><i style="width:${pct}%"></i></span><b>${pct}% selesai</b></div>
+    ${P.map(d => `<details class="oday${doneDay(d) ? ' done' : ''}"${d.day === cur ? ' open' : ''}><summary><span class="dn">Day ${d.day}</span><b>${esc(d.t)}</b><span class="sp"></span><span class="dc">${doneDay(d) ? '✓ Selesai' : `${d.items.filter(x => st['m:' + x.id]).length + d.k.filter((_, j) => st['k:' + d.day + ':' + j]).length}/${d.items.length + d.k.length}`}</span></summary>
+      <p class="og">🎯 ${esc(d.g)}</p>
+      <div class="ol">${d.items.map(x => `<label class="oi2"><input type="checkbox" data-onb="m:${esc(x.id)}"${st['m:' + x.id] ? ' checked' : ''}><a href="#m/${encodeURIComponent(x.id)}">${esc(x.title)}</a><span class="pill c-${esc(x.cat)}">${esc(CATNAME[x.cat] || '')}</span>${(x.quiz || []).length ? `<span class="oq">${x.quiz.length} soal</span>` : ''}</label>`).join('')}
+      ${d.extra.length ? `<details class="oex"><summary>📚 Bacaan tambahan (${d.extra.length}) — dibaca kalau sudah selesai materi utama</summary>${d.extra.map(x => `<label class="oi2"><input type="checkbox" data-onb="m:${esc(x.id)}"${st['m:' + x.id] ? ' checked' : ''}><a href="#m/${encodeURIComponent(x.id)}">${esc(x.title)}</a></label>`).join('')}</details>` : ''}
+      ${d.k.map((k, j) => `<label class="oi2 task"><input type="checkbox" data-onb="k:${d.day}:${j}"${st['k:' + d.day + ':' + j] ? ' checked' : ''}><span>${esc(k)}</span></label>`).join('')}</div>
+      ${d.quiz ? `<div class="oqz"><a class="btn sm y" href="#quiz">${d.quiz === 1 ? '📝 Buka Pre-Test' : '🎯 Buka Quiz'}</a></div>` : ''}</details>`).join('')}`;
+  window.scrollTo(0, 0); }
+document.addEventListener('change', e => { const c = e.target.closest('[data-onb]'); if (!c) return; const st = LS.get(ONBK, {}); if (c.checked) st[c.dataset.onb] = new Date().toISOString().slice(0, 10); else delete st[c.dataset.onb]; LS.set(ONBK, st); if (location.hash !== '#guide') return; const y = scrollY, op = [...document.querySelectorAll('#guide details')].map(d => d.open); renderGuide(); document.querySelectorAll('#guide details').forEach((d, i) => { if (op[i] != null) d.open = op[i]; }); scrollTo(0, y); });
 /* ---------- save ---------- */
 let saveT = null;
 function save() {

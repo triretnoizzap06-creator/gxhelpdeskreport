@@ -17,7 +17,8 @@
   const RECENT = 60;
 
   const CSS = `
-.mm-ro .mm-ck,.mm-ro .mm-act,.mm-ro .mm-n .q,.mm-ro [data-allfu]{display:none!important}
+.mm-k button{all:unset;box-sizing:border-box;display:block;background:#fff;border:1px solid var(--mm-line);border-radius:14px;padding:12px 14px;cursor:pointer;transition:border-color .15s,box-shadow .15s}.mm-k button:hover{border-color:var(--mm-y);box-shadow:0 4px 14px rgba(0,0,0,.06)}.mm-k button[aria-pressed="true"]{border-color:var(--mm-y);box-shadow:0 0 0 2px rgba(245,197,24,.35)}.mm-k button span{display:block;font-size:12px;color:var(--mm-mu)}.mm-k button b{font-size:22px}.mm-k button.r b{color:#DC2626}.mm-k button.g b{color:#16A34A}.mm-k button em{font-style:normal;font-size:11.5px;color:var(--mm-mu);margin-left:6px}
+.mm-ro .mm-act,.mm-ro .mm-n .q,.mm-ro [data-allfu]{display:none!important}
 .mm{--mm-y:#F5C518;--mm-line:#E5E5EA;--mm-mu:#6E6E73}
 .mm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.mm-top h2{margin:0;font-size:20px;letter-spacing:-.01em}.mm-top .grow{flex:1}
 .mm-sync{display:flex;gap:6px;flex-wrap:wrap}.mm-sync span{font-size:12px;color:var(--mm-mu);background:#fff;border:1px solid var(--mm-line);border-radius:99px;padding:4px 10px;white-space:nowrap}.mm-sync span b{color:#1D1D1F;font-weight:600}.mm-sync span.old{color:#92400E;background:#FEF3C7;border-color:#FDE68A}
@@ -84,7 +85,7 @@
         (m.blocks || []).forEach((b, i) => { if (b.t === 'h') { ctx = b.x; } const key = P.keyOf(m.id, b.x), you = S.state.items[key] || {}, ai = S.state.ai[key] || null, auto = P.classify(b);
           let eff = you.s || (ai && ai.s) || auto, src = you.s ? 'you' : ai ? 'ai' : 'auto';
           const ts = you.todo && opt.todoStatus ? opt.todoStatus(String(you.todo)) : undefined; if (ts === 'DONE' && !you.s) { eff = 'done'; src = 'todo'; }
-          const it = { key, m, b, i, ctx: b.t === 'h' ? '' : ctx, eff, src, ai, todo: you.todo || '', ts }; L.push(it); if (b.t !== 'h') IT.push(it); }); });
+          const it = { key, m, b, i, ctx: b.t === 'h' ? '' : ctx, eff, src, ai, todo: you.todo || '', ts, vby: you.vby || '' }; L.push(it); if (b.t !== 'h') IT.push(it); }); });
     }
     const openOf = id => (BYM[id] || []).filter(x => x.eff === 'follow').length;
 
@@ -99,7 +100,7 @@
           ${RO ? '<span class="mm-sync"><span>👀 View only</span></span>' : `${S.viewKey ? '<button class="btn sm" data-mm="vlink" type="button" title="Read-only link for other teams — they can see the MoM but cannot change anything">🔗 Copy Viewer Link</button>' : ''}<a class="btn sm" href="/mom-sync" target="_blank" rel="noopener" title="Sync the notulen now (auto every Tuesday & Saturday)">⟳ Sync Now</a>`}<button class="btn sm" data-mm="reload" type="button" aria-label="Reload">↻</button></div>
         ${S.mode === 'error' ? `<div class="banner e">Could not load MoM — ${esc(S.err)}</div>` : ''}
         ${S.mode !== 'error' && !ms.length ? `<div class="banner i">No notulen synced yet. Open <a href="/mom-sync" target="_blank" rel="noopener">/mom-sync</a> and use the <b>GX MoM · Notulen</b> bookmark (or wait for the Tuesday/Saturday auto sync).</div>` : ''}
-        <div class="mm-k"><div class="r"><span>Pending · Last ${RECENT} Days</span><b>${openRecent}</b></div><div class="g"><span>Done · Last ${RECENT} Days</span><b>${doneN}</b></div><div><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b></div></div>
+        <div class="mm-k"><button type="button" class="r" data-kpi="open" aria-pressed="${S.view === 'todo' && S.filt === 'open'}"><span>Pending · Last ${RECENT} Days</span><b>${openRecent}</b><em>see list →</em></button><button type="button" class="g" data-kpi="done" aria-pressed="${S.view === 'todo' && S.filt === 'done'}"><span>Done · Last ${RECENT} Days</span><b>${doneN}</b><em>see list →</em></button><button type="button" data-kpi="cal" aria-pressed="${S.view === 'cal'}"><span>Meeting · ${MON[+S.ym.slice(5) - 1]} ${S.ym.slice(0, 4)}</span><b>${ms.filter(m => (m.date || '').startsWith(S.ym)).length}</b><em>calendar →</em></button></div>
         ${latest3()}
         <div class="mm-sw" role="tablist"><button type="button" data-mv="todo" aria-pressed="${S.view === 'todo'}">☑ MoM To-Do <span style="color:#DC2626">${openRecent || ''}</span></button><button type="button" data-mv="cal" aria-pressed="${S.view === 'cal'}">📅 By Meeting Date</button></div>
         <div id="mmView">${S.view === 'cal' ? viewCal() : viewFu()}</div>`;
@@ -115,7 +116,7 @@
 
     function itemHtml(x, showCtx = true) {
       const st = x.eff, tags = [];
-      if (x.src === 'ai') tags.push(`<span class="ai" title="${esc((x.ai && x.ai.why) || 'Claude triage')}">✨ Claude</span>`); else if (x.src === 'auto') tags.push('<span title="Detected from keywords — confirm or change it">auto</span>'); else if (x.src === 'you') tags.push('<span class="you">set by you</span>');
+      if (x.src === 'ai') tags.push(`<span class="ai" title="${esc((x.ai && x.ai.why) || 'Claude triage')}">✨ Claude</span>`); else if (x.src === 'auto') tags.push('<span title="Detected from keywords — confirm or change it">auto</span>'); else if (x.src === 'you') tags.push(x.vby ? `<span class="you">✓ ${esc(x.vby)} (viewer)</span>` : RO ? '<span class="you">set by SPV</span>' : '<span class="you">set by you</span>');
       if (x.ai && x.ai.pic) tags.push(`<span class="pic">PIC ${esc(x.ai.pic)}</span>`); if (x.ai && x.ai.due) tags.push(`<span class="pic">due ${esc(dShort(x.ai.due))}</span>`);
       if (x.todo) tags.push(`<span class="td">${x.ts === 'DONE' ? '✓ To-Do done' : '📌 In my To-Do'}</span>`);
       return `<div class="mm-it ${st === 'done' ? 'done' : st === 'info' ? 'info' : ''}" data-k="${esc(x.key)}"><button type="button" class="mm-ck" data-s="${st === 'done' ? 'follow' : 'done'}" title="${st === 'done' ? 'Reopen (still pending)' : 'Tick when it has an action / is done'}" aria-label="${st === 'done' ? 'Mark as not done' : 'Mark as done'}">${st === 'done' ? '✓' : ''}</button><div class="mm-body">${showCtx && x.ctx ? `<div class="mm-ctx">${esc(x.ctx)}</div>` : ''}<div class="mm-x">${esc(x.b.x)}</div>
@@ -160,16 +161,20 @@
           <span class="mm-chip">${[['recent', 'Last ' + RECENT + ' Days'], ['all', 'All Dates']].map(([k, n]) => `<button type="button" data-range="${k}" aria-pressed="${S.range === k}">${n}</button>`).join('')}</span><span class="grow"></span>
           <input type="search" id="mmQ" placeholder="Search topics…" value="${esc(S.q)}" aria-label="Search MoM items"></div>
         ${groups.map(g => `<div class="mm-grp"><button type="button" data-goto="${esc(g.m.id)}">📅 ${esc(g.m.date ? dLong(g.m.date) : g.m.title)} <small>${g.L.length} item(s) · open notulen →</small></button>${g.L.map(x => itemHtml(x)).join('')}</div>`).join('') || `<div class="mm-empty">${S.filt === 'open' ? 'Tidak ada topik yang belum ada action' + (S.range === 'recent' ? ' dalam ' + RECENT + ' Hari Terakhir' : '') + ' 🎉' : 'Kosong.'}</div>`}
-        <div class="mm-help">Points discussed in the notulen that have no action / decision yet. Detected automatically, then reviewed by Claude on every Tuesday & Saturday sync (✨ Claude, with PIC when the notes name one). Tick ☐ when it has an action, ✕ when it is only information — your choice is kept after every sync.</div>`;
+        <div class="mm-help">Points discussed in the notulen that have no action / decision yet. Detected automatically, then reviewed by Claude on every Tuesday & Saturday sync (✨ Claude, with PIC when the notes name one). ${RO ? 'Tick ☐ when the point is done — your name is shown on it, and the SPV sees it right away.' : `Tick ☐ when it has an action, ✕ when it is only information — your choice is kept after every sync.`}</div>`;
     }
 
     /* ---------- actions ---------- */
+    const vName = () => { let n = ''; try { n = localStorage.getItem('gx-mom-name') || ''; } catch (e) {} return n; };
     async function setState(key, patch) {
+      if (RO) { if (!['done', 'follow'].includes(patch.s)) return false;
+        if (!vName()) { const n = (prompt('Your name (shown on the items you tick):') || '').trim().slice(0, 40); if (!n) return false; try { localStorage.setItem('gx-mom-name', n); } catch (e) {} } }
       const prev = JSON.parse(JSON.stringify(S.state.items[key] || null));
       const cur = { ...(S.state.items[key] || {}) }; if ('s' in patch) { if (patch.s) cur.s = patch.s; else delete cur.s; } if (patch.todo) cur.todo = patch.todo;
       S.state.items[key] = cur; index(); render();   // optimistic
       if (S.mode !== 'online') { toast('Preview mode — not saved'); return true; }
-      try { const r = await fetch('/api/todo?mom=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'set', key, ...patch }) }); const j = await r.json().catch(() => null);
+      try { const r = RO ? await fetch('/api/todo?mom=view&k=' + encodeURIComponent(opt.view), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'set', key, s: patch.s, by: vName() }) })
+          : await fetch('/api/todo?mom=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'set', key, ...patch }) }); const j = await r.json().catch(() => null);
         if (r.ok && j && j.state) { S.state = j.state; index(); render(); if (opt.onChange) opt.onChange(); return true; } toast('Not saved — ' + ((j && (j.detail || j.error)) || 'HTTP ' + r.status)); } catch (e) { toast('Not saved — offline'); }
       if (prev) S.state.items[key] = prev; else delete S.state.items[key]; index(); render(); return false;
     }
@@ -188,7 +193,8 @@
       const go = e.target.closest('[data-goto]'); if (go) { const m = S.notes.meetings.find(z => z.id === go.dataset.goto); S.sel = m.id; S.ym = (m.date || today()).slice(0, 7); S.view = 'cal'; try { localStorage.setItem('gx-mom-view', 'cal'); } catch (er) {} render(); el.scrollIntoView({ behavior: 'smooth' }); return; }
       const f = e.target.closest('[data-filt]'); if (f) { S.filt = f.dataset.filt; return render(); }
       const rg = e.target.closest('[data-range]'); if (rg) { S.range = rg.dataset.range; return render(); }
-      if (RO && e.target.closest('[data-allfu],[data-s],[data-todo]')) return;
+      const kp = e.target.closest('[data-kpi]'); if (kp) { const v = kp.dataset.kpi; if (v === 'cal') S.view = 'cal'; else { S.view = 'todo'; S.filt = v; S.range = 'recent'; } try { localStorage.setItem('gx-mom-view', S.view); } catch (er) {} render(); const t = el.querySelector('#mmView'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (RO && (e.target.closest('[data-allfu],[data-todo]') || (e.target.closest('[data-s]') && !e.target.closest('.mm-ck')))) return;
       const all = e.target.closest('[data-allfu]'); if (all) { const L = (BYM[all.dataset.allfu] || []).filter(x => x.eff === 'follow' && !x.todo); all.disabled = true; let n = 0; for (const x of L) { if (await toTodo(x)) n++; } toast(n + ' item added to My To-Do ✓'); return; }
       const row = e.target.closest('[data-k]'); if (!row) return; const x = IT.find(z => z.key === row.dataset.k); if (!x) return;
       const s = e.target.closest('[data-s]'); if (s) return setState(x.key, { s: s.dataset.s });

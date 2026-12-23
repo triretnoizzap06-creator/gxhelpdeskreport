@@ -299,6 +299,12 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
 .cal button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 0 4px;font:600 13px inherit;font-family:inherit;cursor:pointer;position:relative;min-height:40px}.cal button:disabled{opacity:.35;cursor:default}
 .cal button.td{border-color:#111}.cal button[aria-pressed="true"]{background:#111;color:#fff;border-color:#111}.cal button .n{display:block;font-size:10px;font-weight:700;color:#0A84FF;margin-top:1px}.cal button[aria-pressed="true"] .n{color:#F5C518}
 .calh{display:flex;align-items:center;gap:8px}.calh b{flex:1;text-align:center;font-size:14px}
+.pn-g{display:grid;grid-template-columns:300px 1fr;gap:16px}.pn-cal{border:1px solid var(--line,#E5E5EA);border-radius:14px;padding:12px}.pn-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.pn-mh b{text-transform:capitalize}
+.pn-w,.pn-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.pn-w span{font-size:11px;font-weight:700;color:var(--muted,#6E6E73)}
+.pn-d{position:relative;border:0;background:none;border-radius:9px;padding:7px 0;font:600 13px inherit;font-family:inherit;cursor:pointer;color:inherit}.pn-d:hover{background:rgba(127,127,127,.1)}.pn-d.td{box-shadow:inset 0 0 0 1.5px #F5C518}.pn-d.on{background:#1D1D1F;color:#fff}.pn-d.has::after{content:'';position:absolute;left:50%;bottom:2px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#F5C518}
+.pn-up{margin-top:10px;border-top:1px solid var(--line,#E5E5EA);padding-top:8px;display:flex;flex-direction:column;gap:2px}.pn-up b{font-size:12px;color:var(--muted,#6E6E73)}.pn-up button{display:flex;gap:8px;border:0;background:none;text-align:left;padding:5px 4px;border-radius:8px;font:13px inherit;font-family:inherit;cursor:pointer;color:inherit}.pn-up button:hover{background:rgba(127,127,127,.08)}.pn-up span{font-weight:800;min-width:48px}
+.pn-ed{display:flex;flex-direction:column;gap:8px}.pn-eh{display:flex;align-items:center;gap:10px}.pn-eh b{text-transform:capitalize}.pn-st{margin-left:auto;font-size:12px;color:var(--muted,#6E6E73)}.pn-ed textarea{width:100%;min-height:200px;border:1px solid var(--line,#E5E5EA);border-radius:14px;padding:12px;font:14px/1.5 inherit;font-family:inherit;resize:vertical;box-sizing:border-box}.pn-ft{font-size:11.5px;color:var(--muted,#6E6E73)}
+@media (max-width:760px){.pn-g{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="booting">
@@ -319,6 +325,7 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
   <div class="kpis" id="kpis"></div>
   <div class="bar" id="filter"></div>
   <div id="tdy"></div>
+  <div id="pnote"></div>
   <div id="handover"></div>
   <div id="list"></div>
   <section class="board" id="board"><div class="tools-h"><h2>Tasks from Teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks show up in the 🔔 at the top.</span><button id="nAdd" type="button" hidden></button><button class="btn pri" id="btAdd" type="button">+ New Task</button></div>
@@ -336,13 +343,13 @@ const CFGS = {
         roster: [['Kadek Arisita Dhyana Putri', 'Sita'], ['Gede Dimas Pery Narendra', 'Dimas'], ['Bayu Sukma Ramadhan', 'Bayu'], ['A.A Ngurah Kiyana Adhisa Oka Pertama', 'Oka'], ['Nilma Syahrani', 'Rani']],
         links: [['📘', 'SOP Flow Handling Helpdesk', 'Notion', 'https://melon-lime-e28.notion.site/SOP-Flow-Handling-Helpdesk-1d69b0fbceac80b98317da1a66743b16'],
                 ['💬', 'GX CS Connect', 'Customer Support', 'https://gxcsconnect.globalxtreme-solutions.net/'],
-                ['🗂', 'CSO Workspace', 'Observation details', 'https://cso-workspace.vercel.app'], ['📚', 'Knowledge Base', 'Helpdesk', '/knowledge-base#hd'], ['🎯', 'Quiz', 'Knowledge Base quiz (locked)', '/knowledge-base#quiz']] },
+                ['🗂', 'CSO Workspace', 'Observation details', 'https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap'], ['📚', 'Knowledge Base', 'Helpdesk', '/knowledge-base#hd'], ['🎯', 'Quiz', 'Knowledge Base quiz (locked)', '/knowledge-base#quiz']] },
   AM: { title: 'Dashboard Account Manager', sub: 'Account Manager VIP To-Do List · update status & notes right here', icon: '💼',
         roster: [['Ni Kadek Desi Mirayani', 'Desi'], ['Aulia Sevi Diana', 'Sevia'], ['Devin Bagaskara', 'Bagas']],
         links: [['📘', 'Flow Account Manager', 'Notion', 'https://app.notion.com/p/Flow-Account-Manager-2fe9b0fbceac808ba433d9149a7d0a4f'],
                 ['📗', 'VIP Group Monitoring', 'Tracking sheet', 'https://docs.google.com/spreadsheets/d/1nfn0cazlhz0Vck7vz5WikBnIV9LFTBWZXLfk8Q34xuk/edit?gid=480098290#gid=480098290'],
                 ['📒', 'Dashboard VIP', 'VIP Masterlist (live)', '/dashboard-vip'],
-                ['🗂', 'CSO Workspace', 'Observation details', 'https://cso-workspace.vercel.app'], ['📚', 'Knowledge Base', 'Account Manager', '/knowledge-base#am'], ['🎯', 'Quiz', 'Knowledge Base quiz (locked)', '/knowledge-base#quiz']] },
+                ['🗂', 'CSO Workspace', 'Observation details', 'https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap'], ['📚', 'Knowledge Base', 'Account Manager', '/knowledge-base#am'], ['🎯', 'Quiz', 'Knowledge Base quiz (locked)', '/knowledge-base#quiz']] },
 };
 const CFG = CFGS[TEAM];
 const $ = s => document.querySelector(s);
@@ -753,7 +760,7 @@ function render() {
   if (!FSET) FILTER = isMem ? 'mine' : 'all';   // logged in as a team member → only their own tasks first
   const F = isMem ? [['mine', '👤 My Tasks'], ...(SHOWTM ? [['all', 'All Team Tasks'], ...CFG.roster.filter(([f]) => f !== ME).map(([f, k]) => ['p:' + f, k])] : [])] : [['all', 'All Team Tasks'], ...CFG.roster.map(([f, k]) => ['p:' + f, k])];
   $('#filter').innerHTML = F.map(([k, l]) => `<button class="chip" data-f="${esc(k)}" aria-pressed="${k === FILTER}">${esc(l)}</button>`).join('') + (isMem ? `<button class="chip" data-ftm aria-expanded="${SHOWTM}">${SHOWTM ? '✕ Hide Teammates' : "👥 See Teammates' Tasks"}</button>` : '');
-  renderToday();
+  renderToday(); if (PN.notes == null && !PN.busy && (ME || AUTH.spv)) { PN.busy = true; pnLoad(); } else renderPN();
   const list = TASKS.filter(t => FILTER === 'all' ? true : FILTER === 'mine' ? (ME && ME !== 'SPV' ? mine(t) : true) : t.assignee === FILTER.slice(2) || !t.assignee);
   const SEC = [['DAILY', 'Daily Task', 'Routine', 1], ['ONEOFF', 'One-time Task', '', 1], ['MONTHLY', 'Monthly Task', 'Routine', 1], ['FERRE', "Pak Ferre's Tasks", '', 0], ['', 'Other tasks', '', 0]];
   const secOf = t => { const k = String(t.section || '').toUpperCase(); if (k === 'WEEKLY') return 'ONEOFF';   // no Weekly section on the team dashboard — shown as one-time
@@ -931,6 +938,30 @@ function eosRemind() {
   try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.08, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .6); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .6); } catch (e) {}
 }
 setInterval(eosRemind, 60000);
+/* 📒 My Notes & Calendar — catatan pribadi per orang (hanya pemiliknya yang bisa lihat; tersimpan online per akun) */
+const PN = { notes: null, day: null, ym: null, t: 0, busy: false, err: '' };
+async function pnLoad() { if (!ME && !AUTH.spv) return; try { const r = await fetch('/api/todo?pnote=1', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({}));
+  if (r.ok) { PN.notes = j.notes || {}; PN.err = ''; } else PN.err = j.detail || 'Login dulu untuk memakai catatan pribadi.'; } catch (e) { PN.err = 'Offline — catatan belum bisa dimuat.'; } renderPN(); }
+function renderPN() { const el = $('#pnote'); if (!el) return; if (el.contains(document.activeElement) && document.activeElement.matches('[data-pnt]')) return;   // jangan ganggu yang sedang mengetik if (!ME && !AUTH.spv) { el.innerHTML = ''; return; }
+  const t0 = witaToday(); PN.day = PN.day || t0; PN.ym = PN.ym || PN.day.slice(0, 7); const N = PN.notes || {}, [Y, Mo] = PN.ym.split('-').map(Number);
+  const first = new Date(Date.UTC(Y, Mo - 1, 1)), days = new Date(Date.UTC(Y, Mo, 0)).getUTCDate(), lead = (first.getUTCDay() + 6) % 7;
+  const cells = Array.from({ length: lead }, () => '<span></span>').concat(Array.from({ length: days }, (_, i) => { const d = `${PN.ym}-${String(i + 1).padStart(2, '0')}`; return `<button type="button" class="pn-d${d === t0 ? ' td' : ''}${d === PN.day ? ' on' : ''}${N[d] ? ' has' : ''}" data-pnd="${d}">${i + 1}</button>`; }));
+  const up = Object.keys(N).filter(k => k !== 'pad' && k >= t0).sort().slice(0, 5);
+  const lbl = d => d === 'pad' ? '📌 Catatan umum' : new Date(d + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  el.innerHTML = `<div class="xsec"><div class="xsec-h"><h2>📒 My Notes</h2><span class="cnt">🔒 hanya kamu yang bisa lihat</span><span class="sp"></span><button type="button" class="btn sm${PN.day === 'pad' ? ' pri' : ''}" data-pnpad>📌 Catatan umum</button></div>
+    ${PN.err ? `<div class="empty">${esc(PN.err)}</div>` : PN.notes == null ? '<div class="empty">Memuat…</div>' : `<div class="pn-g"><div class="pn-cal"><div class="pn-mh"><button type="button" class="btn sm" data-pnm="-1" aria-label="Bulan sebelumnya">‹</button><b>${first.toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</b><button type="button" class="btn sm" data-pnm="1" aria-label="Bulan berikutnya">›</button></div>
+      <div class="pn-w">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => `<span>${x}</span>`).join('')}</div><div class="pn-days">${cells.join('')}</div>
+      ${up.length ? `<div class="pn-up"><b>Mendatang</b>${up.map(k => `<button type="button" data-pnd="${k}"><span>${new Date(k + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>${esc(String(N[k].t).split('\n')[0].slice(0, 60))}</button>`).join('')}</div>` : ''}</div>
+      <div class="pn-ed"><div class="pn-eh"><b>${lbl(PN.day)}</b><span class="pn-st"></span></div><textarea data-plain data-pnt rows="9" maxlength="8000" placeholder="${PN.day === 'pad' ? 'Catatan bebas: to-do pribadi, info penting, dll.' : 'Tulis catatan / pengingat untuk tanggal ini…'}">${esc((N[PN.day] || {}).t || '')}</textarea>
+      <div class="pn-ft">Tersimpan otomatis · tanggal yang ada catatannya ditandai titik kuning</div></div></div>`}</div>`; }
+async function pnSave(day, text) { const st = $('#pnote .pn-st'); if (st) st.textContent = 'Menyimpan…';
+  try { const r = await fetch('/api/todo?pnote=1', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ date: day, text }) }); const j = await r.json().catch(() => ({}));
+    if (r.ok) { PN.notes = j.notes || PN.notes; const s2 = $('#pnote .pn-st'); if (s2) s2.textContent = '✓ Tersimpan'; document.querySelectorAll('#pnote [data-pnd="' + day + '"]').forEach(b => b.classList.toggle('has', !!String(text).trim())); }
+    else { const s2 = $('#pnote .pn-st'); if (s2) s2.textContent = '✕ ' + (j.detail || 'Gagal menyimpan'); } } catch (e) { const s2 = $('#pnote .pn-st'); if (s2) s2.textContent = '✕ Offline — belum tersimpan'; } }
+$('#pnote').addEventListener('click', e => { const d = e.target.closest('[data-pnd]'); if (d) { PN.day = d.dataset.pnd; PN.ym = PN.day.slice(0, 7); return renderPN(); }
+  if (e.target.closest('[data-pnpad]')) { PN.day = PN.day === 'pad' ? witaToday() : 'pad'; return renderPN(); }
+  const m = e.target.closest('[data-pnm]'); if (m) { const [y, mo] = PN.ym.split('-').map(Number), dt = new Date(Date.UTC(y, mo - 1 + +m.dataset.pnm, 1)); PN.ym = dt.toISOString().slice(0, 7); return renderPN(); } });
+$('#pnote').addEventListener('input', e => { const t = e.target.closest('[data-pnt]'); if (!t) return; const day = PN.day; (PN.notes = PN.notes || {})[day] = { t: t.value }; if (!t.value.trim()) delete PN.notes[day]; clearTimeout(PN.t); PN.t = setTimeout(() => pnSave(day, t.value), 900); });
 /* 📝 Today's Updates — only today's daily updates (history via 📅), sits above the Daily Task list with + Add Task */
 function renderToday() {
   const el = $('#tdy'); if (!el) return; const t0 = witaToday(), who = ME && ME !== 'SPV' ? ME : null;

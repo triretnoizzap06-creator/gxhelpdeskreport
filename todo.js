@@ -388,6 +388,19 @@ export default async function handler(req, res) {
     /* 🔄 versi deploy — dipakai gx-nav.js untuk memberi tahu tim kalau dashboard baru diperbarui (minta refresh) */
     if (req.method === 'GET' && q.get('ver') != null) { res.setHeader('cache-control', 'no-store'); return json(res, { v: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || process.env.VERCEL_GIT_COMMIT_SHA || 'local' }); }
     /* 📄 Customer Visit Report history — saved per CID, editable, auto-deleted after 7 days (team members / SPV only) */
+    /* 📒 personal notes + calendar — private per person (member session = own notes; SPV session = SPV notes) */
+    if (q.get('pnote') != null) {
+      const mv = memberOf(req), who = mv ? (mv.team || 'T') + '-' + mv.name : authed(req) ? 'SPV' : '';
+      if (!who) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai catatan pribadi.' }, 401);
+      const KEY = 'pnote-' + String(who).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80);
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { who: mv ? mv.name : 'SPV', notes: d && d.notes && typeof d.notes === 'object' ? d.notes : {} }); }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req), day = String(b.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(day) && day !== 'pad') return json(res, { error: 'bad-date' }, 400);
+      const text = str(b.text, 8000); let out;
+      await saveDoc(KEY, d => { d.notes = d.notes && typeof d.notes === 'object' ? d.notes : {}; if (text.trim()) d.notes[day] = { t: text, at: new Date().toISOString() }; else delete d.notes[day];
+        const ks = Object.keys(d.notes).sort(); while (ks.length > 800) delete d.notes[ks.shift()]; out = d.notes; });
+      return json(res, { ok: true, notes: out });
+    }
     if (q.get('visit') != null) {
       const KEY = 'visit-history', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai History.' }, 401);
       const cut = Date.now() - 7 * 864e5, live = L => (Array.isArray(L) ? L : []).filter(x => Date.parse(x.updated_at || x.at || 0) > cut);
@@ -407,7 +420,7 @@ export default async function handler(req, res) {
     }
     if (q.get('shift') != null) {
       const KEY = 'team-shift-schedule';
-      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null } : null }); }
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null, changes: Array.isArray(d.changes) ? d.changes : [] } : null }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), now = new Date().toISOString();
       if (!authed(req) && !(await relayOk(b.key))) return json(res, { error: 'spv-login-required', detail: 'Login sebagai SPV untuk sync jadwal.' }, 401);
@@ -415,11 +428,19 @@ export default async function handler(req, res) {
       if (!months.length) return json(res, { error: 'no-data', detail: 'Tidak ada data jadwal.' }, 400);
       const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 80), nick: str(p && p.nick, 30), days }; };
       const codes = {}; Object.entries(b.codes || {}).slice(0, 80).forEach(([k, v]) => { codes[str(k, 8)] = { label: str(v && v.label, 40), time: str(v && v.time, 20), type: str(v && v.type, 10), bg: /^#[0-9a-f]{3,8}$/i.test(v && v.bg) ? v.bg : '', fg: /^#[0-9a-f]{3,8}$/i.test(v && v.fg) ? v.fg : '' }; });
-      await saveDoc(KEY, d => { d.months = {};   // keep only the active month(s) just synced
+      let fresh = [];
+      await saveDoc(KEY, d => { const old = d.months && typeof d.months === 'object' ? d.months : {}, today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); fresh = [];
+        /* 🔔 what changed since the last sync (shown in the bell & on /shift-sync): per person per day, today onwards; a month seen for the first time = "schedule published" */
+        months.forEach(m => { const o = old[m.month]; if (!o) { fresh.push({ id: randomUUID(), at: now, kind: 'month', month: m.month }); return; }
+          ['HD', 'AM'].forEach(tm => { const N = (m.teams && Array.isArray(m.teams[tm]) ? m.teams[tm] : []).map(person), O = Array.isArray(o[tm]) ? o[tm] : [];
+            N.forEach(p => { const q = O.find(x => x.name === p.name), dates = new Set([...Object.keys(p.days), ...Object.keys((q && q.days) || {})]);
+              [...dates].sort().forEach(dt => { if (dt < today) return; const a = (q && q.days[dt]) || '', b = p.days[dt] || ''; if (q && a !== b) fresh.push({ id: randomUUID(), at: now, team: tm, name: p.name, nick: p.nick, date: dt, from: a, to: b }); }); }); }); });
+        const lim = Date.now() - 14 * 864e5; d.changes = fresh.slice(0, 150).concat((Array.isArray(d.changes) ? d.changes : []).filter(c => Date.parse(c.at) > lim)).slice(0, 300);
+        d.months = {};   // keep only the active month(s) just synced
         months.forEach(m => { d.months[m.month] = { HD: (m.teams && Array.isArray(m.teams.HD) ? m.teams.HD : []).slice(0, 40).map(person), AM: (m.teams && Array.isArray(m.teams.AM) ? m.teams.AM : []).slice(0, 40).map(person), syncedAt: now }; });
         d.codes = codes; d.updatedAt = now; });
       await saveDoc('pcroom-live', d => { d.shiftReq = null; }).catch(() => {});   // a pending ↻ Sync request is now done
-      return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now });
+      return json(res, { ok: true, months: months.map(m => m.month), updatedAt: now, changes: fresh.slice(0, 150) });
     }
     /* ---------- Meetings · MoM (SPV only) ----------
        mom-notes   { meetings:[{id,date,title,blocks}], at, src }   ← Notulen Google Docs (synced via /mom-sync)
@@ -427,11 +448,21 @@ export default async function handler(req, res) {
        GET ?mom=1 → all · GET ?mom=sum → counts for the To-Do strip · POST ?mom=1 { op:notes|set|ai } */
     if (q.get('mom') != null) {
       /* 👀 read-only viewer link: GET ?mom=view&k=KEY (key lives in mom-state.viewKey, SPV can reset it) */
-      if (q.get('mom') === 'view' && req.method === 'GET') {
+      if (q.get('mom') === 'view') {
         const k = String(q.get('k') || ''), [n, st] = await Promise.all([docOf('mom-notes'), docOf('mom-state')]);
         if (!k || k.length < 16 || !st.d || !st.d.viewKey || k !== st.d.viewKey) return json(res, { error: 'invalid-link', detail: 'This viewer link is not valid (anymore). Ask Putri Izza for the latest link.' }, 403);
-        const it = st.d.items && typeof st.d.items === 'object' ? st.d.items : {}, items = {}; Object.keys(it).forEach(x => { if (it[x] && it[x].s) items[x] = { s: it[x].s }; });
-        return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null } : null, state: { items, ai: st.d.ai && typeof st.d.ai === 'object' ? st.d.ai : {}, aiAt: st.d.aiAt || null }, viewer: true });
+        const vstate = d => { const it = d.items && typeof d.items === 'object' ? d.items : {}, items = {}; Object.keys(it).forEach(x => { if (it[x] && it[x].s) items[x] = { s: it[x].s, ...(it[x].vby ? { vby: it[x].vby } : {}) }; });
+          return { items, ai: d.ai && typeof d.ai === 'object' ? d.ai : {}, aiAt: d.aiAt || null }; };
+        if (req.method === 'GET') return json(res, { notes: n.d.meetings ? { meetings: n.d.meetings, at: n.d.at || null } : null, state: vstate(st.d), viewer: true });
+        if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+        /* viewer can only tick done / reopen a line (no To-Do, no info, no sync) */
+        const b = await readJson(req), okKey = x => typeof x === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$/.test(x);
+        if (b.op !== 'set' || !okKey(b.key) || !['done', 'follow'].includes(b.s)) return json(res, { error: 'bad-request' }, 400);
+        const by = str(b.by, 40).trim() || 'Viewer', now = new Date().toISOString(); let out;
+        await saveDoc('mom-state', d => { if (d.viewKey !== k) return false; d.items = d.items || {}; const cur = d.items[b.key] || {};
+          d.items[b.key] = { ...cur, s: b.s, at: now, vby: b.s === 'done' ? by : undefined }; if (!d.items[b.key].vby) delete d.items[b.key].vby; out = vstate(d); });
+        if (!out) return json(res, { error: 'invalid-link' }, 403);
+        return json(res, { ok: true, state: out });
       }
       if (!authed(req)) return json(res, { error: 'login-required', detail: 'Log in as SPV first (/spv).' }, 401);
       const M = globalThis.GXMOMP, okKey = k => typeof k === 'string' && /^(x-)?[a-z0-9-]{3,48}:[a-z0-9]{1,9}$/.test(k), ST3 = ['follow', 'done', 'info'];

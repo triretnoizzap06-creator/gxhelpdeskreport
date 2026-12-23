@@ -91,6 +91,9 @@ body.embed .top{display:none}body.embed main{padding-top:14px}
 .qmo{display:flex;gap:8px;align-items:center;margin:5px 0}.qmo input[type=radio]{flex:none;width:18px;height:18px;accent-color:#16A34A}
 .modal .box{background:var(--bg);width:min(860px,100%);max-height:92vh;overflow:auto;border-radius:18px;padding:18px}
 @media (max-width:760px){.host{grid-template-columns:1fr}.tiles{grid-template-columns:1fr}.tile{min-height:64px;padding:14px}.qbox{padding:20px 14px;min-height:90px}main{padding:18px 14px 50px}.top{padding:10px 14px}}
+/* pre-test */
+.pill.pre{background:#FEF3C7;color:#92400E;font-weight:800;font-size:10.5px;padding:2px 7px;border-radius:999px}.pre-lock{font-size:11.5px;color:var(--muted);align-self:center}.btn.ghost{background:transparent}
+.vsm{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}.vsb{background:var(--card,#fff);border-radius:18px;padding:18px;width:min(620px,100%);max-height:86vh;overflow:auto}
 /* podium */
 .podium{position:relative;overflow:hidden;border-radius:16px;background:linear-gradient(180deg,#FFF9E6,#FFFFFF);border:1px solid #F3E2A9;padding:14px 10px 0;margin:6px 0 14px}
 .pd-ttl{text-align:center;font-weight:800;font-size:14px;letter-spacing:.04em;color:#7A5B00;margin-bottom:24px}
@@ -270,7 +273,8 @@ function lockScreen() {
 async function unlocked() { if (!ONLINE) return true; try { const r = await fetch('/api/login', { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json(); return !!(j && (j.team || j.authed || j.member)); } catch (e) { return true; } }
 
 /* ======================= HOME ======================= */
-function home() {
+const PRE_K = 'gx-quiz-pre'; let PRE = {};
+function home() { PRE = LS.get(PRE_K, {});
   history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : ''));
   const best = LS.get('gx-quiz-best', {});
   app.innerHTML = `<h1>Quiz Knowledge Base</h1><p class="lead">Enter the PIN from Putri to join a live quiz, or practise on your own by category. Every question is timed — the faster you answer correctly, the more points you get.</p>
@@ -279,11 +283,12 @@ function home() {
       <div><label>Question Set</label><select id="hSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === 'admin' ? 'selected' : ''}>${esc(l)} (${questions(k).length} questions)</option>`).join('')}</select></div>
       <div><label>Number of Questions</label><select id="hN"><option value="10">10 Random Questions</option><option value="20">20 Random Questions</option><option value="35" selected>35 questions</option><option value="0">All Questions</option><option value="p1">Part 1 (first half of the set)</option><option value="p2">Part 2 (second half of the set)</option></select></div>
       <div><label>Time per Question</label><select id="hT"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option></select></div>
+      <div><label>Session Type</label><select id="hKind"><option value="quiz">🎯 Quiz</option><option value="pre">📝 Pre-Test (sebelum materi)</option></select></div>
       <div><label>Session Title</label><input id="hTitle" placeholder="mis. Test Administrasi — Nov 2026"></div></div>
       <button class="btn pri" id="hCreate">Create Session & Show QR</button></div>
       <div class="h2">Session history</div><div id="sessList" class="panel"><div class="msg" style="border:0;padding:0">Memuat…</div></div>
       <details class="h2d"${QB.open ? ' open' : ''}><summary class="h2">📝 Question Bank — Edit, Add & Delete Questions</summary><div id="bank" class="panel"></div></details>` : ''}
-    <div class="h2">Practice by category</div><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${b ? ` · your best score ${b.score} (${b.correct}/${b.total})` : ''}</span><div class="row"><button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button></div></div>`; }).join('')}</div>`;
+    <div class="h2">Practice by category</div><p class="lead" style="margin:-4px 0 12px;font-size:13.5px">📝 Mulai dengan <b>Pre-Test</b> (10 soal, tanpa kunci jawaban) untuk ukur pemahaman awal → pelajari materinya → lanjut <b>Quiz</b>. Nilai pre-test & quiz tampil berdampingan.</p><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k], pr = PRE[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${pr ? ` · pre-test ${pr.correct}/${pr.total}` : ''}${b ? ` · best quiz ${b.correct}/${b.total}` : ''}</span><div class="row">${pr ? `<button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button><button class="btn sm ghost" data-pre="${k}" title="Ulangi pre-test">↺ Pre-Test</button>` : `<button class="btn sm y" data-pre="${k}">📝 Pre-Test dulu (10 soal)</button><span class="pre-lock">🔒 Quiz terbuka setelah pre-test</span>`}</div></div>`; }).join('')}</div>`;
   $('#joinF').onsubmit = e => { e.preventDefault(); const c = $('#pinIn').value.trim().toUpperCase(); if (c) go('?c=' + c); };
   if (IS_SPV) { $('#hCreate').onclick = createSession; loadSessions(); drawBank(); const d = document.querySelector('details.h2d'); if (d) d.ontoggle = () => { QB.open = d.open; }; }
 }
@@ -291,15 +296,24 @@ async function loadSessions() {
   const r = await API.list(), el = $('#sessList'); if (!el) return;
   if (!r || r.status !== 200) { el.innerHTML = `<div class="msg" style="border:0;padding:0">${r && r.j.error === 'schema-missing' ? 'Quiz tables not created yet — run <b>spv-schema.sql</b> in Supabase.' : 'Could not load sessions.'}</div>`; return; }
   const S = r.j.sessions || [];
-  el.innerHTML = S.length ? `<table class="tbl"><thead><tr><th>PIN</th><th>Session</th><th>Questions</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody>${S.map(s => `<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.title || SETNAME[s.set_key] || s.set_key)}<br><span style="font-size:11.5px;color:var(--muted)">${new Date(s.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span></td><td>${s.n} · ${s.timer_s}s</td><td>${s.players}</td><td><span class="pill ${s.status}">${s.status === 'open' ? 'Open' : 'Closed'}</span></td><td><button class="btn sm" data-host="${esc(s.code)}">Open</button></td></tr>`).join('')}</tbody></table>` : '<div class="msg" style="border:0;padding:0">No sessions yet.</div>';
+  el.innerHTML = S.length ? `<table class="tbl"><thead><tr><th>PIN</th><th>Session</th><th>Questions</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody>${S.map(s => `<tr><td><b>${esc(s.code)}</b></td><td>${String(s.set_key).startsWith('pre:') ? '<span class="pill pre">PRE-TEST</span> ' : ''}${esc(s.title || SETNAME[String(s.set_key).replace(/^pre:/, '')] || s.set_key)}<br><span style="font-size:11.5px;color:var(--muted)">${new Date(s.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span></td><td>${s.n} · ${s.timer_s}s</td><td>${s.players}</td><td><span class="pill ${s.status}">${s.status === 'open' ? 'Open' : 'Closed'}</span></td><td><button class="btn sm" data-host="${esc(s.code)}">Open</button>${!String(s.set_key).startsWith('pre:') && S.some(x => x.set_key === 'pre:' + s.set_key && x.created_at < s.created_at) ? ` <button class="btn sm" data-vspre="${esc(s.code)}" title="Bandingkan dengan pre-test terakhir set ini">📊 vs Pre</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="msg" style="border:0;padding:0">No sessions yet.</div>';
+  el.onclick = async e => { const b = e.target.closest('[data-vspre]'); if (!b) return; const q = S.find(x => x.code === b.dataset.vspre), pre = S.filter(x => x.set_key === 'pre:' + q.set_key && x.created_at < q.created_at)[0];
+    b.disabled = true; const [A, B] = await Promise.all([API.results(pre.code), API.results(q.code)]); b.disabled = false;
+    const rows = r => ((r && r.j && (r.j.results || r.j.rows)) || []), pc = x => x.total ? Math.round(x.correct / x.total * 100) : 0, map = new Map(rows(A).map(x => [String(x.player).trim().toLowerCase(), x]));
+    const L = rows(B).map(x => { const p0 = map.get(String(x.player).trim().toLowerCase()); return { n: x.player, a: p0 ? pc(p0) : null, b: pc(x) }; }).sort((x, y) => (y.b - (y.a ?? y.b)) - (x.b - (x.a ?? x.b)));
+    const avg = v => v.length ? Math.round(v.reduce((t, x) => t + x, 0) / v.length) : 0, both = L.filter(x => x.a != null);
+    const m = document.createElement('div'); m.className = 'vsm'; m.innerHTML = `<div class="vsb"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:17px">📊 Pre-Test vs Quiz</b><span style="flex:1"></span><button class="btn sm" data-x>✕</button></div>
+      <p style="margin:6px 0 12px;color:var(--muted);font-size:13px">${esc(pre.title)} → ${esc(q.title)} · rata-rata ${avg(both.map(x => x.a))}% → ${avg(both.map(x => x.b))}%</p>
+      <table class="tbl"><thead><tr><th>Player</th><th>Pre-Test</th><th>Quiz</th><th>Δ</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(x.n)}</td><td>${x.a == null ? '—' : x.a + '%'}</td><td>${x.b}%</td><td style="font-weight:800;color:${x.a == null ? 'inherit' : x.b >= x.a ? '#15803D' : '#B91C1C'}">${x.a == null ? 'tidak ikut pre' : (x.b >= x.a ? '▲ ' : '▼ ') + Math.abs(x.b - x.a) + '%'}</td></tr>`).join('')}</tbody></table></div>`;
+    m.onclick = ev => { if (ev.target === m || ev.target.closest('[data-x]')) m.remove(); }; document.body.appendChild(m); };
 }
 async function createSession() {
   const set = $('#hSet').value, all = questions(set); if (!all.length) return toast('This set has no questions yet');
   const nv = $('#hN').value, part = nv === 'p1' ? 1 : nv === 'p2' ? 2 : 0, half = Math.ceil(all.length / 2);
   const pool = part ? (part === 1 ? all.slice(0, half) : all.slice(half)) : all;   // Part 1/2 = fixed split of the set, so 2 sessions cover every question once
-  const qs = prepare(pool, part ? 0 : +nv), title = $('#hTitle').value.trim() || `Quiz ${SETNAME[set]}${part ? ' — Part ' + part : ''} — ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const kind = ($('#hKind') || {}).value === 'pre' ? 'pre' : 'quiz', qs = prepare(pool, part ? 0 : +nv), title = $('#hTitle').value.trim() || `${kind === 'pre' ? 'Pre-Test' : 'Quiz'} ${SETNAME[set]}${part ? ' — Part ' + part : ''} — ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   $('#hCreate').disabled = true;
-  const r = await API.create({ title, set_key: set, timer_s: +$('#hT').value, questions: qs });
+  const r = await API.create({ title, set_key: (kind === 'pre' ? 'pre:' : '') + set, timer_s: +$('#hT').value, questions: qs });
   $('#hCreate').disabled = false;
   if (r.status === 200) go('?host=' + r.j.code); else toast(r.j.error === 'login-required' ? 'Login SPV dulu di Helpdesk Management' : (r.j.detail || 'Could not create the session'));
 }
@@ -309,7 +323,7 @@ let poll = null;
 async function host(code) {
   const s = await API.session(code); if (!s) { app.innerHTML = '<div class="msg">Session not found.</div>'; return; }
   const url = joinUrl(code);
-  app.innerHTML = `<p style="margin:0 0 14px"><button class="btn sm" data-home>← All Sessions</button></p><h1>${esc(s.title || 'Live quiz')}</h1><p class="lead">${esc(SETNAME[s.set_key] || '')} · ${s.n ?? s.questions.length} questions · ${s.timer_s} seconds per question</p>
+  app.innerHTML = `<p style="margin:0 0 14px"><button class="btn sm" data-home>← All Sessions</button></p><h1>${esc(s.title || 'Live quiz')}</h1><p class="lead">${String(s.set_key).startsWith('pre:') ? '📝 PRE-TEST · ' : ''}${esc(SETNAME[String(s.set_key).replace(/^pre:/, '')] || '')} · ${s.n ?? s.questions.length} questions · ${s.timer_s} seconds per question</p>
     <div class="host"><div class="pin"><small>SCAN OR ENTER THE PIN</small><div class="code">${esc(code)}</div><div class="qr" id="qr"></div><div class="url">${esc(url)}</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px"><button class="btn sm" id="cpy">Copy Link</button><button class="btn sm" id="tog">${s.status === 'open' ? 'Close session' : 'Reopen'}</button><button class="btn sm" id="qref" title="Replace this session&#39;s questions with the latest question bank (before anyone starts)">↻ Refresh Questions</button><button class="btn sm danger" id="del">Delete</button></div></div>
       <div><div class="lb"><div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px"><b style="font-size:17px">Leaderboard</b><span id="cnt" style="color:var(--muted);font-size:13px"></span><span style="flex:1"></span> <button class="btn sm mute" data-mute data-host-live type="button"></button><button class="btn sm" id="bhsBtn" title="Go through questions one by one: answer spread, key & explanation">📖 Review Questions</button><button class="btn sm y" id="podBtn" title="Tampilkan podium layar penuh">🏆 Podium</button><span class="pill ${s.status}">${s.status === 'open' ? 'Live' : 'Ditutup'}</span></div><div id="prog" class="prog hidden"></div><div id="pod"></div><div id="lb"></div><div style="font-size:12px;color:var(--muted);margin-top:8px">Click a player&#39;s name to review their answers.</div></div>
@@ -490,9 +504,11 @@ function answer(c) {
   const ms = Math.min(G.timer * 1000, Math.round(performance.now() - G.t0)), q = G.qs[G.i];
   G.answers.push({ c, ms });
   if (G.mode === 'live' && G.token) API.sendProgress(G.code, G.token, G.answers);   // SPV bisa memantau progres live
-  document.querySelectorAll('.tile').forEach(t => { const j = +t.dataset.c; t.disabled = true; if (G.mode === 'practice') { if (j === q.a) t.classList.add('right'); else t.classList.add('dim'); } else { if (j === c) t.classList.add('pick'); else t.classList.add('dim'); } });
+  document.querySelectorAll('.tile').forEach(t => { const j = +t.dataset.c; t.disabled = true; if (G.mode === 'practice' && !G.pre) { if (j === q.a) t.classList.add('right'); else t.classList.add('dim'); } else { if (j === c) t.classList.add('pick'); else t.classList.add('dim'); } });
   const last = G.i === G.qs.length - 1, nextBtn = `<span class="sp"></span><button class="btn pri" id="nx">${last ? 'See results' : 'Next question →'}</button>`;
-  if (G.mode === 'practice') {
+  if (G.mode === 'practice' && G.pre) { const ok = c === q.a; G.score += pts(ok, ms, G.timer); if (ok) G.correct++;
+    $('#fb').innerHTML = `<div class="fb lock">${c == null ? '⏱ Time\'s up' : '🔒 Jawaban tersimpan'}${nextBtn}<p>Pre-test: kunci jawaban ditampilkan di akhir.</p></div>`; }
+  else if (G.mode === 'practice') {
     const ok = c === q.a, p = pts(ok, ms, G.timer); G.score += p; if (ok) G.correct++;
     $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'bad'}">${c == null ? '⏱ Time\'s up' : ok ? '✓ Correct! +' + p : '✗ Not quite'}${nextBtn}<p>${esc(q.e)}</p></div>`;
   } else $('#fb').innerHTML = `<div class="fb lock">${c == null ? '⏱ Time\'s up — no answer' : '🔒 Answer locked'}${nextBtn}<p>Right/wrong & points are shown at the end of the quiz.</p></div>`;
@@ -503,7 +519,9 @@ async function next() {
   if (G.i < G.qs.length - 1) { G.i++; return question(); }
   if (G.mode === 'practice') {
     const res = { mode: 'practice', set: G.set, title: 'Practice ' + SETNAME[G.set], score: G.score, correct: G.correct, total: G.qs.length, duration_ms: G.answers.reduce((t, a) => t + a.ms, 0), review: G.qs.map((q, i) => ({ ...q, c: G.answers[i].c, ms: G.answers[i].ms, p: pts(G.answers[i].c === q.a, G.answers[i].ms, G.timer) })) };
+    if (G.pre) { res.pre = true; res.title = 'Pre-Test ' + SETNAME[G.set]; const P = LS.get(PRE_K, {}); P[G.set] = { correct: res.correct, total: res.total, score: res.score, at: new Date().toISOString() }; LS.set(PRE_K, P); return result(res); }
     const best = LS.get('gx-quiz-best', {}); if (!best[G.set] || res.score > best[G.set].score) { best[G.set] = { score: res.score, correct: res.correct, total: res.total }; LS.set('gx-quiz-best', best); }
+    { const P = LS.get(PRE_K, {})[G.set]; if (P) res.vsPre = P; }
     const hist = LS.get('gx-quiz-history', []); hist.unshift({ set: G.set, score: res.score, correct: res.correct, total: res.total, at: new Date().toISOString() }); LS.set('gx-quiz-history', hist.slice(0, 30));
     return result(res);
   }
@@ -518,8 +536,9 @@ async function next() {
 async function result(res) { musicStop(); sfx('win');
   app.innerHTML = `<div class="play"><div class="res"><div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--muted)">${esc(res.title || '')}</div>
     <div class="big" style="margin-top:10px">${res.score}</div><div style="color:var(--muted);font-weight:700">pts${res.player ? ' · ' + esc(res.player) : ''}</div>
+    ${res.pre ? `<p style="margin:10px auto 0;max-width:420px;color:var(--muted);font-size:13.5px">Ini nilai awalmu. Pelajari materinya di Knowledge Base, lalu ikut <b>Quiz</b> — nanti kelihatan seberapa naik.</p>` : res.vsPre ? (() => { const a = Math.round(res.vsPre.correct / res.vsPre.total * 100), b = Math.round(res.correct / res.total * 100), d = b - a; return `<p style="margin:10px 0 0;font-weight:800">Pre-test ${a}% → Quiz ${b}% <span style="color:${d >= 0 ? '#15803D' : '#B91C1C'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}%</span></p>`; })() : ''}
     <div class="kp"><div><b>${res.correct}/${res.total}</b><span>Correct</span></div><div><b>${fmtS(res.duration_ms)}</b><span>Total time</span></div>${res.rank ? `<div><b>#${res.rank}</b><span>of ${res.players} players</span></div>` : ''}</div>
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px"><button class="btn pri" id="toRv">Review Answers</button>${res.mode === 'practice' ? `<button class="btn" data-prac="${res.set}" data-n="${res.total}">Practice Again</button>` : ''}<button class="btn" data-home>Quiz Lain</button></div></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px"><button class="btn pri" id="toRv">Review Answers</button>${res.pre ? `<button class="btn y" data-prac="${res.set}" data-n="35">Lanjut Quiz →</button>` : res.mode === 'practice' ? `<button class="btn" data-prac="${res.set}" data-n="${res.total}">Practice Again</button>` : ''}<button class="btn" data-home>Quiz Lain</button></div></div>
     ${res.mode === 'live' ? '<div class="lb" style="margin-bottom:16px"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:17px">Leaderboard</b><span style="font-size:12.5px;color:var(--muted)">auto-updates as other players finish</span></div><div id="pod"></div><div id="lb"></div></div>' : historyHtml(res.set)}
     <div id="rv"><div class="h2">Review Answers</div>${res.review.map((q, i) => `<div class="rv"><span class="pts">${q.c === q.a ? '+' + q.p : '0'}</span><div class="qt">${i + 1}. ${GXB(q.q)}</div>
       ${q.o.map((o, j) => `<div class="o ${j === q.a ? 'ok' : j === q.c ? 'bad' : ''}">${j === q.a ? '✓ ' : j === q.c ? '✗ ' : ''}${esc(o)}</div>`).join('')}
@@ -579,7 +598,8 @@ function historyHtml(set) {
   const H = LS.get('gx-quiz-history', []).filter(h => h.set === set).slice(0, 8);
   return H.length ? `<div class="lb" style="margin-bottom:16px"><b style="font-size:17px">Riwayat latihanmu — ${esc(SETNAME[set])}</b>${H.map((h, i) => `<div class="lbr"><span class="rk">${i + 1}</span><div><b>${h.correct}/${h.total} correct</b><span>${new Date(h.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span></div><span class="sc">${h.score}</span></div>`).join('')}</div>` : '';
 }
-function practice(set, n) { const all = questions(set); if (!all.length) return toast('No questions yet'); history.replaceState(null, '', '?set=' + set + (EMBED ? '&embed=1' : '')); start({ mode: 'practice', set, timer: 20, qs: prepare(all, n) }); }
+function practice(set, n, pre) { const all = questions(set); if (!all.length) return toast('No questions yet'); if (!pre && !LS.get(PRE_K, {})[set]) return practice(set, 10, true);   // pre-test dulu sebelum quiz
+  history.replaceState(null, '', '?set=' + set + (EMBED ? '&embed=1' : '')); start({ mode: 'practice', set, timer: pre ? 30 : 20, pre: !!pre, qs: prepare(all, n) }); }
 
 /* ======================= ROUTER ======================= */
 function go(qs) { const keep = EMBED ? (qs ? qs + '&embed=1' : '?embed=1') : qs; history.pushState(null, '', location.pathname + keep); route(); }
@@ -594,6 +614,7 @@ async function route() {
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-home]')) return go('');
+  const pt = e.target.closest('[data-pre]'); if (pt) return practice(pt.dataset.pre, 10, true);
   const pr = e.target.closest('[data-prac]'); if (pr) return practice(pr.dataset.prac, +pr.dataset.n);
   const h = e.target.closest('[data-host]'); if (h) return go('?host=' + h.dataset.host);
   const rv = e.target.closest('[data-rv]'); if (rv && HOSTCODE) return reviewPlayer(HOSTCODE, rv.dataset.rv);

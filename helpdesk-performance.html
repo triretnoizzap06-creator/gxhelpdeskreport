@@ -1048,7 +1048,7 @@ const ATT_V_DEFAULT = 'A';
 let ATT_PREVIEW = false;
 function attVariant() { if (ATT_PREVIEW) { try { const v = localStorage.getItem('gx-attv'); if (/^[0ABC]$/.test(v || '')) return v; } catch (e) {} return 'A'; } return ATT_V_DEFAULT; }
 function attSlideV(V, list, m, o) {
-  const { head, av, nick, foot, N, HL } = o, sc = v => v >= 95 ? 'g' : v >= 85 ? 'y' : 'r';
+  const { head, av, nick, foot, N, HL } = o, sc = v => v >= 90 ? 'g' : 'y';   // attendance: oranye hanya kalau di bawah 90%
   const strip = `<div class="afs"><span class="afp g">70% ${T('barR2')}</span><i>+</i><span class="afp b">30% ${T('punctS')}</span><i>=</i><span class="afp n">${T('monthScore')}</span><i>→</i><span class="afp k">${T('q3Score')(o.tag.split(' ')[0])} × 20%</span><em>${T('clickAtt')}</em></div>`;
   const row = (a, i) => `data-at="${esc(a.name)}" role="button" tabindex="0" title="${T('clickAtt')}"`;
   let body = '';
@@ -1160,7 +1160,7 @@ function slides(p, data) {
     out.push(`<section class="slide v4 ${N > 5 ? 'many' : ''}"><div class="s-in">
       ${head(`${T('pillar')} 02`, T('chatT2'), (C.A.some(a => a.chat.some(v => v != null)) ? T('chatTake2')(Math.floor(Math.min(...C.A.filter(a => a.chat.some(v => v != null)).map(a => a.chatAvg)) / 5) * 5) : T('obsNone')), 'b', T('weight')(30))}
       <div class="v4g"><div class="cbox"><div class="cap">${T('monthlyScores')}</div>${chart}</div><div class="cbox"><div class="cap">${T('ranking')}</div>${tb}</div></div>
-      <div class="crit2 obt"><span class="cap">${T('obsTypes')}</span>${[['HD', 'Helpdesk'], ['AM', 'Account Manager']].map(([d, nm]) => `<span class="crc obc" data-obs="${d}" role="button" tabindex="0" title="${T('critClick')}"><i>${d}</i><em>${T('obsOf')(nm)}</em><b class="obn">${T('obs10')}</b></span>`).join('')}<span class="obnote">${T('obsNote')} <a class="oblink" href="https://cso-workspace.vercel.app" target="_blank" rel="noopener">cso-workspace.vercel.app</a></span></div>
+      <div class="crit2 obt"><span class="cap">${T('obsTypes')}</span>${[['HD', 'Helpdesk'], ['AM', 'Account Manager']].map(([d, nm]) => `<span class="crc obc" data-obs="${d}" role="button" tabindex="0" title="${T('critClick')}"><i>${d}</i><em>${T('obsOf')(nm)}</em><b class="obn">${T('obs10')}</b></span>`).join('')}<span class="obnote">${T('obsNote')} <a class="oblink" href="https://cso-workspace.dps.globalxtreme.net/?tab=obsRecap" target="_blank" rel="noopener">CSO Workspace › Observation Recap</a></span></div>
     </div>${foot}</section>`);
   }
 
@@ -1171,7 +1171,7 @@ function slides(p, data) {
     const MON = list.some(a => a.attX && a.attX.monthly);
     const tb = `<table class="at ${MON ? 'atmo' : ''}"><thead><tr><th>${T('agent')}</th><th>${T('sick')}</th><th>${T('pl')}</th><th>Alpha</th>${MON ? `<th>${T('lateL')}</th><th>${T('lateDL')}</th>${m.map(mi => `<th class="mo">${monthShort(mi)}</th>`).join('')}` : `<th class="w">${T('scoreScale')(lo)}</th>`}<th>${T('score')}</th></tr></thead><tbody>
       ${list.map((a, i) => `<tr class="${i ? '' : 'lead'}${MON ? ' clk' : ''}"${MON ? ` data-at="${esc(a.name)}" role="button" tabindex="0" title="${T('clickAtt')}"` : ''}><td>${av(a)}<span>${esc(a.name)}</span></td><td>${cell(a.att.sick)}</td><td>${cell(a.att.personal)}</td><td>${cell(a.att.alpha)}</td>${MON ? `<td>${cell(a.att.lateMin)}</td><td>${cell(a.att.lateDays)}</td>` : ''}
-        ${MON ? m.map((mi, k) => { const x = a.attMo && a.attMo[k]; const o = a.attM && a.attM[k]; return `<td class="mo ${x ? (x.pct >= 95 ? 'g' : x.pct >= 85 ? 'y' : 'r') : ''}">${x ? f2(x.pct) : '–'}${o && (n(o.lateDays) || n(o.late)) ? `<small class="mol">${n(o.lateDays)}× · ${n(o.late)}m</small>` : ''}</td>`; }).join('') : `<td class="w"><div class="ab"><i style="--w:${X(a.attS)}%"></i></div></td>`}<td class="num"><b>${f2(a.attS)}</b>${a.attS >= 100 ? ' <span class="pf">★</span>' : ''}</td></tr>`).join('')}</tbody></table>`;
+        ${MON ? m.map((mi, k) => { const x = a.attMo && a.attMo[k]; const o = a.attM && a.attM[k]; return `<td class="mo ${x ? (x.pct >= 90 ? 'g' : 'y') : ''}">${x ? f2(x.pct) : '–'}${o && (n(o.lateDays) || n(o.late)) ? `<small class="mol">${n(o.lateDays)}× · ${n(o.late)}m</small>` : ''}</td>`; }).join('') : `<td class="w"><div class="ab"><i style="--w:${X(a.attS)}%"></i></div></td>`}<td class="num"><b>${f2(a.attS)}</b>${a.attS >= 100 ? ' <span class="pf">★</span>' : ''}</td></tr>`).join('')}</tbody></table>`;
     const top = list[0], HL = top ? (top.attS >= 100 ? T('attPerfect')(esc(top.name)) : (() => { const tie = list.filter(a => a.attS === top.attS); return tie.length > 1 ? T('attTie')(tie.map(a => esc(nick(a))).join(LANG === 'id' ? ' dan ' : ' and '), f2(top.attS)) : T('attTop')(esc(top.name), f2(top.attS)); })()) : '';
     const AV = MON ? attVariant() : '0';
     if (AV !== '0') out.push(attSlideV(AV, list, m, { head, av, nick, foot, N, HL, tag })); else

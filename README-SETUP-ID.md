@@ -391,3 +391,4 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - gx-theme.js: tema New Year tidak lagi mulai 29 Des. 16–30 Des = Natal, 31 Des = "Countdown to <tahun>", 1 Jan = "Happy New Year <tahun>".
 - My Notes (team.html) sekarang full English; Monthly Task DONE → task bulan depan otomatis due date bulan depan (todo.js + spv.html).
 - Quiz: Internet Package dipisah jadi set quiz sendiri ('pkg', setelah Product Knowledge) di quiz.html (splitPkg) dan tombol quiz di materinya (kb.html QSET).
+- KB Basic Technical: animasi ISP vs Customer side didesain ulang (zona berlabel, batas port LAN ONU, simulasi otomatis 4 skenario, tabel tanda/ditangani/biaya) dan tetap tampil walau isi materi dari Notion.

@@ -138,25 +138,35 @@ pre.ncode{background:#111827;color:#E5E7EB;border-radius:10px;padding:12px 14px;
 .skel{padding:14px 0}.skel i{display:block;height:12px;border-radius:6px;background:var(--line);margin:12px 0;animation:sk 1.2s ease-in-out infinite}@keyframes sk{50%{opacity:.45}}
 @media (max-width:600px){.doc{padding:4px 14px 14px}.quiz{padding:14px}.reader h1{font-size:21px}}
 /* ISP vs Customer side animation */
-.isp-anim{margin:16px 0 20px;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;background:var(--card)}
-.ia-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}.ia-tag{font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:999px}
-.ia-tag.isp{background:#FFF3D6;color:#8A5A00}.ia-tag.cus{background:#E3F0FF;color:#0B4F9C}.ia-tag.sm{font-size:10.5px;padding:2px 8px;margin-left:4px}
-.ia-scroll{overflow-x:auto}.isp-anim svg{width:100%;min-width:720px;height:auto;display:block}
-.ia-bg.isp{fill:#FFF8E6;stroke:#F2C14E;stroke-width:1.2}.ia-bg.cus{fill:#EEF6FF;stroke:#8DBBF0;stroke-width:1.2}
-.ia-dem{stroke:#C62828;stroke-width:2.2;stroke-dasharray:6 5}.ia-demt{font:700 10.5px var(--font);fill:#C62828;text-anchor:middle}
-.ia-fo{stroke:#E0A21B;stroke-width:5;fill:none;stroke-linecap:round}.ia-utp{stroke:#3B82F6;stroke-width:5;fill:none;stroke-dasharray:2 7;stroke-linecap:round}
-.pl.isp{fill:#FFD54A;filter:drop-shadow(0 0 4px #FFC107)}.pl.cus{fill:#60A5FA;filter:drop-shadow(0 0 4px #3B82F6)}
-.ia-n{cursor:pointer;outline:none}.ia-n circle{fill:#fff;stroke-width:2.4;transition:transform .2s;transform-box:fill-box;transform-origin:center}.ia-n.isp circle{stroke:#E0A21B}.ia-n.cus circle{stroke:#3B82F6}
-.ia-n:hover circle,.ia-n:focus circle,.ia-n.sel circle{transform:scale(1.12);stroke-width:3.4}.ia-n .ic{font-size:22px;text-anchor:middle}.ia-n .lb{font:600 11px var(--font);fill:var(--ink);text-anchor:middle}
-.ia-x{display:none}.ia-x circle{fill:#C62828}.ia-x path{stroke:#fff;stroke-width:2.6}.ia-led{fill:#22C55E;stroke:#fff;stroke-width:2}
-.isp-anim.brk-isp .s2,.isp-anim.brk-isp .s3,.isp-anim.brk-cus .s3{display:none}.isp-anim.brk-isp .xi,.isp-anim.brk-cus .xc{display:block}
-.isp-anim.brk-isp .ia-led{fill:#EF4444;animation:blink .8s steps(2) infinite}.isp-anim.brk-isp .ia-n[data-ian=fdb],.isp-anim.brk-isp .ia-n[data-ian=otb],.isp-anim.brk-isp .ia-n[data-ian=onu],.isp-anim.brk-isp .ia-n.cus,.isp-anim.brk-cus .ia-n.cus{opacity:.38}
+.isp-anim{margin:16px 0 22px;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;background:var(--card)}
+.ia-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.ia-hd b{font-size:15px}.ia-hd .sp{flex:1}
+.ia-auto{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 11px;font:600 12px var(--font);cursor:pointer}
+.ia-tag{font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:4px 10px;border-radius:999px}.ia-tag.isp{background:#FFF3D6;color:#8A5A00}.ia-tag.cus{background:#E3F0FF;color:#0B4F9C}.ia-tag.sm{font-size:10.5px;padding:2px 8px;margin-left:4px}
+.ia-scroll{overflow-x:auto}.isp-anim svg{width:100%;min-width:600px;height:auto;display:block}
+.ia-bg.isp{fill:#FFF8E6;stroke:#F2C14E;stroke-width:1.5}.ia-bg.cus{fill:#EEF6FF;stroke:#8DBBF0;stroke-width:1.5}
+.ia-zt{font:800 21px var(--font);letter-spacing:.02em}.ia-zt.isp{fill:#8A5A00}.ia-zt.cus{fill:#0B4F9C}.ia-zs{font:600 14px var(--font);fill:var(--muted)}
+.ia-dem{stroke:#C62828;stroke-width:2.4;stroke-dasharray:7 5}.ia-demb{fill:#C62828}.ia-demt{font:800 14px var(--font);fill:#fff;text-anchor:middle;letter-spacing:.03em}
+.ia-fo{stroke:#E0A21B;stroke-width:7;fill:none;stroke-linecap:round}.ia-utp{stroke:#3B82F6;stroke-width:6;fill:none;stroke-linecap:round}.ia-wifi{stroke:#3B82F6;stroke-width:3;fill:none;stroke-dasharray:3 7;stroke-linecap:round}
+.ia-cl{font:700 15px var(--font);text-anchor:middle}.ia-cl.isp{fill:#8A5A00}.ia-cl.cus{fill:#0B4F9C}
+.pl.isp{fill:#FFC107;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 0 5px #FFC107)}.pl.cus{fill:#3B82F6;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 0 5px #3B82F6)}
+.ia-n{cursor:pointer;outline:none;transition:opacity .25s}.ia-n circle{fill:#fff;stroke-width:3;transition:transform .2s;transform-box:fill-box;transform-origin:center}.ia-n.isp circle{stroke:#E0A21B}.ia-n.cus circle{stroke:#3B82F6}
+.ia-n:hover circle,.ia-n:focus circle,.ia-n.sel circle{transform:scale(1.12);stroke-width:4}.ia-n .ic{font-size:27px;text-anchor:middle}.ia-n .lb{font:700 15.5px var(--font);fill:var(--ink);text-anchor:middle}.ia-n .lb2{font:500 13px var(--font);fill:var(--muted);text-anchor:middle}
+.ia-x{display:none}.ia-x circle{fill:#C62828;stroke:#fff;stroke-width:2}.ia-x path{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.ia-led{fill:#22C55E;stroke:#fff;stroke-width:2}.ia-ledt{font:800 13.5px var(--font);fill:#15803D;text-anchor:middle}.ia-ledt.los{display:none;fill:#C62828}
+.isp-anim.brk-isp .s2,.isp-anim.brk-isp .s3,.isp-anim.brk-isp .s4,.isp-anim.brk-cus .s3,.isp-anim.brk-cus .s4,.isp-anim.brk-rtr .s4{display:none}
+.isp-anim.brk-isp .xi,.isp-anim.brk-cus .xc,.isp-anim.brk-rtr .xr{display:block}
+.isp-anim.brk-isp .ia-led{fill:#EF4444;animation:blink .8s steps(2) infinite}.isp-anim.brk-isp .ia-ledt.ok{display:none}.isp-anim.brk-isp .ia-ledt.los{display:block}
+.isp-anim.brk-isp .ia-n[data-ian=fdb],.isp-anim.brk-isp .ia-n[data-ian=otb],.isp-anim.brk-isp .ia-n[data-ian=onu],.isp-anim.brk-isp .ia-n.cus,.isp-anim.brk-cus .ia-n.cus,.isp-anim.brk-rtr .ia-n[data-ian=ap],.isp-anim.brk-rtr .ia-n[data-ian=dev]{opacity:.35}
+.isp-anim.brk-isp .ia-bg.isp{stroke:#C62828;stroke-width:3}.isp-anim.brk-cus .ia-bg.cus,.isp-anim.brk-rtr .ia-bg.cus{stroke:#C62828;stroke-width:3}
 @keyframes blink{50%{opacity:.2}}
-.ia-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted)}.ia-ctl button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 11px;font:600 12.5px var(--font);cursor:pointer}.ia-ctl button.on{background:#1D1D1F;color:#fff;border-color:#1D1D1F}
-.ia-info{margin-top:10px;font-size:13.5px;line-height:1.55;background:var(--soft);border-radius:10px;padding:10px 12px;min-height:58px}.ia-info .mut{color:var(--muted)}.ia-info b.isp{color:#8A5A00}.ia-info b.cus{color:#0B4F9C}
+.ia-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--muted)}.ia-ctl button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 12.5px var(--font);cursor:pointer}.ia-ctl button.on{background:#1D1D1F;color:#fff;border-color:#1D1D1F}
+.ia-info{margin-top:10px;font-size:14px;line-height:1.6;background:var(--soft);border-radius:10px;padding:11px 13px;min-height:62px}.ia-info .mut{color:var(--muted)}.ia-info b.isp{color:#8A5A00}.ia-info b.cus{color:#0B4F9C}
+.ia-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.ia-cmp>div{border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55}.ia-cmp .isp{background:#FFF8E6;border:1px solid #F2C14E}.ia-cmp .cus{background:#EEF6FF;border:1px solid #8DBBF0}
+.ia-cmp h4{margin:0 0 6px;font-size:14px}.ia-cmp .isp h4{color:#8A5A00}.ia-cmp .cus h4{color:#0B4F9C}.ia-cmp dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}.ia-cmp dt{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}.ia-cmp dd{margin:0}
+@media (max-width:640px){.ia-cmp{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.ia-pl{display:none}}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .isp-anim{} :root:not([data-theme="light"]) .ia-bg.isp{fill:#2A2210;stroke:#8A6A1E} :root:not([data-theme="light"]) .ia-bg.cus{fill:#0F1E33;stroke:#2F5C94} :root:not([data-theme="light"]) .ia-n circle{fill:#1C1C1F} :root:not([data-theme="light"]) .ia-tag.isp{background:#3A2E10;color:#FFD866} :root:not([data-theme="light"]) .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root:not([data-theme="light"]) .ia-info b.isp{color:#FFD866} :root:not([data-theme="light"]) .ia-info b.cus{color:#9CC8FF} :root:not([data-theme="light"]) .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}}
-:root[data-theme="dark"] .ia-bg.isp{fill:#2A2210;stroke:#8A6A1E} :root[data-theme="dark"] .ia-bg.cus{fill:#0F1E33;stroke:#2F5C94} :root[data-theme="dark"] .ia-n circle{fill:#1C1C1F} :root[data-theme="dark"] .ia-tag.isp{background:#3A2E10;color:#FFD866} :root[data-theme="dark"] .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root[data-theme="dark"] .ia-info b.isp{color:#FFD866} :root[data-theme="dark"] .ia-info b.cus{color:#9CC8FF} :root[data-theme="dark"] .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ia-bg.isp,:root:not([data-theme="light"]) .ia-cmp .isp{fill:#2A2210;background:#2A2210;stroke:#8A6A1E;border-color:#8A6A1E} :root:not([data-theme="light"]) .ia-bg.cus,:root:not([data-theme="light"]) .ia-cmp .cus{fill:#0F1E33;background:#0F1E33;stroke:#2F5C94;border-color:#2F5C94} :root:not([data-theme="light"]) .ia-n circle{fill:#1C1C1F} :root:not([data-theme="light"]) .ia-tag.isp{background:#3A2E10;color:#FFD866} :root:not([data-theme="light"]) .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root:not([data-theme="light"]) .ia-info b.isp,:root:not([data-theme="light"]) .ia-zt.isp,:root:not([data-theme="light"]) .ia-cl.isp,:root:not([data-theme="light"]) .ia-cmp .isp h4{color:#FFD866;fill:#FFD866} :root:not([data-theme="light"]) .ia-info b.cus,:root:not([data-theme="light"]) .ia-zt.cus,:root:not([data-theme="light"]) .ia-cl.cus,:root:not([data-theme="light"]) .ia-cmp .cus h4{color:#9CC8FF;fill:#9CC8FF} :root:not([data-theme="light"]) .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}}
+:root[data-theme="dark"] .ia-bg.isp,:root[data-theme="dark"] .ia-cmp .isp{fill:#2A2210;background:#2A2210;stroke:#8A6A1E;border-color:#8A6A1E} :root[data-theme="dark"] .ia-bg.cus,:root[data-theme="dark"] .ia-cmp .cus{fill:#0F1E33;background:#0F1E33;stroke:#2F5C94;border-color:#2F5C94} :root[data-theme="dark"] .ia-n circle{fill:#1C1C1F} :root[data-theme="dark"] .ia-tag.isp{background:#3A2E10;color:#FFD866} :root[data-theme="dark"] .ia-tag.cus{background:#102A4A;color:#9CC8FF} :root[data-theme="dark"] .ia-info b.isp,:root[data-theme="dark"] .ia-zt.isp,:root[data-theme="dark"] .ia-cl.isp,:root[data-theme="dark"] .ia-cmp .isp h4{color:#FFD866;fill:#FFD866} :root[data-theme="dark"] .ia-info b.cus,:root[data-theme="dark"] .ia-zt.cus,:root[data-theme="dark"] .ia-cl.cus,:root[data-theme="dark"] .ia-cmp .cus h4{color:#9CC8FF;fill:#9CC8FF} :root[data-theme="dark"] .ia-ctl button.on{background:#F5F5F7;color:#111;border-color:#F5F5F7}
 details.nfull{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 14px}details.nfull>summary{cursor:pointer;padding:11px 0;font-size:13.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}details.nfull>summary span{color:var(--muted);font-size:12px}details.nfull .nbody{padding-bottom:12px}
 /* onboarding */
 .onb{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:12px 16px;border:1px solid #FDE68A;background:linear-gradient(90deg,#FFFBEB,#FFF);border-radius:16px;text-decoration:none;color:inherit}.onb:hover{border-color:#F5C518}
@@ -351,34 +361,50 @@ const ISPN = {
   dev: ['💻', 'HP · Laptop · TV', 'cus', 'Perangkat pengguna.', 'Hanya 1 perangkat bermasalah sementara lainnya normal → kemungkinan besar di perangkat itu sendiri.'],
 };
 function ispAnim() {
-  const X = { nap: 46, olt: 132, jc: 218, odc: 304, fdb: 390, otb: 476, onu: 562, utp: 655, rtr: 748, ap: 840, dev: 930 }, Y = 128;
-  const node = k => { const [ic, nm, side] = ISPN[k]; return `<g class="ia-n ${side}" data-ian="${k}" tabindex="0" role="button" aria-label="${esc(nm)}"><circle cx="${X[k]}" cy="${Y}" r="27"/><text x="${X[k]}" y="${Y + 8}" class="ic">${ic}</text><text x="${X[k]}" y="${Y + 50}" class="lb">${esc(nm.split(' (')[0].split(' · ')[0].split(' / ')[0])}</text></g>`; };
-  const pulses = (path, cls, n, dur) => [...Array(n).keys()].map(i => `<circle r="5" class="pl ${cls}"><animateMotion dur="${dur}s" repeatCount="indefinite" begin="${(i * dur / n).toFixed(2)}s" path="${path}"/></circle>`).join('');
-  const p1 = `M${X.nap},${Y} L347,${Y}`, p2 = `M347,${Y} L${X.onu},${Y}`, p3 = `M${X.onu},${Y} L${X.dev},${Y}`;
-  return `<figure class="isp-anim" data-isp><div class="ia-top"><span class="ia-tag isp">ISP SIDE · tanggung jawab GlobalXtreme</span><span class="ia-tag cus">CUSTOMER SIDE · perangkat & jaringan pelanggan</span></div>
-  <div class="ia-scroll"><svg viewBox="0 0 980 215" role="img" aria-label="Alur koneksi dari internet sampai perangkat pelanggan, dibagi ISP side dan customer side">
-    <rect x="8" y="64" width="601" height="126" rx="16" class="ia-bg isp"/><rect x="613" y="64" width="360" height="126" rx="16" class="ia-bg cus"/>
-    <line x1="611" y1="40" x2="611" y2="200" class="ia-dem"/><text x="611" y="32" class="ia-demt">BATAS TANGGUNG JAWAB · port LAN ONU</text>
-    <path d="${p1} ${p2.replace('M', 'L')}" class="ia-fo"/><path d="${p3}" class="ia-utp"/>
-    <g class="ia-pl s1">${pulses(p1, 'isp', 4, 2.4)}</g><g class="ia-pl s2">${pulses(p2, 'isp', 3, 1.8)}</g><g class="ia-pl s3">${pulses(p3, 'cus', 4, 2.4)}</g>
+  const Y = 196, X = { nap: 58, olt: 146, jc: 234, odc: 322, fdb: 412, otb: 498, onu: 580, rtr: 724, ap: 830, dev: 932 };
+  const SHORT = { nap: 'NAP', olt: 'OLT', jc: 'Joint Closure', odc: 'ODC', fdb: 'FDB', otb: 'OTB', onu: 'ONU', rtr: 'Router', ap: 'Access Point', dev: 'Perangkat' };
+  const SUB = { nap: 'Internet', olt: 'Pusat GX', jc: 'Sambungan FO', odc: 'Pembagi', fdb: 'Kotak tiang', otb: 'Drop cable', onu: 'Box putih GX', rtr: 'Milik pelanggan', ap: 'Penguat WiFi', dev: 'HP · Laptop' };
+  const node = k => { const [ic, nm, side] = ISPN[k]; return `<g class="ia-n ${side}" data-ian="${k}" tabindex="0" role="button" aria-label="${esc(nm)}"><circle cx="${X[k]}" cy="${Y}" r="30"/><text x="${X[k]}" y="${Y + 9}" class="ic">${ic}</text><text x="${X[k]}" y="${Y + 56}" class="lb">${esc(SHORT[k])}</text><text x="${X[k]}" y="${Y + 74}" class="lb2">${esc(SUB[k])}</text></g>`; };
+  const pulses = (path, cls, n, dur) => [...Array(n).keys()].map(i => `<circle r="6" class="pl ${cls}"><animateMotion dur="${dur}s" repeatCount="indefinite" begin="${(i * dur / n).toFixed(2)}s" path="${path}"/></circle>`).join('');
+  const p1 = `M${X.nap},${Y} L366,${Y}`, p2 = `M366,${Y} L${X.onu},${Y}`, p3 = `M${X.onu},${Y} L${X.rtr},${Y}`, p4 = `M${X.rtr},${Y} L${X.dev},${Y}`;
+  const xm = (cls, x) => `<g class="ia-x ${cls}"><circle cx="${x}" cy="${Y}" r="15"/><path d="M${x - 7},${Y - 7} l14,14 M${x + 7},${Y - 7} l-14,14"/></g>`;
+  return `<figure class="isp-anim" data-isp><div class="ia-hd"><b>🔍 ISP Side vs Customer Side</b><span class="sp"></span><span class="ia-tag isp">ISP = GlobalXtreme</span><span class="ia-tag cus">Customer = pelanggan</span><button type="button" class="ia-auto" data-iaauto>⏸ Stop animasi</button></div>
+  <div class="ia-scroll"><svg viewBox="0 0 1000 310" role="img" aria-label="Alur koneksi dari internet sampai perangkat pelanggan, dibagi ISP side dan customer side">
+    <rect x="8" y="52" width="642" height="250" rx="18" class="ia-bg isp"/><rect x="658" y="52" width="334" height="250" rx="18" class="ia-bg cus"/>
+    <text x="26" y="84" class="ia-zt isp">🏢 ISP SIDE</text><text x="26" y="106" class="ia-zs">Tanggung jawab GlobalXtreme · perbaikan gratis</text>
+    <text x="674" y="84" class="ia-zt cus">🏠 CUSTOMER SIDE</text><text x="674" y="106" class="ia-zs">Tanggung jawab pelanggan</text>
+    <line x1="654" y1="40" x2="654" y2="306" class="ia-dem"/><rect x="484" y="8" width="340" height="30" rx="15" class="ia-demb"/><text x="654" y="28" class="ia-demt">BATAS TANGGUNG JAWAB = PORT LAN ONU</text>
+    <path d="${p1} ${p2.replace('M', 'L')}" class="ia-fo"/><path d="${p3}" class="ia-utp"/><path d="${p4}" class="ia-wifi"/>
+    <text x="322" y="${Y - 46}" class="ia-cl isp">Kabel Fiber Optic · sinyal cahaya</text><text x="690" y="${Y - 46}" class="ia-cl cus" data-ian="utp" style="cursor:pointer">UTP</text><text x="828" y="${Y - 46}" class="ia-cl cus">WiFi</text>
+    <g class="ia-pl s1">${pulses(p1, 'isp', 4, 2.4)}</g><g class="ia-pl s2">${pulses(p2, 'isp', 3, 1.8)}</g><g class="ia-pl s3">${pulses(p3, 'cus', 2, 1.2)}</g><g class="ia-pl s4">${pulses(p4, 'cus', 3, 1.8)}</g>
     ${Object.keys(X).map(node).join('')}
-    <g class="ia-x xi"><circle cx="347" cy="${Y}" r="13"/><path d="M340,${Y - 7} l14,14 M354,${Y - 7} l-14,14"/></g>
-    <g class="ia-x xc"><circle cx="608" cy="${Y}" r="13"/><path d="M601,${Y - 7} l14,14 M615,${Y - 7} l-14,14"/></g>
-    <circle cx="${X.onu + 19}" cy="${Y - 19}" r="6" class="ia-led"/>
+    ${xm('xi', 366)}${xm('xc', 652)}${xm('xr', X.rtr + 24)}
+    <circle cx="${X.onu + 22}" cy="${Y - 22}" r="7" class="ia-led"/><text x="${X.onu}" y="${Y - 42}" class="ia-ledt ok">ONLINE</text><text x="${X.onu}" y="${Y - 42}" class="ia-ledt los">LOS</text>
   </svg></div>
-  <div class="ia-ctl"><span>Simulasi:</span><button type="button" data-iasim="ok" class="on">✅ Normal</button><button type="button" data-iasim="isp">✂️ Kabel FO Putus (ISP side)</button><button type="button" data-iasim="cus">🔌 UTP Lepas (Customer side)</button></div>
-  <div class="ia-info" aria-live="polite">${ispInfo('ok')}</div></figure>`;
+  <div class="ia-ctl"><span>Simulasi:</span><button type="button" data-iasim="ok" class="on">✅ Normal</button><button type="button" data-iasim="isp">✂️ Kabel FO putus · ISP</button><button type="button" data-iasim="cus">🔌 UTP lepas · Customer</button><button type="button" data-iasim="rtr">🛜 Router mati · Customer</button></div>
+  <div class="ia-info" aria-live="polite">${ispInfo('ok')}</div>
+  <div class="ia-cmp"><div class="isp"><h4>🏢 ISP side</h4><dl><dt>Tanda</dt><dd>ONU <b>LOS merah</b> / mati padahal listrik normal · banyak pelanggan satu area down</dd><dt>Ditangani</dt><dd>Ticket Wiredown → FO Maintenance · uplink → Network Operation</dd><dt>Biaya</dt><dd><b>Gratis</b></dd></dl></div>
+  <div class="cus"><h4>🏠 Customer side</h4><dl><dt>Tanda</dt><dd>ONU <b>online (hijau)</b>, tapi port LAN Down · router hang · WiFi lemah · cuma 1 perangkat bermasalah</dd><dt>Ditangani</dt><dd>Guide online (Customer Technical Service) atau visit Customer Maintenance</dd><dt>Biaya</dt><dd>Guide online gratis · <b>visit berbayar</b></dd></dl></div></div></figure>`;
 }
 function ispInfo(k) {
-  if (k === 'ok') return `<b>Normal</b> — cahaya mengalir dari internet → OLT → jalur FO → ONU (lampu hijau), lalu data lewat UTP → router → WiFi → perangkat. <span class="mut">Klik perangkat mana pun untuk lihat fungsinya.</span>`;
-  if (k === 'isp') return `<b class="isp">ISP side — kabel FO putus.</b> Cahaya berhenti sebelum FDB, <b>ONU LOS merah</b> dan semua perangkat offline. Cek apakah 1 pelanggan atau 1 area (Mass-Problem) → <b>ticket Wiredown / FO Maintenance, tanpa biaya</b>.`;
-  if (k === 'cus') return `<b class="cus">Customer side — UTP ONU→router lepas.</b> ONU tetap <b>online (hijau)</b>, tapi status port <b>Down</b> dan router tidak dapat internet. Pandu pelanggan cek kabel LAN; kalau perlu kunjungan → <b>visit customer side (Rp100.000 untuk Lite/Lite+)</b>.`;
+  if (k === 'ok') return `<b>✅ Normal</b> — cahaya (titik kuning) mengalir dari internet → OLT → kabel FO → <b>ONU (ONLINE)</b>. Setelah ONU, data (titik biru) lewat UTP → router → WiFi → perangkat. <span class="mut">Klik perangkat mana pun untuk lihat fungsinya.</span>`;
+  if (k === 'isp') return `<b class="isp">✂️ ISP side — kabel FO putus.</b> Cahaya berhenti sebelum FDB → <b>ONU LOS merah</b> → semua perangkat offline. Cek 1 pelanggan atau 1 area (Mass-Problem) → <b>ticket Wiredown / FO Maintenance, tanpa biaya</b>.`;
+  if (k === 'cus') return `<b class="cus">🔌 Customer side — UTP ONU→router lepas.</b> ONU tetap <b>ONLINE (hijau)</b>, tapi port LAN <b>Down</b> dan router tidak dapat internet. Pandu pelanggan cek/colok ulang kabel LAN; kalau tetap gagal → visit Customer Maintenance (berbayar).`;
+  if (k === 'rtr') return `<b class="cus">🛜 Customer side — router mati / hang.</b> ONU <b>ONLINE</b> dan port LAN Up, tapi WiFi hilang. Pandu restart router & cek adaptor; router rusak / setting salah → visit berbayar atau ganti router pelanggan.`;
   const [ic, nm, side, fn, iss] = ISPN[k]; return `<b>${ic} ${esc(nm)}</b> <span class="ia-tag sm ${side}">${side === 'isp' ? 'ISP side' : 'Customer side'}</span><br>${esc(fn)}<br><span class="mut">Kalau bermasalah:</span> ${esc(iss)}`;
 }
+const IA_SEQ = ['ok', 'isp', 'cus', 'rtr'];
+function iaSet(f, k) { f.classList.remove('brk-isp', 'brk-cus', 'brk-rtr'); if (k !== 'ok') f.classList.add('brk-' + k); f.dataset.iak = k; f.querySelectorAll('[data-iasim]').forEach(b => b.classList.toggle('on', b.dataset.iasim === k)); f.querySelectorAll('.ia-n').forEach(g => g.classList.remove('sel')); f.querySelector('.ia-info').innerHTML = ispInfo(k); }
+function iaStop(f) { clearInterval(f._iat); f._iat = 0; const b = f.querySelector('[data-iaauto]'); if (b) b.textContent = '▶ Putar otomatis'; }
+function iaAuto(f) { iaStop(f); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const b = f.querySelector('[data-iaauto]'); if (b) b.textContent = '⏸ Stop animasi';
+  f._iat = setInterval(() => { if (!document.contains(f)) return clearInterval(f._iat); iaSet(f, IA_SEQ[(IA_SEQ.indexOf(f.dataset.iak || 'ok') + 1) % IA_SEQ.length]); }, 5000); }
+new MutationObserver(() => document.querySelectorAll('[data-isp]:not([data-iaon])').forEach(f => { f.dataset.iaon = 1; iaAuto(f); })).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('click', e => {
-  const n = e.target.closest('[data-ian]'), sm = e.target.closest('[data-iasim]'); if (!n && !sm) return; const f = e.target.closest('[data-isp]'); if (!f) return;
+  const n = e.target.closest('[data-ian]'), sm = e.target.closest('[data-iasim]'), au = e.target.closest('[data-iaauto]'); if (!n && !sm && !au) return; const f = e.target.closest('[data-isp]'); if (!f) return;
+  if (au) return f._iat ? iaStop(f) : iaAuto(f);
+  iaStop(f);
   if (n) { f.querySelectorAll('.ia-n').forEach(g => g.classList.toggle('sel', g === n)); f.querySelector('.ia-info').innerHTML = ispInfo(n.dataset.ian); return; }
-  const k = sm.dataset.iasim; f.classList.remove('brk-isp', 'brk-cus'); if (k !== 'ok') f.classList.add('brk-' + k); f.querySelectorAll('[data-iasim]').forEach(b => b.classList.toggle('on', b === sm)); f.querySelectorAll('.ia-n').forEach(g => g.classList.remove('sel')); f.querySelector('.ia-info').innerHTML = ispInfo(k);
+  iaSet(f, sm.dataset.iasim);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ian]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
 function embedHtml(u, title) {
@@ -601,7 +627,7 @@ function renderRead(id) {
   window.scrollTo(0, 0); buildToc();
   $('#read').querySelectorAll('[data-nsec]').forEach(d => notionPage(d.dataset.nsec).then(pg => { d.querySelector('.nbody').innerHTML = blocksHtml(pg.b) || ''; if (!pg.b || !pg.b.length) d.remove(); buildToc(); }).catch(() => d.remove()));
   if (live) notionPage(x.notion).then(pg => { if (!location.hash.endsWith(encodeURIComponent(id)) && !location.hash.endsWith(id)) return; const a = $('#read article.doc'); if (!a) return;
-      const secs = [...a.querySelectorAll('[data-nsec]')]; a.innerHTML = blocksHtml(pg.b) || (x.body ? md(x.body) : '<p style="color:var(--muted)">Halaman ini masih kosong.</p>'); secs.forEach(n => a.appendChild(n)); buildToc(); })
+      const secs = [...a.querySelectorAll('[data-nsec]')]; a.innerHTML = (/^\s*@anim\s+isp-customer\s*$/im.test(x.body || '') ? ispAnim() : '') + (blocksHtml(pg.b) || (x.body ? md(x.body) : '<p style="color:var(--muted)">Halaman ini masih kosong.</p>')); secs.forEach(n => a.appendChild(n)); buildToc(); })
     .catch(() => { const a = $('#read article.doc'); if (a) { const secs = [...a.querySelectorAll('[data-nsec]')]; a.innerHTML = x.body ? md(x.body) : '<p>Isi belum tersinkron — klik ⟳ Sinkronkan.</p>'; secs.forEach(n => a.appendChild(n)); } buildToc(); });
 }
 function renderQuiz() {

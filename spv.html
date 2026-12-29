@@ -592,10 +592,16 @@ function linkChips(links) {
 async function saveTask(t) {
   if (ST.mode === 'preview' && t.id && t.status === 'DONE' && t.repeat) { const old = ST.local.find(x => x.id === t.id); const nd = old && old.status !== 'DONE' && GXREP.next(t.repeat, t.due);
     if (nd) { ST.local.push({ ...clone(t), id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), month: nd.slice(0, 7), status: 'NOT STARTED', due: nd, team_note: '' }); t.repeat = null; toast('🔁 Next one created for ' + GXREP.fmt(nd)); } }
+  if (ST.mode === 'preview' && t.id && t.status === 'DONE' && t.section === 'MONTHLY' && !t.repeat) { const old = ST.local.find(x => x.id === t.id);
+    if (old && old.status !== 'DONE') { const [yy, mm] = t.month.split('-').map(Number), nm = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, '0')}`, sh = d => d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${nm}-${String(Math.min(+d.slice(8, 10), new Date(Date.UTC(+nm.slice(0, 4), +nm.slice(5, 7), 0)).getUTCDate())).padStart(2, '0')}` : null;
+      const ex = ST.local.find(x => x.month === nm && x.section === 'MONTHLY' && String(x.title).trim().toLowerCase() === String(t.title).trim().toLowerCase()), nd = sh(t.due || (ex && ex.due));
+      if (ex) { if (nd && (!ex.due || !ex.due.startsWith(nm))) ex.due = nd; } else ST.local.push({ ...clone(t), id: 'p' + Date.now() + Math.random().toString(36).slice(2, 6), month: nm, status: 'NOT STARTED', due: nd, team_note: '' });
+      if (!ST.months.includes(nm)) ST.months.push(nm); toast('✓ Done — next month due ' + (nd ? GXREP.fmt(nd) : '(no date)')); } }
   if (ST.mode === 'preview') { t.updated_at = new Date().toISOString(); if (!t.id) { t.id = 'p' + Date.now() + Math.random().toString(36).slice(2, 6); ST.local.push(t); } else Object.assign(ST.local.find(x => x.id === t.id), t); ST.tasks = ST.local.filter(x => x.month === ST.month); if (!ST.months.includes(ST.month)) ST.months.push(ST.month); prevSave(); fillMonths(); renderTodo(); toast('Preview mode — saved in this browser only'); return true; }
   const r = await api('', { method: 'POST', body: JSON.stringify({ task: t }) });
   if (r.status === 200) { const i = ST.tasks.findIndex(x => x.id === r.j.task.id); if (i >= 0) ST.tasks[i] = r.j.task; else ST.tasks.push(r.j.task); if (!ST.months.includes(ST.month)) ST.months.push(ST.month);
     const nx = r.j.next; if (nx) { if (nx.month === ST.month) ST.tasks.push(nx); if (!ST.months.includes(nx.month)) ST.months.push(nx.month); }
+    const cy = r.j.carry; if (cy && !nx) { if (!ST.months.includes(cy.month)) ST.months.push(cy.month); fillMonths(); renderTodo(); toast('✓ Done — next month due ' + (cy.due ? GXREP.fmt(cy.due) : '(no date)') + ' · ' + ymLabel(cy.month)); return true; }
     fillMonths(); renderTodo(); if (window.gxBellRefresh) gxBellRefresh(); toast(nx ? '🔁 Done — next one created for ' + GXREP.fmt(nx.due) + (nx.month !== ST.month ? ' (' + ymLabel(nx.month) + ')' : '') : 'Saved ✓'); return true; }
   toast('Could not save'); banner('e', errText(r)); return false;
 }

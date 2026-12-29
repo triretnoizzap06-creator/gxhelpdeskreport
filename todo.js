@@ -391,7 +391,7 @@ export default async function handler(req, res) {
     /* 📒 personal notes + calendar — private per person (member session = own notes; SPV session = SPV notes) */
     if (q.get('pnote') != null) {
       const mv = memberOf(req), who = mv ? (mv.team || 'T') + '-' + mv.name : authed(req) ? 'SPV' : '';
-      if (!who) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai catatan pribadi.' }, 401);
+      if (!who) return json(res, { error: 'login-required', detail: 'Log in with your own name + member password to use your personal notes.' }, 401);
       const KEY = 'pnote-' + String(who).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80);
       if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { who: mv ? mv.name : 'SPV', notes: d && d.notes && typeof d.notes === 'object' ? d.notes : {} }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
@@ -698,7 +698,17 @@ export default async function handler(req, res) {
         await setTimes([[row.id, tm, rule]]); const M = await dueTimes(); withMeta([row], M);
         const next = row.status === 'DONE' && (!prev || prev.status !== 'DONE') ? await spawnNext(row, M) : null;
         if (next) row.repeat = null;
-        return json(res, { task: row, next });
+        /* Monthly Task selesai → task yang sama di bulan berikutnya langsung pakai due date bulan depan (dibuat kalau belum ada) */
+        let carry = null;
+        if (!next && row.section === 'MONTHLY' && row.status === 'DONE' && (!prev || prev.status !== 'DONE') && okMonth(row.month)) {
+          const [yy, mm] = row.month.split('-').map(Number), nm = mm === 12 ? `${yy + 1}-01` : `${yy}-${String(mm + 1).padStart(2, '0')}`, key = String(row.title).trim().toLowerCase();
+          const ex = (must(await db().from('gx_tasks').select('*').eq('month', nm).eq('section', 'MONTHLY')) || []).find(x => String(x.title).trim().toLowerCase() === key);
+          if (ex) { const nd = shiftDue(row.due || ex.due, nm); if (nd && ex.due !== nd && (!ex.due || !ex.due.startsWith(nm))) carry = must(await db().from('gx_tasks').update({ due: nd }).eq('id', ex.id).select('*').single()); else carry = ex; }
+          else { carry = must(await db().from('gx_tasks').insert({ ...clean({ ...row, id: undefined, month: nm, status: 'NOT STARTED', due: shiftDue(row.due, nm) }), team_note: '', team_by: '' }).select('*').single());
+            if (carry && carry.due && tm) await setTimes([[carry.id, tm, null]]); }
+          if (carry) withMeta([carry], await dueTimes());
+        }
+        return json(res, { task: row, next, carry });
       }
       return json(res, { error: 'bad-payload' }, 400);
     }

@@ -42,6 +42,8 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-29', 'spv', 'Monthly Task: begitu ditandai <b>Done</b>, task yang sama di bulan depan otomatis pakai due date bulan depan (dibuat kalau belum ada).'],
+    ['2026-12-29', 'all', 'My Notes sekarang full English.'],
     ['2026-12-29', 'all', 'Tema tahun baru dibenerin: sampai 30 Des masih tema Natal, 31 Des <b>Countdown</b>, 1 Jan baru <b>Happy New Year</b>.'],
     ['2026-12-23', 'all', 'Baru: <b>📝 My Notes & Kalender</b> di dashboard tim — catatan pribadi per orang, bisa per tanggal (titik kuning di kalender).'],
     ['2026-12-23', 'all', 'Customer Visit Report tampil baru (sama seperti CSO Workspace): langkah 1–4, status pilihan, gambar <b>Technical Analysis Report</b>.'],

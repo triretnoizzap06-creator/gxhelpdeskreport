@@ -249,7 +249,8 @@ const KB6 = [['helpdesk', 'Info Helpdesk', 'SOP, template & alur kerja Helpdesk 
   ['tmrw', 'TMRW Labs', 'Layanan Wi-Fi marketing TMRW Labs'], ['product', 'Product Knowledge', 'Paket internet, harga, layanan & promo'], ['teknis', 'Teknis', 'Cek jaringan, troubleshooting & perangkat']];
 const CAT6_DROP = /org ?chart|divisi|\bkpi\b|observation|absensi|absence|salary|gx employee|barcode|kecelakaan|sakit|^shift \d|cso scheduling|calendly|grooming|lobby|personal record|teguran|performance team|pindah ke workspace|kebijakan absensi|^2026$|untitled|tugas shift|policy|peran tim|customer service team/i;
 function cat6(x) { const t = (x.title || '') + ' ' + (x.id || ''), sec = x.notion ? String((NT.pages[sectionOf(x.notion)] || {}).t || '') : '';
-  if (x.keep6) return x.keep6;   // materi KB yang sengaja dipertahankan (KPI Q3, Observation Q3)
+  if (x.keep6) return x.keep6;
+  if (x.cat === 'org' || /^org-(divisi-gx|cs-division)$/.test(x.id || '')) return 'helpdesk';   // Org chart Head Division & CS Division tetap tampil (di Info Helpdesk)   // materi KB yang sengaja dipertahankan (KPI Q3, Observation Q3)
   if (/tugas shift|^kpi$|performance team/i.test(sec) || /promo free router|cashier|daily cashier report|\bdcr\b|shift guide|tidak di ?gunakan|^tools\b|tools ?(&|dan|and) ?(acc?ess|akses)/i.test(x.title || '')) return '';
   if (/tmrw/i.test(t + ' ' + sec)) return 'tmrw';
   if ((CAT6_DROP.test(x.title || '') && !/service channel/i.test(x.title || '')) || /^(org|sdm)$/.test(x.cat) || /org-|kpi|absen/i.test(x.id || '')) return '';

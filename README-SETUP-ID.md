@@ -392,3 +392,4 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - My Notes (team.html) sekarang full English; Monthly Task DONE → task bulan depan otomatis due date bulan depan (todo.js + spv.html).
 - Quiz: Internet Package dipisah jadi set quiz sendiri ('pkg', setelah Product Knowledge) di quiz.html (splitPkg) dan tombol quiz di materinya (kb.html QSET).
 - KB Basic Technical: animasi ISP vs Customer side didesain ulang (zona berlabel, batas port LAN ONU, simulasi otomatis 4 skenario, tabel tanda/ditangani/biaya) dan tetap tampil walau isi materi dari Notion.
+- KB: materi Organisasi (org-divisi-gx, org-cs-division; disimpan di database) dimasukkan ke kategori Info Helpdesk lagi.

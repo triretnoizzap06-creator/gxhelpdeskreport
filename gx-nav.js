@@ -42,6 +42,7 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-29', 'all', 'Knowledge Base: <b>Divisi GlobalXtreme — Head & Jobdesk</b> dan <b>Org Chart Customer Service Division</b> muncul lagi di Info Helpdesk (quiz ikut).'],
     ['2026-12-29', 'all', 'Knowledge Base › Basic Technical: animasi <b>ISP side vs Customer side</b> dibuat lebih jelas + simulasi Router mati + tabel cara bedain.'],
     ['2026-12-29', 'all', 'Quiz: <b>Internet Package</b> sekarang set quiz sendiri, terpisah dari Product Knowledge.'],
     ['2026-12-29', 'spv', 'Monthly Task: begitu ditandai <b>Done</b>, task yang sama di bulan depan otomatis pakai due date bulan depan (dibuat kalau belum ada).'],

@@ -393,3 +393,4 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - Quiz: Internet Package dipisah jadi set quiz sendiri ('pkg', setelah Product Knowledge) di quiz.html (splitPkg) dan tombol quiz di materinya (kb.html QSET).
 - KB Basic Technical: animasi ISP vs Customer side didesain ulang (zona berlabel, batas port LAN ONU, simulasi otomatis 4 skenario, tabel tanda/ditangani/biaya) dan tetap tampil walau isi materi dari Notion.
 - KB: materi Organisasi (org-divisi-gx, org-cs-division; disimpan di database) dimasukkan ke kategori Info Helpdesk lagi.
+- Org chart CS Division + foto: endpoint /api/todo?orgchart (GET: SPV/tim/anggota login; POST: SPV) simpan di gx_docs 'org-chart'. Ditampilkan di materi org-cs-division (atau baris @orgchart). Sinkron: dari tab CSO Workspace › Organizational Chart, buka KB dengan window.name 'GXORG:{json}'.

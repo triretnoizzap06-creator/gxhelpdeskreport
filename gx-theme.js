@@ -18,7 +18,7 @@
   const TH = {
     xmas:      { n: '🎄 Christmas',        g: 'Merry Christmas! 🎄',                 say: 'Ho ho ho! 🎄', m: 'santa',   fx: ['snow'],
                  strip: 'repeating-linear-gradient(90deg,#C8102E 0 22px,#F5C518 22px 30px,#0B7A3B 30px 52px,#F5C518 52px 60px)', chip: 'linear-gradient(135deg,#8E0E22,#C8102E)', fg: '#fff' },
-    newyear:   { n: '🎆 New Year',         g: `Happy New Year ${NY}! 🎆`,           say: 'Cheers! 🥂',     m: 'popper',  fx: ['firework'],
+    newyear:   { n: '🎆 New Year',         g: md === '12-31' ? `Countdown to ${NY}! 🎆` : `Happy New Year ${NY}! 🎆`,           say: 'Cheers! 🥂',     m: 'popper',  fx: ['firework'],
                  strip: 'linear-gradient(90deg,#1E1B4B,#4338CA 40%,#D4AF37 60%,#1E1B4B)', chip: 'linear-gradient(135deg,#1E1B4B,#4338CA)', fg: '#FDE68A' },
     imlek:     { n: '🧧 Chinese New Year', g: 'Happy Chinese New Year! 🧧',          say: 'Gong Xi Fa Cai! 🧧', m: 'lion', fx: ['spark', '#F5C518'],
                  strip: 'repeating-linear-gradient(90deg,#B91C1C 0 26px,#F5C518 26px 32px)', chip: 'linear-gradient(135deg,#991B1B,#DC2626)', fg: '#FEF3C7' },
@@ -62,8 +62,8 @@
     return m === 0 ? 'galungan' : m === 10 ? 'kuningan' : ''; };
   const auto = () => {
     const day = DATED[today] || pawukon() || FIXED[md]; if (day) return day;            // the holiday itself always wins
-    if (md >= '12-16' && md <= '12-28') return 'xmas';
-    if (md >= '12-29') return 'newyear';
+    if (md >= '12-16' && md <= '12-30') return 'xmas';   // Happy New Year baru muncul 31 Des (malam tahun baru) & 1 Jan
+    if (md >= '12-31') return 'newyear';
     if (md >= '08-10' && md <= '08-16') return 'merdeka';
     const L = LEBARAN[y]; if (L) { const d = (Date.parse(today) - Date.parse(L)) / 864e5; if (d >= -7 && d <= 7) return 'lebaran'; }
     return '';

@@ -240,7 +240,7 @@ const KB6 = [['helpdesk', 'Info Helpdesk', 'SOP, template & alur kerja Helpdesk 
 const CAT6_DROP = /org ?chart|divisi|\bkpi\b|observation|absensi|absence|salary|gx employee|barcode|kecelakaan|sakit|^shift \d|cso scheduling|calendly|grooming|lobby|personal record|teguran|performance team|pindah ke workspace|kebijakan absensi|^2026$|untitled|tugas shift|policy|peran tim|customer service team/i;
 function cat6(x) { const t = (x.title || '') + ' ' + (x.id || ''), sec = x.notion ? String((NT.pages[sectionOf(x.notion)] || {}).t || '') : '';
   if (x.keep6) return x.keep6;   // materi KB yang sengaja dipertahankan (KPI Q3, Observation Q3)
-  if (/tugas shift|^kpi$|performance team/i.test(sec) || /promo free router|cashier|daily cashier report|\bdcr\b|shift guide|tidak di ?gunakan/i.test(x.title || '')) return '';
+  if (/tugas shift|^kpi$|performance team/i.test(sec) || /promo free router|cashier|daily cashier report|\bdcr\b|shift guide|tidak di ?gunakan|^tools\b|tools ?(&|dan|and) ?(acc?ess|akses)/i.test(x.title || '')) return '';
   if (/tmrw/i.test(t + ' ' + sec)) return 'tmrw';
   if ((CAT6_DROP.test(x.title || '') && !/service channel/i.test(x.title || '')) || /^(org|sdm)$/.test(x.cat) || /org-|kpi|absen/i.test(x.id || '')) return '';
   if (/info dispatcher/i.test(sec) || /dispatcher|gamas|broadcast/i.test(t)) return 'dispatcher';
@@ -631,8 +631,8 @@ function route() {
    Materi dicocokkan dari judul materi yang ada (ikut Notion) — materi baru / berganti nama tetap ketemu selama kata kuncinya sama.
    Centang progres disimpan di browser masing-masing anggota. */
 const ONB = [
-  { t: 'Kenalan Tools & Channel Layanan', c: /info helpdesk/i, x: /channel|tools|acc?ess|crm|phone|language|nato/i, g: 'Paham channel layanan CS, tools yang dipakai sehari-hari, dan bahasa layanan.',
-    m: [/divisi globalxtreme|head ?& ?jobdesk/i, /org chart|customer service division$/i, /service channels|jobdesk cs/i, /lobby|grooming/i, /tools.*acc?ess|tools & access/i],
+  { t: 'Kenalan Channel Layanan', c: /info helpdesk/i, x: /channel|crm|phone|language|nato/i, g: 'Paham channel layanan CS dan bahasa layanan. Tools & akses ada di dashboard masing-masing.',
+    m: [/divisi globalxtreme|head ?& ?jobdesk/i, /org chart|customer service division$/i, /service channels|jobdesk cs/i, /lobby|grooming/i],
     k: ['Pastikan akses Qiscus, GX One, CSO Workspace & dashboard ini sudah aktif', 'Kenalan dengan buddy / senior yang mendampingi'] },
   { t: 'Produk & Dasar Teknis', c: /product/i, g: 'Hafal paket internet & harga, bisa membedakan gangguan sisi ISP vs sisi customer.',
     m: [/internet package|service plans/i, /basic technical|isp side/i, /router spec/i, /bandwidth on demand|\bbod\b/i, /transvision/i],

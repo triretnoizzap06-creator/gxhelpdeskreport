@@ -42,9 +42,10 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-29', 'all', 'Tema tahun baru dibenerin: sampai 30 Des masih tema Natal, 31 Des <b>Countdown</b>, 1 Jan baru <b>Happy New Year</b>.'],
     ['2026-12-23', 'all', 'Baru: <b>📝 My Notes & Kalender</b> di dashboard tim — catatan pribadi per orang, bisa per tanggal (titik kuning di kalender).'],
     ['2026-12-23', 'all', 'Customer Visit Report tampil baru (sama seperti CSO Workspace): langkah 1–4, status pilihan, gambar <b>Technical Analysis Report</b>.'],
-    ['2026-12-23', 'all', 'Knowledge Base: materi baru <b>KPI Helpdesk & AM (Q3 2026)</b>, Observation sesuai poin Q3, materi TV & TMRW Labs masing-masing jadi satu, Maxchat → Qiscus.'],
+    ['2026-12-23', 'all', 'Knowledge Base: materi baru <b>KPI Helpdesk & AM (Q3 2026)</b>, Observation sesuai poin Q3, materi TV & TMRW Labs masing-masing jadi satu, Maxchat → Qiscus, materi Tools & Access dihapus (sudah ada di dashboard).'],
     ['2026-12-23', 'all', 'Knowledge Base & Quiz sekarang hanya 6 kategori: <b>Info Helpdesk, Info Dispatcher, Administrasi, TMRW Labs, Product Knowledge, Teknis</b>.'],
     ['2026-12-23', 'all', 'Knowledge Base: isi materi sekarang <b>langsung dari Notion</b> (versi terbaru), materi yang dobel digabung jadi satu.'],
     ['2026-12-23', 'all', 'Baru: <b>🧭 Onboarding 2 Minggu</b> di Knowledge Base — panduan Day 1–10 materi yang perlu dipelajari anggota baru.'],

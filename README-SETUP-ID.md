@@ -385,3 +385,7 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - Semua teks "Maxchat" di KB ditampilkan sebagai "Qiscus".
 - Customer Visit Report: tampilan mengikuti CSO Workspace (Create report / History, langkah 1–4).
 - My Notes & Kalender (team.html): catatan pribadi per anggota lewat endpoint `/api/todo?pnote` (disimpan di gx_docs kunci `pnote-<tim>-<nama>`, SPV `pnote-spv`). Tidak terlihat oleh orang lain.
+- KB: materi "Tools & Access" dihapus (tools sudah ada di dashboard masing-masing); Onboarding Day 1 jadi "Kenalan Channel Layanan".
+
+### 29 Des 2026
+- gx-theme.js: tema New Year tidak lagi mulai 29 Des. 16–30 Des = Natal, 31 Des = "Countdown to <tahun>", 1 Jan = "Happy New Year <tahun>".

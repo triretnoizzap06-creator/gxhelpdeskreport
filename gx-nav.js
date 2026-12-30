@@ -42,6 +42,7 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-30', 'all', 'Helpdesk Directory: dipisah per tim (<b>Account Manager</b> | <b>Helpdesk</b>) + tag <b>Intern</b>.'],
     ['2026-12-30', 'all', 'Ulang tahun alumni Helpdesk (Bagas 3 Jan, Bayu 17 Jan) tetap diingatkan tiap tahun di Directory & ucapan dashboard.'],
     ['2026-12-30', 'all', 'Semua tanggal di dashboard sekarang seragam <b>dd/mm/yy</b> (termasuk kolom isian tanggal).'],
     ['2026-12-29', 'all', 'Knowledge Base › Org Chart Customer Service Division sekarang pakai <b>foto</b> tiap orang (sama seperti CSO Workspace). Hanya tampil kalau sudah login.'],

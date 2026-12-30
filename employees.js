@@ -118,6 +118,14 @@ export default async function handler(req, res) {
       if (u.error) throw dbError(u.error);
       if (u.data) r = u;
     }
+    /* status kepegawaian (Staff / Intern) → entri {type:'emp', value} di contract_history (tanpa kolom baru) */
+    if (body.employment !== undefined) {
+      const v = String(body.employment || '').toLowerCase() === 'intern' ? 'intern' : '';
+      const hist = (Array.isArray(r.data.contract_history) ? r.data.contract_history : []).filter(x => !x || x.type !== 'emp');
+      const u = await db().from('hd_employees').update({ contract_history: v ? hist.concat([{ type: 'emp', value: v, at: new Date().toISOString() }]) : hist }).eq('id', r.data.id).select(COLS).maybeSingle();
+      if (u.error) throw dbError(u.error);
+      if (u.data) r = u;
+    }
     return json(res, { ok: true, item: r.data });
   } catch (e) {
     if (e instanceof AppError) return json(res, { error: e.code, detail: e.detail }, e.status);

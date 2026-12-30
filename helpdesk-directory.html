@@ -95,7 +95,7 @@ h2 .count{font-size:12px;font-weight:700;background:var(--grey);color:var(--mute
 .chip.xs.resigned{background:#FDECEC;color:#B3261E}.chip.xs.cut{background:#F3E8FF;color:#6B21A8}.chip.xs.eoc{background:#EEF2F7;color:#334155}.chip.xs.transfer{background:#E0F2FE;color:#075985}.chip.xs.inactive{background:#F2F2F2;color:#555}
 details.arch{grid-column:1/-1;margin-top:18px;border:1px dashed #D6D6DB;border-radius:14px;padding:4px 14px 14px;background:#FAFAFB}
 details.arch summary{cursor:pointer;padding:10px 0;font-weight:700;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}details.arch summary span{font-weight:400;color:#86868B;font-size:13px}
-details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{display:none!important}
+details.arch .grid{margin-top:6px}.sgrp{margin-bottom:22px}.sgrp+.sgrp{padding-top:18px;border-top:1px solid var(--line,#E5E5EA)}.sgh{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:800;letter-spacing:-.01em}.sgh span{font-size:12px;font-weight:700;color:#6E6E73;background:rgba(0,0,0,.05);border-radius:999px;padding:2px 9px}.tag-intern{display:inline-block;vertical-align:middle;margin-left:4px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7C5A10;background:#FDF0C8;border:1px solid #F2D27A;border-radius:999px;padding:2px 8px}#grid>.empty{padding:20px}details.arch{margin-top:8px}.hint{font-size:12.5px;color:#6E6E73}.hidden{display:none!important}
 
 /* dialogs */
 .modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -159,7 +159,7 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
         <option value="all">All Employees</option><option value="sub:Helpdesk">Helpdesk</option><option value="sub:Account Manager">Account Manager</option><option value="soon">Expiring Soon</option><option value="exp">Expired</option><option value="missing">Data Incomplete</option>
       </select>
     </div>
-    <div class="grid" id="grid"></div>
+    <div id="grid"></div>
   </section>
 </main>
 
@@ -180,6 +180,7 @@ details.arch .grid{margin-top:6px}.hint{font-size:12.5px;color:#6E6E73}.hidden{d
       <div class="f full"><label for="fName">Full Name</label><input class="inp" id="fName" required maxlength="120"></div>
       <div class="f"><label for="fNick">Nickname</label><input class="inp" id="fNick" maxlength="40" placeholder="mis. Bagas"></div>
       <div class="f"><label for="fSub">Subdivision</label><input class="inp" id="fSub" maxlength="60" list="subList" placeholder="Helpdesk / Account Manager"><datalist id="subList"><option value="Helpdesk"><option value="Account Manager"></datalist></div>
+      <div class="f"><label for="fEmp">Employment</label><select class="inp" id="fEmp"><option value="">Staff</option><option value="intern">Intern</option></select></div>
       <div class="f"><label for="fBday">Birthday</label><input class="inp" type="date" id="fBday"></div>
       <div class="f"><label for="fStart">Start Contract</label><input class="inp" type="date" id="fStart"></div>
       <div class="f"><label for="fEnd">End Contract</label><input class="inp" type="date" id="fEnd"></div>
@@ -371,12 +372,13 @@ const exitEntry = e => { const h = (e.contract_history || []).filter(x => x && x
 const isArch = e => !e.active || !!(exitEntry(e) && exitEntry(e).date && exitEntry(e).date <= todayW());
 function exitOf(e) { const x = exitEntry(e); if (!isArch(e)) return null; return x || { status: 'inactive' }; }
 function leavingOf(e) { const x = exitEntry(e); return x && x.date && x.date > todayW() && e.active ? x : null; }
+const isIntern = e => (Array.isArray(e && e.contract_history) ? e.contract_history : []).some(x => x && x.type === 'emp' && x.value === 'intern');
 function empCard(e, t) {
   const s = contractStatus(e, t), b = parseD(e.birthday), ex = exitOf(e);
   const dd = (v, txt) => v ? `<dd>${txt}</dd>` : `<dd class="miss">not set</dd>`;
   return `<article class="emp ${isArch(e) ? "inactive" : ""}">
       <div class="ph">${e.photo ? `<img src="${esc(e.photo)}" alt="${esc(e.full_name)}" loading="lazy">` : `<span class="ini">${esc(initials(e.full_name))}</span>`}${ex ? `<span class="chip xs ${ex.status}">${EXIT_L[ex.status] || 'Inactive'}</span>` : leavingOf(e) ? `<span class="chip xs ${leavingOf(e).status}">${EXIT_L[leavingOf(e).status]} · ${fmt(parseD(leavingOf(e).date))}</span>` : `<span class="chip ${s.key}">${s.label}</span>`}</div>
-      <div class="bd"><div><h3>${esc(e.full_name)}${e.nickname ? ` <span class="nick">(${esc(e.nickname)})</span>` : ''}</h3><div class="eid ${e.subdivision ? '' : 'miss'}">${e.subdivision ? esc(e.subdivision) : 'Subdivision not set'}</div></div>
+      <div class="bd"><div><h3>${esc(e.full_name)}${e.nickname ? ` <span class="nick">(${esc(e.nickname)})</span>` : ''}${isIntern(e) ? ' <span class="tag-intern">Intern</span>' : ''}</h3><div class="eid ${e.subdivision ? '' : 'miss'}">${e.subdivision ? esc(e.subdivision) : 'Subdivision not set'}</div></div>
         <dl><dt>Birthday</dt>${dd(b, b && fmt(b))}<dt>Start Contract</dt>${dd(e.start_contract, fmt(parseD(e.start_contract)))}<dt>End Contract</dt>${dd(e.end_contract, fmt(parseD(e.end_contract)))}${ex && ex.date ? `<dt>Last day</dt><dd>${fmt(parseD(ex.date))}</dd>` : ''}</dl>
         ${ex ? '' : attBlock(e)}
         <div class="foot"><span>${ex ? (EXIT_L[ex.status] || 'Inactive') + ' · archived' : (s.end ? remainText(t, s.end) : '')}</span>${canEdit() ? `<button class="btn sm" data-edit="${e.id}">Edit</button>` : ''}</div></div></article>`;
@@ -395,7 +397,9 @@ function renderGrid(t) {
   const list = all.filter(e => !isArch(e)), arch = all.filter(isArch), nAct = ST.items.filter(e => !isArch(e)).length;
   $('#count').textContent = list.length === nAct ? nAct : `${list.length} / ${nAct}`;
   const archHtml = arch.length ? `<details class="arch" ${ARCH_OPEN ? 'open' : ''}><summary>🗄 Archived <b>${arch.length}</b><span>Resigned · Cut · End of Contract — data & performance history are kept</span></summary><div class="grid">${arch.map(e => empCard(e, t)).join('')}</div></details>` : '';
-  $('#grid').innerHTML = (list.length ? list.map(e => empCard(e, t)).join('') : `<div class="empty">No active employee matches your search.</div>`) + archHtml;
+  const ORDER = ['Account Manager', 'Helpdesk'], grp = {}; list.forEach(e => { const k = e.subdivision || 'Other'; (grp[k] = grp[k] || []).push(e); });
+  const keys = Object.keys(grp).sort((a, b) => (ORDER.indexOf(a) < 0 ? 99 : ORDER.indexOf(a)) - (ORDER.indexOf(b) < 0 ? 99 : ORDER.indexOf(b)) || a.localeCompare(b));
+  $('#grid').innerHTML = (list.length ? keys.map(k => `<section class="sgrp"><h2 class="sgh">${esc(k)} <span>${grp[k].length}</span></h2><div class="grid">${grp[k].map(e => empCard(e, t)).join('')}</div></section>`).join('') : `<div class="empty">No active employee matches your search.</div>`) + archHtml;
   const d = $('#grid details.arch'); if (d) d.ontoggle = () => { ARCH_OPEN = d.open; };
 }
 
@@ -404,7 +408,7 @@ let EDIT = null, ARCH_OPEN = false;
 function openEditor(e) {
   EDIT = e ? { ...e } : { id: null, full_name: '', nickname: '', subdivision: '', birthday: '', start_contract: '', end_contract: '', photo: '', active: true, contract_history: [] };
   $('#edT').textContent = e ? 'Edit Employee' : 'Add Employee';
-  $('#fName').value = EDIT.full_name; $('#fNick').value = EDIT.nickname || ''; $('#fSub').value = EDIT.subdivision || '';
+  $('#fName').value = EDIT.full_name; $('#fNick').value = EDIT.nickname || ''; $('#fSub').value = EDIT.subdivision || ''; $('#fEmp').value = isIntern(EDIT) ? 'intern' : '';
   $('#fBday').value = EDIT.birthday || ''; $('#fStart').value = EDIT.start_contract || ''; $('#fEnd').value = EDIT.end_contract || '';
   const ex = exitOf(EDIT) || leavingOf(EDIT); $('#fStat').value = ex ? ex.status : 'active'; $('#fExit').value = (ex && ex.date) || ''; syncStat();
   const opts = ['', ...PHOTO_FILES]; if (EDIT.photo && !opts.includes(EDIT.photo)) opts.push(EDIT.photo);
@@ -434,6 +438,7 @@ $('#edForm').onsubmit = async ev => {
   ev.preventDefault();
   const body = { id: EDIT.id, full_name: $('#fName').value, nickname: $('#fNick').value, subdivision: $('#fSub').value, birthday: $('#fBday').value || null,
     start_contract: $('#fStart').value || null, end_contract: $('#fEnd').value || null, photo: $('#fPhoto').value || null, active: $('#fStat').value === 'active' };
+  body.employment = $('#fEmp').value;
   const st = $('#fStat').value; body.exit = ['resigned', 'cut', 'eoc', 'transfer'].includes(st) ? { status: st, date: $('#fExit').value || null } : null;
   if (EDIT.id == null) delete body.id;
   $('#edSave').disabled = true;

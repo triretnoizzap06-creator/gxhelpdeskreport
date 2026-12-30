@@ -168,6 +168,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "gx-date.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "gx-keys.js",
       "use": "@vercel/static"
     }

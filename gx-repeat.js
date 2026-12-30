@@ -7,7 +7,7 @@
   const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const base = due => /^\d{4}-\d{2}-\d{2}$/.test(due || '') ? new Date(due + 'T00:00') : new Date(new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) + 'T00:00');   // no due date → today (WITA)
-  const fmt = d => { const x = new Date(d + 'T00:00'); return x.getDate() + ' ' + MN[x.getMonth()] + ' ' + x.getFullYear(); };
+  const fmt = d => { const x = new Date(d + 'T00:00'); return String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getFullYear()).slice(2); };   // dd/mm/yy
   const st = document.createElement('style');
   st.textContent = `.rpw{display:flex;flex-direction:column;gap:8px}.rpw select,.rpw input{font:inherit}.rpc{display:none;flex-direction:column;gap:8px;border:1px solid #E5E5EA;border-radius:12px;padding:10px 12px;background:#FAFAFA}.rpw.cu .rpc{display:flex}
 .rpr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.rpr input[type=number]{width:64px!important;flex:0 0 auto}.rpr select,.rpr input[type=date]{width:auto!important;flex:0 0 auto;min-width:0}.rpd{display:flex;gap:5px}.rpd label{width:30px;height:30px;border-radius:99px;display:grid;place-items:center;background:#ECECF0;font-size:12px;font-weight:700;cursor:pointer;user-select:none}

@@ -394,3 +394,6 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 - KB Basic Technical: animasi ISP vs Customer side didesain ulang (zona berlabel, batas port LAN ONU, simulasi otomatis 4 skenario, tabel tanda/ditangani/biaya) dan tetap tampil walau isi materi dari Notion.
 - KB: materi Organisasi (org-divisi-gx, org-cs-division; disimpan di database) dimasukkan ke kategori Info Helpdesk lagi.
 - Org chart CS Division + foto: endpoint /api/todo?orgchart (GET: SPV/tim/anggota login; POST: SPV) simpan di gx_docs 'org-chart'. Ditampilkan di materi org-cs-division (atau baris @orgchart). Sinkron: dari tab CSO Workspace › Organizational Chart, buka KB dengan window.name 'GXORG:{json}'.
+
+### 30 Des 2026
+- gx-date.js (baru, dimuat paling awal di semua halaman): semua tampilan tanggal jadi dd/mm/yy — override Date#toLocaleDateString/toLocaleString bila menampilkan hari; label bulan-tahun/jam saja tidak diubah; <input type=date> tampil dd/mm/yy (nilai tetap YYYY-MM-DD). Formatter manual (gx-repeat, mom.js, helpdesk-directory, helpdesk-report) ikut dd/mm/yy.

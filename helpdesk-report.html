@@ -2,6 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script src="gx-date.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Helpdesk Report · GX CS</title>
 <script>(function(){try{if(new URLSearchParams(location.search).has("view"))document.documentElement.classList.add("viewonly")}catch(e){}})()</script>
@@ -2769,7 +2770,7 @@ function histInit(){const defName=k=>k==='monthly'&&curFullMonth()?curFullMonth(
 <script>
 /* input tanggal ditampilkan tgl/bulan/tahun (date picker bawaan browser ikut bahasa browser, jadi diganti teks dd/mm/yyyy + tombol kalender) */
 (function(){
-  const fmt=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+  const fmt=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${m[3]}/${m[2]}/${m[1].slice(2)}`:''};
   const parse=t=>{const m=/^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s*$/.exec(t||'');if(!m)return null;let y=+m[3];if(y<100)y+=2000;const d=new Date(y,+m[2]-1,+m[1]);if(d.getMonth()!==+m[2]-1)return null;return `${y}-${String(+m[2]).padStart(2,'0')}-${String(+m[1]).padStart(2,'0')}`};
   function wrap(n){if(n.dataset.dmy)return;n.dataset.dmy='1';
     const t=document.createElement('input');t.type='text';t.className=n.className.replace(/\bhidden\b/,'')+' dmy-t';t.placeholder='dd/mm/yyyy';t.inputMode='numeric';t.setAttribute('aria-label',n.getAttribute('aria-label')||'Tanggal');t.value=fmt(n.value);

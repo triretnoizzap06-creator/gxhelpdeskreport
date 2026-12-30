@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="gx-date.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Helpdesk Employee Directory · GX CS</title>
 <link rel="icon" href="mark.png">
@@ -223,8 +224,9 @@ const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const fromNum = n => { const t = new Date(n * 864e5); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
 const iso = o => `${o.y}-${String(o.m).padStart(2, '0')}-${String(o.d).padStart(2, '0')}`;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const fmt = o => o ? `${o.d} ${MON[o.m - 1]} ${o.y}` : '';
-const fmtDM = o => `${o.d} ${MON[o.m - 1]}`;
+const p2 = n => String(n).padStart(2, '0');
+const fmt = o => o ? `${p2(o.d)}/${p2(o.m)}/${String(o.y).slice(2)}` : '';   // dd/mm/yy
+const fmtDM = o => `${p2(o.d)}/${p2(o.m)}`;
 /* ulang tahun berikutnya (29 Feb → 28 Feb di tahun non-kabisat) */
 function nextBirthday(b, t) {
   const at = y => ({ y, m: b.m, d: Math.min(b.d, daysIn(y, b.m)) });
@@ -310,7 +312,7 @@ function attBlock(e) {
 /* =================== render =================== */
 function render() {
   const t = ST.today = todayWITA();
-  $('#today').innerHTML = `Today: <b>${new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</b> · WITA (Asia/Makassar)`;
+  $('#today').innerHTML = `Today: <b>${new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long' }).format(new Date())}, ${new Date().toLocaleDateString('en-GB', { timeZone: TZ })}</b> · WITA (Asia/Makassar)`;
   const locked = ST.err === 'locked';
   $('#adminBtn').classList.toggle('hidden', !(locked || (ST.online === true && !ST.open && !ST.authed)));
   $('#addBtn').classList.toggle('hidden', !canEdit());

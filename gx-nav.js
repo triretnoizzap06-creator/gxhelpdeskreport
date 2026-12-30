@@ -42,6 +42,7 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-30', 'all', 'Semua tanggal di dashboard sekarang seragam <b>dd/mm/yy</b> (termasuk kolom isian tanggal).'],
     ['2026-12-29', 'all', 'Knowledge Base › Org Chart Customer Service Division sekarang pakai <b>foto</b> tiap orang (sama seperti CSO Workspace). Hanya tampil kalau sudah login.'],
     ['2026-12-29', 'all', 'Knowledge Base: <b>Divisi GlobalXtreme — Head & Jobdesk</b> dan <b>Org Chart Customer Service Division</b> muncul lagi di Info Helpdesk (quiz ikut).'],
     ['2026-12-29', 'all', 'Knowledge Base › Basic Technical: animasi <b>ISP side vs Customer side</b> dibuat lebih jelas + simulasi Router mati + tabel cara bedain.'],

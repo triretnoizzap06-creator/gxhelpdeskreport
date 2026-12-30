@@ -397,3 +397,4 @@ Di pengaturan Repeat Complaint (Import data → kartu Repeat Complaint): **Probl
 
 ### 30 Des 2026
 - gx-date.js (baru, dimuat paling awal di semua halaman): semua tampilan tanggal jadi dd/mm/yy — override Date#toLocaleDateString/toLocaleString bila menampilkan hari; label bulan-tahun/jam saja tidak diubah; <input type=date> tampil dd/mm/yy (nilai tetap YYYY-MM-DD). Formatter manual (gx-repeat, mom.js, helpdesk-directory, helpdesk-report) ikut dd/mm/yy.
+- Alumni Helpdesk tetap diberi pengingat ulang tahun tiap tahun: ALUMNI_BDAY di employees.js (ucapan dashboard /api/employees?bday) & helpdesk-directory.html (Birthday today / Upcoming, tanpa umur). Saat ini: Bagas 03/01, Bayu 17/01.

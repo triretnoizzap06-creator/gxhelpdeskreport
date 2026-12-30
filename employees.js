@@ -50,6 +50,9 @@ function clean(b) {
   return row;
 }
 
+/* Alumni Helpdesk yang tetap diberi ucapan ulang tahun tiap tahun (nama + tanggal-bulan saja) */
+export const ALUMNI_BDAY = [{ full_name: 'Devin Bagaskara', nickname: 'Bagas', md: '01-03' }, { full_name: 'Bayu', nickname: 'Bayu', md: '01-17' }];
+
 const EXIT = new Set(['resigned', 'cut', 'eoc', 'transfer']);
 const todayWita = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 function exitOf(x) {
@@ -71,6 +74,7 @@ export default async function handler(req, res) {
       const gone = e => (Array.isArray(e.contract_history) ? e.contract_history : []).some(x => x && x.type === 'exit' && (!x.date || x.date <= t));
       const items = (data || []).filter(e => e.active !== false && !gone(e) && e.birthday && (String(e.birthday).slice(5) === md || (!leap && md === '02-28' && String(e.birthday).slice(5) === '02-29')))
         .map(e => ({ full_name: e.full_name, nickname: e.nickname || null }));
+      ALUMNI_BDAY.filter(a => a.md === md && !items.some(x => x.full_name === a.full_name)).forEach(a => items.push({ full_name: a.full_name, nickname: a.nickname, alumni: true }));
       return json(res, { date: t, items });
     }
     const authed = keyOk(req.headers['x-publish-key']);

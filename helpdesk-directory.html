@@ -202,6 +202,7 @@ details.arch .grid{margin-top:6px}.sgrp{margin-bottom:22px}.sgrp+.sgrp{padding-t
 const API = '/api/employees', KEY_PUB = 'gxcs-pub-key', TZ = 'Asia/Makassar';
 /* alumni Helpdesk yang tetap diingatkan ulang tahunnya tiap tahun (tanpa umur) */
 const ALUMNI_BDAY = [{ full_name: 'Devin Bagaskara', nickname: 'Bagas', m: 1, d: 3 }, { full_name: 'Bayu', nickname: 'Bayu', m: 1, d: 17 }];
+const shortN = e => (e && e.nickname) || String((e && e.full_name) || '').split(' ')[0];   // nama pendek untuk pengingat ulang tahun
 const UPCOMING_DAYS = 60;               // jendela daftar upcoming birthdays
 const PHOTO_FILES = ['photo-devin-bagaskara.jpg', 'photo-bayu-sukma-ramadhan.jpg', 'photo-ni-kadek-desi-mirayani.jpg', 'photo-gede-dimas-pery-narendra.jpg',
   'photo-aa-ngurah-kiyana-adhisa-oka-pertama.jpg', 'photo-nilma-syahrani.jpg', 'photo-aulia-sevi-diana.jpg', 'photo-kadek-arisita-dhyana-putri.jpg'];
@@ -342,7 +343,7 @@ function renderNotif(t) {
   const alumToday = alum.filter(x => x.days === 0);
   $('#pToday').className = 'panel bday' + (todayB.length || alumToday.length ? '' : ' none');
   $('#pToday').innerHTML = `<h3><svg viewBox="0 0 24 24"><path d="M20 21v-8H4v8M2 21h20M12 13V9M8 9h8a2 2 0 0 0 2-2V6H6v1a2 2 0 0 0 2 2zM12 3v1"/></svg>Birthday today</h3>` +
-    (todayB.map(e => { const b = parseD(e.birthday); return `<div class="hb">${avatar(e, 'lg')}<div class="t"><b>Happy birthday, ${esc(e.full_name)}!</b><span>Turns ${t.y - b.y} today · ${fmtDM(b)}</span></div><span class="cake">🎂</span></div>`; }).join('') + alumToday.map(x => `<div class="hb"><div class="t"><b>Happy birthday, ${esc(x.a.full_name)}!</b><span>ex-Helpdesk · ${fmtDM(x.n)}</span></div><span class="cake">🎂</span></div>`).join('')
+    (todayB.map(e => { const b = parseD(e.birthday); return `<div class="hb">${avatar(e, 'lg')}<div class="t"><b>Happy birthday, ${esc(shortN(e))}!</b><span>Turns ${t.y - b.y} today · ${fmtDM(b)}</span></div><span class="cake">🎂</span></div>`; }).join('') + alumToday.map(x => `<div class="hb"><div class="t"><b>Happy birthday, ${esc(shortN(x.a))}!</b><span>ex-Helpdesk · ${fmtDM(x.n)}</span></div><span class="cake">🎂</span></div>`).join('')
       + (todayB.length || alumToday.length ? '' : `<div class="empty">No birthdays today.</div>`));
   // upcoming
   const up = act.filter(e => e.birthday).map(e => { const b = parseD(e.birthday), n = nextBirthday(b, t); return { e, b, n, days: dnum(n) - dnum(t) }; })
@@ -351,7 +352,7 @@ function renderNotif(t) {
   const within = up.filter(x => x.days <= UPCOMING_DAYS), list = within.length ? within : up.slice(0, 3);
   const noB = act.filter(e => !e.birthday).length;
   $('#pUpcoming').innerHTML = `<h3><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Upcoming birthdays</h3>` +
-    (list.length ? list.map(x => `<div class="row">${avatar(x.e)}<div class="t"><b>${esc(x.e.full_name)}</b><span>${esc(x.e.subdivision ? x.e.subdivision + ' · ' : '')}${fmtDM(x.n)}${x.b ? ` · turns ${x.n.y - x.b.y}` : ''}</span></div><div class="r"><b>${x.days === 1 ? 'Tomorrow' : `in ${x.days} days`}</b></div></div>`).join('')
+    (list.length ? list.map(x => `<div class="row">${avatar(x.e)}<div class="t"><b>${esc(shortN(x.e))}</b><span>${esc(x.e.subdivision ? x.e.subdivision + ' · ' : '')}${fmtDM(x.n)}${x.b ? ` · turns ${x.n.y - x.b.y}` : ''}</span></div><div class="r"><b>${x.days === 1 ? 'Tomorrow' : `in ${x.days} days`}</b></div></div>`).join('')
       : `<div class="empty">No upcoming birthdays.</div>`) +
     (!within.length && list.length ? `<div class="empty">No birthdays in the next ${UPCOMING_DAYS} days — showing the nearest.</div>` : '') +
     (noB ? `<div class="empty">${noB} employee${noB > 1 ? 's' : ''} without birthday data.</div>` : '');

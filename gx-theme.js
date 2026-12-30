@@ -18,8 +18,8 @@
   const TH = {
     xmas:      { n: '🎄 Christmas',        g: 'Merry Christmas! 🎄',                 say: 'Ho ho ho! 🎄', m: 'santa',   fx: ['snow'],
                  strip: 'repeating-linear-gradient(90deg,#C8102E 0 22px,#F5C518 22px 30px,#0B7A3B 30px 52px,#F5C518 52px 60px)', chip: 'linear-gradient(135deg,#8E0E22,#C8102E)', fg: '#fff' },
-    newyear:   { n: '🎆 New Year',         g: md === '12-31' ? `Countdown to ${NY}! 🎆` : `Happy New Year ${NY}! 🎆`,           say: 'Cheers! 🥂',     m: 'popper',  fx: ['firework'],
-                 strip: 'linear-gradient(90deg,#1E1B4B,#4338CA 40%,#D4AF37 60%,#1E1B4B)', chip: 'linear-gradient(135deg,#1E1B4B,#4338CA)', fg: '#FDE68A' },
+    newyear:   { n: '🎆 New Year',         g: md === '12-31' ? `Countdown to ${NY}! 🎆` : `Happy New Year ${NY}! 🎆`,           say: 'Cheers! 🥂',     m: 'popper',  fx: null,
+                 strip: 'linear-gradient(90deg,#1E1B4B,#4338CA 40%,#D4AF37 60%,#1E1B4B)', chip: 'linear-gradient(135deg,#141418,#2A2A31)', fg: '#F6DC8C' },
     imlek:     { n: '🧧 Chinese New Year', g: 'Happy Chinese New Year! 🧧',          say: 'Gong Xi Fa Cai! 🧧', m: 'lion', fx: ['spark', '#F5C518'],
                  strip: 'repeating-linear-gradient(90deg,#B91C1C 0 26px,#F5C518 26px 32px)', chip: 'linear-gradient(135deg,#991B1B,#DC2626)', fg: '#FEF3C7' },
     nyepi:     { n: '🙏 Nyepi',            g: 'Happy Nyepi · Day of Silence 🙏',      say: 'Shhh… 🤫',       m: 'candle',  fx: ['star', '#FDE68A'],
@@ -62,8 +62,8 @@
     return m === 0 ? 'galungan' : m === 10 ? 'kuningan' : ''; };
   const auto = () => {
     const day = DATED[today] || pawukon() || FIXED[md]; if (day) return day;            // the holiday itself always wins
-    if (md >= '12-16' && md <= '12-30') return 'xmas';   // Happy New Year baru muncul 31 Des (malam tahun baru) & 1 Jan
-    if (md >= '12-31') return 'newyear';
+    if (md >= '12-16' && md <= '12-29') return 'xmas';
+    if (md >= '12-30') return 'newyear';   // 30–31 Des: countdown di pojok kanan · 1 Jan: Happy New Year
     if (md >= '08-10' && md <= '08-16') return 'merdeka';
     const L = LEBARAN[y]; if (L) { const d = (Date.parse(today) - Date.parse(L)) / 864e5; if (d >= -7 && d <= 7) return 'lebaran'; }
     return '';
@@ -137,6 +137,39 @@
 @keyframes gxkJump{0%,100%{transform:translateY(0)}40%{transform:translateY(-26px) rotate(-6deg)}}
 @keyframes gxsNote{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translate(-8px,-34px) rotate(-12deg)}}
 @media (max-width:640px){.gxt-m{width:84px;bottom:70px}.gxt-chip{font-size:12.5px}}
+/* 🎆 New Year — balon foil 2027 + disco ball + bintang + percikan kembang api di header (tanpa chip & confetti) */
+.gxt-bunt{position:fixed;left:0;right:0;top:0;height:40px;z-index:2147483600;pointer-events:none;overflow:hidden}
+.gxt-bunt svg{display:block;width:100%;height:40px;overflow:visible}
+.gxt-spk{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none}
+.gxt-spk i{position:absolute;left:50%;top:50%;width:1.6px;height:15px;margin-left:-.8px;transform-origin:50% 0;border-radius:2px;background:linear-gradient(#FFE9A8,#E0A82E 60%,transparent);animation:gxtSpk .7s ease-out infinite;opacity:0}
+.gxt-spk b{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FFF6D8;box-shadow:0 0 8px 3px rgba(255,214,120,.85)}
+@keyframes gxtSpk{0%{opacity:0;height:2px}25%{opacity:1}100%{opacity:0;height:18px}}
+@media (prefers-reduced-motion:reduce){.gxt-spk i{animation:none}.gxt-spk i{opacity:.8;height:14px}}
+.gxt-orn{height:64px}.gxt-orn .fwk{width:56px;height:56px;margin:-28px 0 0 -28px;animation:gxtFw 2.4s ease-in-out infinite}.gxt-orn .fwk i{height:20px;animation-name:gxtSpk3}@keyframes gxtSpk3{0%{opacity:0;height:3px}25%{opacity:1}100%{opacity:0;height:24px}}@keyframes gxtFw{0%,100%{transform:scale(.75)}50%{transform:scale(1.05)}}.gxt-orn svg{height:64px}
+.gxt-orn .og{transform-box:view-box;animation:gxtSway2 4s ease-in-out infinite}@keyframes gxtSway2{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.gxt-orn .gl{animation:gxtGl 2.2s ease-in-out infinite}.gxt-orn .ob{animation:gxtBob 3.6s ease-in-out infinite}@keyframes gxtBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}.gxt-orn .ob{transform-box:fill-box;transform-origin:50% 100%}.gxt-orn .shn{animation:gxtShn 3s ease-in-out infinite;opacity:0}@keyframes gxtShn{0%,60%,100%{opacity:0}75%{opacity:1}}@keyframes gxtGl{0%,100%{opacity:0}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gxt-orn .og,.gxt-orn .gl{animation:none}}
+/* 🎆 New Year countdown (pojok kanan, di bawah header) + reveal tengah malam — silver & gold */
+.gxt-cd{position:fixed;top:68px;right:16px;z-index:2147483560;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:18px;background:rgba(255,255,255,.78);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);border:1px solid rgba(201,162,74,.35);box-shadow:0 10px 30px rgba(0,0,0,.10);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;cursor:grab;user-select:none;-webkit-user-select:none;animation:gxtIn .5s cubic-bezier(.2,1.3,.4,1)}
+.gxt-cd .lb{display:flex;flex-direction:column;line-height:1.15}.gxt-cd .lb small{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#8E9099}.gxt-cd .lb b{font-size:14px;font-weight:800;letter-spacing:-.01em;background:linear-gradient(100deg,#8a6a1e,#d6ac4c 50%,#8a6a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gxt-cd .nums{display:flex;align-items:flex-start;gap:4px}.gxt-cd .grp{display:flex;flex-direction:column;align-items:center;gap:2px}.gxt-cd .grp i{font-style:normal;font-size:8px;letter-spacing:.12em;font-weight:700;color:#A1A3AC}
+.gxt-cd .pair{display:flex;gap:2px}.gxt-cd .dg{position:relative;width:17px;height:26px;overflow:hidden;border-radius:6px;background:linear-gradient(180deg,#F4F5F7,#E4E6EB)}
+.gxt-cd .dg span{position:absolute;inset:0;display:grid;place-items:center;font:800 17px/1 -apple-system,"SF Pro Display",Inter,system-ui;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#B8862A,#E9C25A 55%,#9C7322);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gxt-cd .dg span.in{animation:gxtRin .55s cubic-bezier(.2,.9,.25,1) both}.gxt-cd .dg span.out{animation:gxtRout .55s cubic-bezier(.2,.9,.25,1) both}
+@keyframes gxtRin{from{transform:translateY(-70%);opacity:0;filter:blur(2px)}to{transform:none;opacity:1;filter:none}}@keyframes gxtRout{to{transform:translateY(70%);opacity:0;filter:blur(2px)}}
+.gxt-cd .col{font:800 14px/26px -apple-system,system-ui;color:#C7C9D1}
+.gxt-cd>button{border:0;background:rgba(0,0,0,.05);color:#6E6E73;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:11px;align-self:flex-start}
+.gxt-cd.ny{padding:9px 8px 9px 16px}.gxt-cd.ny .lb b{font-size:15px}
+.gxt-hny{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .6s}.gxt-hny.show{opacity:1}.gxt-hny.hide{opacity:0;transition:opacity .9s}
+.gxt-hny .glow{position:absolute;width:560px;height:280px;border-radius:50%;background:radial-gradient(closest-side,rgba(242,210,122,.42),transparent);filter:blur(10px)}
+.gxt-hny .box{position:relative;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif}
+.gxt-hny .k{font-size:13px;letter-spacing:.32em;text-transform:uppercase;font-weight:700;color:#8E9099;opacity:0;animation:gxtUp .8s .2s cubic-bezier(.2,.8,.2,1) forwards}
+.gxt-hny .yr{display:flex;justify-content:center;gap:2px;margin-top:6px}.gxt-hny .yr span{font:800 112px/1 -apple-system,"SF Pro Display",Inter,system-ui;letter-spacing:-.05em;background:linear-gradient(180deg,#fff7d9 0%,#f0cf73 40%,#b8862a 75%,#f6dc8c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(184,134,42,.35));opacity:0;transform:translateY(30px) scale(.9);animation:gxtPop .9s cubic-bezier(.2,1.2,.3,1) forwards}
+.gxt-hny .msg{margin-top:10px;font-size:20px;font-weight:700;letter-spacing:-.02em;color:#1D1D1F;opacity:0;animation:gxtUp .8s 1.2s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes gxtPop{to{opacity:1;transform:none}}@keyframes gxtUp{from{opacity:0;transform:translateY(10px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@media (max-width:640px){.gxt-cd{top:auto;bottom:16px;right:12px}.gxt-hny .yr span{font-size:72px}}
+html.gxt-quiet .gxt-cd,html.gxt-quiet .gxt-hny{display:none!important}
+html.gxt-quiet .gxt-bunt{display:none!important}
 @media (prefers-reduced-motion:reduce){.gxt-m *,.gxt-chip{animation:none!important}}
 html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.gxt-quiet .gxt-m{display:none!important}
 @media print{.gxt-strip,.gxt-fx,.gxt-chip,.gxt-m{display:none!important}}`;
@@ -264,12 +297,13 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
       <rect x="22" y="136" width="26" height="8" rx="2" fill="#6B7280"/><rect x="32" y="16" width="5" height="122" rx="2" fill="#9CA3AF"/><circle cx="34.5" cy="13" r="5" fill="#F5C518"/>
       <g>${[0, 1, 2, 3, 4, 5, 6].map(i => `<g class="k-fl" style="animation-delay:-${(i * .12).toFixed(2)}s"><rect x="${37 + i * 10}" y="24" width="10.6" height="20" fill="#DC2626"/><rect x="${37 + i * 10}" y="44" width="10.6" height="20" fill="#FFFFFF" stroke="#E5E7EB" stroke-width=".6"/></g>`).join('')}</g>`,
     popper: `${SH(26)}
-      ${[['#F472B6', -40, -60, 200], ['#60A5FA', 30, -70, -160], ['#FCD34D', -10, -80, 260], ['#34D399', 45, -40, 180], ['#A78BFA', -48, -30, -220], ['#FB923C', 12, -64, 140], ['#F87171', -28, -76, -120], ['#FDE68A', 36, -82, 300]]
+      ${[['#E9C25A', -40, -60, 200], ['#C9CBD3', 30, -70, -160], ['#F6DC8C', -10, -80, 260], ['#A8ABB6', 45, -40, 180], ['#D4AF37', -48, -30, -220], ['#E5E7EB', 12, -64, 140], ['#C99A2E', -28, -76, -120], ['#FFF1C9', 36, -82, 300]]
         .map(([c, tx, ty, r], i) => `<rect class="k-pop" x="57" y="66" width="6" height="9" rx="1.5" fill="${c}" style="--tx:${tx}px;--ty:${ty}px;--r:${r}deg;animation-delay:-${(i * .22).toFixed(2)}s;transform-box:fill-box"/>`).join('')}
       <g class="k-hop" ${O(60, 140)}>
-        <path d="M53 140h14l20-68H33z" fill="#F5C518" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
-        <path d="M37 86h46M41 100h38M45 114h30M49 128h22" stroke="#7C3AED" stroke-width="5"/>
-        <ellipse cx="60" cy="72" rx="27" ry="6" fill="#7C3AED"/><ellipse cx="60" cy="71" rx="22" ry="3.5" fill="#4C1D95"/>
+        <defs><linearGradient id="gxpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C99A2E"/><stop offset=".45" stop-color="#F6DC8C"/><stop offset="1" stop-color="#C99A2E"/></linearGradient><linearGradient id="gxps" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9EA1AC"/><stop offset=".5" stop-color="#F1F2F5"/><stop offset="1" stop-color="#9EA1AC"/></linearGradient></defs>
+        <path d="M53 140h14l20-68H33z" fill="url(#gxpg)" stroke="#A8842A" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M37 86h46M41 100h38M45 114h30M49 128h22" stroke="url(#gxps)" stroke-width="5"/>
+        <ellipse cx="60" cy="72" rx="27" ry="6" fill="url(#gxps)"/><ellipse cx="60" cy="71" rx="22" ry="3.5" fill="#7D808C"/>
         <rect x="46" y="88" width="28" height="22" rx="10" fill="#FFF7D6"/>${EYES(54, 66, 96, 2.2)}<path d="M55 102q5 5 10 0" stroke="#1D1D1F" stroke-width="2" fill="none" stroke-linecap="round"/>
       </g>`,
     pumpkin: `${SH(32)}
@@ -387,6 +421,72 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     document.body.appendChild(e); const dk = cls === 'bd' ? 'c-bday' : 'c-holiday'; e.dataset.gxdrag = dk; e.title = 'Drag to move'; draggable(e, e, dk); return e;
   }
 
+
+  const spark = (n = 14) => `<span class="gxt-spk">${Array.from({ length: n }, (_, k) => `<i style="transform:rotate(${(k * 360 / n).toFixed(1)}deg);animation-delay:-${(Math.random() * .7).toFixed(2)}s"></i>`).join('')}<b></b></span>`;
+  /* 🎆 New Year: ornamen di header — balon foil 2027 emas + disco ball + bintang + percikan kembang api, otomatis cari ruang kosong di header */
+  function ornEl(year, ST) {
+    const e = document.createElement('div'); e.className = 'gxt-bunt gxt-orn'; e.setAttribute('aria-hidden', 'true');
+    const gap = () => { const W = innerWidth, occ = [];   // cari ruang kosong terlebar di header supaya ornamen tidak menutupi tombol/tab/tanggal
+      document.querySelectorAll('a,button,input,select,img,svg,h1,h2,[role=tab],nav,time,label,.brand,.logo').forEach(el => { if (el.closest('.gxt-bunt,.gxt-m,.gxt-chip,.gxt-fx')) return; const r = el.getBoundingClientRect(); if (r.width && r.height && r.top < 58 && r.bottom > 4 && r.width < W * .7) occ.push([r.left - 14, r.right + 14]); });
+      document.querySelectorAll('header *, .top *, .topbar *').forEach(el => { if (el.children.length || !el.textContent.trim()) return; const r = el.getBoundingClientRect(); if (r.width && r.top < 58 && r.bottom > 4 && r.width < W * .7) occ.push([r.left - 14, r.right + 14]); });
+      occ.sort((p, q) => p[0] - q[0]); let best = [0, 0], x = 0; for (const [l, r] of occ) { if (l - x > best[1] - best[0]) best = [x, l]; x = Math.max(x, r); } if (W - x > best[1] - best[0]) best = [x, W]; return best; };
+    const draw = () => { const W = innerWidth, [a, b] = gap(); if (b - a < 250) { e.innerHTML = ''; return; }
+      const hang = (x, len, inner, i) => `<g class="og" style="transform-origin:${x}px 0px;animation-delay:-${(i * .53 % 4).toFixed(2)}s"><line x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="${ST === 'disco' ? '#B8B8C0' : '#C9A24A'}" stroke-width="1"/>${inner}</g>`;
+      const disco = (x, y, r) => `<g><circle cx="${x}" cy="${y + r}" r="${r}" fill="url(#gxd)"/><g clip-path="url(#gxc${Math.round(r)})" transform="translate(${x - r} ${y})" opacity=".55">${Array.from({ length: 7 }, (_, k) => `<line x1="0" y1="${(k + 1) * r / 4}" x2="${2 * r}" y2="${(k + 1) * r / 4}" stroke="#fff" stroke-width=".7"/><line x1="${(k + 1) * r / 4}" y1="0" x2="${(k + 1) * r / 4}" y2="${2 * r}" stroke="#8b8b95" stroke-width=".6"/>`).join('')}</g><path class="gl" d="M${x - r * .45} ${y + r * .55}l1.2 2.6 2.6 1.2-2.6 1.2-1.2 2.6-1.2-2.6-2.6-1.2 2.6-1.2z" fill="#fff"/></g>`;
+      const star = (x, y, r, c) => `<path d="M${x} ${y}l${r * .32} ${r * .68} ${r * .74} ${r * .1}-${r * .54} ${r * .52} ${r * .14} ${r * .74}-${r * .66}-${r * .36}-${r * .66} ${r * .36} ${r * .14}-${r * .74}-${r * .54}-${r * .52} ${r * .74}-${r * .1}z" fill="${c}"/>`;
+      const moon = (x, y, r) => `<path d="M${x + r * .3} ${y}a${r} ${r} 0 1 0 ${r * .7} ${r * 1.8}a${r * .8} ${r * .8} 0 1 1 -${r * .7} -${r * 1.8}z" fill="url(#gxg)"/>`;
+      let out = '', items = [];
+      const n = Math.max(5, Math.min(11, Math.floor((b - a) / 70)));
+      for (let i = 0; i < n; i++) { const x = Math.round(a + (b - a) * (i + .5) / n), len = [10, 22, 14, 28, 8, 18, 24][i % 7]; items.push([x, len, i]); }
+      if (/^balloon/.test(ST)) { const txt = String(year).split(''), mid = Math.round((a + b) / 2), w = 34, wide = b - a >= 420, rose = ST === 'balloon2';
+        const G = k => rose ? ['url(#gxr)', 'url(#gxch)', 'url(#gxr)', 'url(#gxch)'][k] : 'url(#gxg)';
+        out += txt.map((ch, k) => { const x = Math.round(mid + (k - 1.5) * w), y = 40 + [0, 3, -1, 2][k];
+          return `<g class="ob" style="animation-delay:-${(k * .7).toFixed(1)}s"><path d="M${x} ${y + 2}q-3 6 1 11t-1 10" fill="none" stroke="#C9A24A" stroke-width=".9"/>
+            <text x="${x}" y="${y}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Nunito',Inter,-apple-system,sans-serif" font-size="38" font-weight="900" fill="${G(k)}" stroke="${rose ? '#B97A6A' : '#A8842A'}" stroke-width="1.4" stroke-linejoin="round" paint-order="stroke">${ch}</text>
+            <text x="${x}" y="${y}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Nunito',Inter,-apple-system,sans-serif" font-size="38" font-weight="900" fill="url(#gxs)" class="shn" style="animation-delay:${(k * .25).toFixed(2)}s">${ch}</text>
+            <ellipse cx="${x - 6}" cy="${y - 22}" rx="2.2" ry="4.5" fill="#fff" opacity=".7" transform="rotate(-20 ${x - 6} ${y - 22})"/></g>`; }).join('');
+        const side = [[mid - 2.6 * w, 12, 'disco'], [mid - 3.5 * w, 22, 'star'], [mid + 2.6 * w, 16, 'disco'], [mid + 3.5 * w, 9, 'star']];
+        (wide ? side : []).forEach(([x, len, kind], k) => { x = Math.round(x); out += hang(x, len, kind === 'disco' ? disco(x, len, 8) : star(x, len, 9, '#D4AF37'), k + 4); });
+        e._spk = wide ? [[mid - 4.4 * w, 22], [mid + 4.4 * w, 18], [mid - 5.4 * w, 40], [mid + 5.3 * w, 38]] : [[mid - 2.9 * w, 22], [mid + 2.9 * w, 20]]; }
+      else items.forEach(([x, len, i]) => { if (ST === 'disco') out += hang(x, len, i % 3 === 1 ? star(x, len, 8, '#D4AF37') : disco(x, len, i % 2 ? 7 : 9), i);
+        else out += hang(x, len, i % 3 === 0 ? moon(x, len, 8) : star(x, len, i % 2 ? 8 : 10, i % 2 ? '#E5E7EB' : 'url(#gxg)'), i); });
+      e._spk = e._spk || []; e.innerHTML = `<svg viewBox="0 0 ${W} 64" style="height:64px"><defs><radialGradient id="gxd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#C9CBD3"/><stop offset="1" stop-color="#6B6E7A"/></radialGradient><linearGradient id="gxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".35" stop-color="#E9C25A"/><stop offset=".6" stop-color="#C99A2E"/><stop offset="1" stop-color="#F3D77E"/></linearGradient><linearGradient id="gxr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE1D6"/><stop offset=".45" stop-color="#E8A99A"/><stop offset="1" stop-color="#F6CFC2"/></linearGradient><linearGradient id="gxch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".45" stop-color="#E6D2A8"/><stop offset="1" stop-color="#F7EBCF"/></linearGradient><linearGradient id="gxs" x1="0" y1="0" x2="1" y2="0"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient>${[7, 8, 9].map(r => `<clipPath id="gxc${r}"><circle cx="${r}" cy="${r}" r="${r}"/></clipPath>`).join('')}</defs>${out}</svg>`;
+      e._spk.forEach(([x, y], k) => { const d = document.createElement('div'); d.innerHTML = spark(k < 2 ? 16 : 12); const sp = d.firstChild; sp.classList.add('fwk'); sp.style.left = Math.round(x) + 'px'; sp.style.top = y + 'px'; sp.style.animationDelay = `-${(k * .9).toFixed(1)}s`; e.appendChild(sp); }); e._spk = null; };
+    requestAnimationFrame(draw); setTimeout(() => document.contains(e) && draw(), 1500); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => document.contains(e) && draw(), 150); }); return e; }
+
+  /* 🎆 New Year countdown di pojok kanan (30–31 Des) → tengah malam: "2027" besar + confetti emas/silver → pill "Happy New Year" */
+  const NY_AT = y2 => Date.parse(`${y2}-01-01T00:00:00+08:00`);
+  function nyCountdown(yr, onX) {
+    const e = document.createElement('div'); e.className = 'gxt-cd'; e.setAttribute('role', 'status'); e.title = 'Drag to move';
+    const G = [['d', 'DAYS'], ['h', 'HRS'], ['m', 'MIN'], ['s', 'SEC']];
+    const cdHtml = `<span class="lb"><small>Countdown to</small><b>${yr} ✦</b></span><span class="nums">${G.map(([k, l], i) => `${i ? '<span class="col">:</span>' : ''}<span class="grp" data-g="${k}"><span class="pair"><span class="dg"><span>0</span></span><span class="dg"><span>0</span></span></span><i>${l}</i></span>`).join('')}</span><button type="button" aria-label="Close">✕</button>`;
+    const nyHtml = `<span class="lb"><small>${yr}</small><b>Happy New Year! 🥂</b></span><button type="button" aria-label="Close">✕</button>`;
+    const wire = () => { e.querySelector('button').onclick = ev => { ev.stopPropagation(); clearInterval(iv); e.remove(); onX && onX(); }; };
+    const set = (dg, v) => { const cur = dg.querySelector('span:not(.out)'); if (cur && cur.textContent === v) return; if (cur) { cur.classList.remove('in'); cur.classList.add('out'); setTimeout(() => cur.remove(), 560); } const n = document.createElement('span'); n.className = 'in'; n.textContent = v; dg.appendChild(n); };
+    let mode = '';
+    const tick = () => { if (!document.contains(e)) return clearInterval(iv); const left = NY_AT(yr) - Date.now();
+      if (left > 0) { if (mode !== 'cd') { mode = 'cd'; e.classList.remove('ny'); e.innerHTML = cdHtml; wire(); }
+        const d = Math.floor(left / 864e5), h = Math.floor(left % 864e5 / 36e5), m = Math.floor(left % 36e5 / 6e4), sc = Math.floor(left % 6e4 / 1e3);
+        e.querySelector('[data-g="d"]').style.display = d ? '' : 'none'; e.querySelector('.col').style.display = d ? '' : 'none';
+        [['d', d], ['h', h], ['m', m], ['s', sc]].forEach(([k, v]) => { const ds = e.querySelectorAll(`[data-g="${k}"] .dg`), t = String(v).padStart(2, '0'); set(ds[0], t[0]); set(ds[1], t[1]); });
+      } else if (mode !== 'ny') { const was = mode; mode = 'ny'; e.classList.add('ny'); e.innerHTML = nyHtml; wire(); if (was === 'cd' || ss.get('gx-ny-reveal') !== String(yr)) { ss.set('gx-ny-reveal', String(yr)); nyReveal(yr); } } };
+    const iv = setInterval(tick, 250); document.body.appendChild(e); tick(); draggable(e, e, 'c-holiday'); return e; }
+  function nyReveal(yr) { if (RM) return;
+    const o = document.createElement('div'); o.className = 'gxt-hny'; o.setAttribute('aria-hidden', 'true');
+    o.innerHTML = `<div class="glow"></div><div class="box"><div class="k">Welcome to</div><div class="yr">${String(yr).split('').map((c, i) => `<span style="animation-delay:${(.35 + i * .13).toFixed(2)}s">${c}</span>`).join('')}</div><div class="msg">Happy New Year! 🥂</div></div>`;
+    document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('show'));
+    const c = document.createElement('canvas'); c.className = 'gxt-fx'; c.style.zIndex = '2147483641'; document.body.appendChild(c); const x = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; x.setTransform(d, 0, 0, d, 0, 0);
+    const C = ['#F6DC8C', '#E8C062', '#C9982C', '#FFF1C9', '#D9DBE1', '#B8BAC4'], P = [];
+    for (let i = 0; i < 150; i++) P.push({ x: Math.random() * W, y: -20 - Math.random() * 320, vx: (Math.random() - .5) * .8, vy: 1.3 + Math.random() * 1.9, w: 5 + Math.random() * 5, h: 8 + Math.random() * 6, r: Math.random() * 6.3, vr: (Math.random() - .5) * .2, f: Math.random() * 6.3, vf: .08 + Math.random() * .12, c: C[i % C.length] });
+    const burst = (bx, by) => { for (let i = 0; i < 42; i++) { const a = Math.PI * 2 * i / 42, v = 2 + Math.random() * 2.2; P.push({ sp: 1, x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: C[i % 4], rr: 1.2 + Math.random() }); } };
+    [[W * .25, H * .3], [W * .75, H * .28], [W * .5, H * .2]].forEach(([bx, by], k) => setTimeout(() => burst(bx, by), 500 + k * 350));
+    const t0 = performance.now(); const step = now => { x.clearRect(0, 0, W, H);
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i];
+        if (p.sp) { p.x += p.vx; p.y += p.vy; p.vx *= .96; p.vy = p.vy * .96 + .04; p.l -= .014; if (p.l <= 0) { P.splice(i, 1); continue; } x.globalAlpha = p.l; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.rr, 0, 7); x.fill(); continue; }
+        p.x += p.vx + Math.sin(p.f) * .4; p.y += p.vy; p.r += p.vr; p.f += p.vf; if (p.y > H + 20) { P.splice(i, 1); continue; }
+        x.save(); x.globalAlpha = .95; x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.f)); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+      x.globalAlpha = 1; if (now - t0 < 9000 && P.length) requestAnimationFrame(step); else c.remove(); };
+    requestAnimationFrame(step); setTimeout(() => { o.classList.add('hide'); setTimeout(() => o.remove(), 1000); }, 5200); }
   /* ---------- holiday theme ---------- */
   let cur = '', H = { nodes: [], fx: null }, B = { chip: null, m: null };
   const clear = () => { if (H.fx) H.fx.stop(); H.nodes.forEach(n => n && n.remove()); H = { nodes: [], fx: null }; document.documentElement.removeAttribute('data-gxtheme'); };
@@ -398,10 +498,11 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
   function apply() {
     const t = pick(); if (t === cur && H.nodes.length) return; clear(); cur = t; if (!t || !document.body) { layout(); return; }
     const d = TH[t]; document.documentElement.setAttribute('data-gxtheme', t);
-    const s = document.createElement('div'); s.className = 'gxt-strip'; s.setAttribute('aria-hidden', 'true'); s.style.background = d.strip; document.body.appendChild(s); H.nodes.push(s);
+    const s = t === 'newyear' ? ornEl(Number(today.slice(0, 4)) + (today.slice(5) >= '12-01' ? 1 : 0), 'balloon') : document.createElement('div'); if (t !== 'newyear') { s.className = 'gxt-strip'; s.setAttribute('aria-hidden', 'true'); s.style.background = d.strip; } document.body.appendChild(s); H.nodes.push(s);
     H.fx = particles(d.fx);
-    if (ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));
+    if (t !== 'newyear' && ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));   // New Year: tanpa chip, cukup ornamen header
     H.nodes.push(mascot(t, M[d.m], d.say, d.n.replace(/^\S+\s/, '') + ' mascot', t === 'xmas'));
+    if (t === 'newyear' && ss.get('gx-ny-cd') !== today) H.nodes.push(nyCountdown(Number(today.slice(0, 4)) + (md >= '12-01' ? 1 : 0), () => ss.set('gx-ny-cd', today)));
     layout();
   }
 

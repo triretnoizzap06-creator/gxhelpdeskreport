@@ -42,6 +42,7 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
+    ['2026-12-30', 'all', 'Tema New Year: balon <b>2027</b> emas + percikan kembang api di header, <b>countdown</b> di pojok kanan, terompet silver-gold. Jam 00:00 → "Happy New Year 2027" 🥂'],
     ['2026-12-30', 'all', 'Pengingat ulang tahun di Directory pakai nama panggilan.'],
     ['2026-12-30', 'all', 'Helpdesk Directory: dipisah per tim (<b>Account Manager</b> | <b>Helpdesk</b>) + tag <b>Intern</b>.'],
     ['2026-12-30', 'all', 'Ulang tahun alumni Helpdesk (Bagas 3 Jan, Bayu 17 Jan) tetap diingatkan tiap tahun di Directory & ucapan dashboard.'],

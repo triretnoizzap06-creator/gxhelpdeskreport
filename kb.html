@@ -306,7 +306,7 @@ function materi() {
       tk = t => new Set(nrm(t).split(' ').filter(w => w.length > 2)), J = (a, b) => { let i = 0; a.forEach(x => b.has(x) && i++); return i / (a.size + b.size - i || 1); };
     const NN = L.filter(x => String(x.id).startsWith('n-') && !x.hideAuto);
     L.filter(x => !String(x.id).startsWith('n-') && !x.hideAuto).forEach(c => { const tc = tk(c.title); if (!tc.size) return; let best = null, bs = 0;
-      NN.forEach(n => { if (n.hideAuto) return; const v = J(tc, tk(n.title)); if (v > bs) { bs = v; best = n; } });
+      NN.forEach(n => { if (n.hideAuto || isDispatch(n) !== isDispatch(c)) return; const v = J(tc, tk(n.title)); if (v > bs) { bs = v; best = n; } });
       if (best && bs >= 0.65) { best.hideAuto = 1; best.twinOf = c.id; c.notion = best.notion; c.edited = best.edited; c.twin = best.id; if ((best.quiz || []).length) c.quiz = (c.quiz || []).concat(best.quiz); } }); }
   /* Info Helpdesk vs Info Dispatcher: materi Dispatcher (judul / bagian Notion "INFO Dispatcher") pindah ke kategori Info Dispatcher */
   L.forEach(x => { x.title = cleanT(x.title); const c = cat6(x); if (c) x.cat = c; else x.out = 1; });
@@ -571,7 +571,9 @@ function rt(r) {
 }
 const rtTxt = r => (r || []).map(x => x[0]).join('');
 const fileSrc = u => String(u || '').startsWith('block:') ? '/api/todo?kb=img&b=' + encodeURIComponent(u.slice(6)) : safeUrl(u);
-function blocksHtml(N) { return QIS(blocksHtml0(N)); }
+/* 🔒 password / credential di halaman Notion tidak ditampilkan di Knowledge Base */
+const maskPw = h => String(h).replace(/((?:pass(?:word)?|pwd|kata sandi)\s*(?:<\/?[a-z][^>]*>\s*)*[:=]\s*(?:<\/?[a-z][^>]*>\s*)*)([^<\s][^<]*)/gi, '$1•••••• <span style="color:var(--muted);font-size:12px">(minta ke SPV)</span>');
+function blocksHtml(N) { return maskPw(QIS(blocksHtml0(N))); }
 function blocksHtml0(N) {
   const out = []; let i = 0; N = N || [];
   while (i < N.length) { const n = N[i];

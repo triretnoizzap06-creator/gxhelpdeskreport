@@ -55,32 +55,18 @@ window.KB_MATERI = [
     { q: 'Status mana yang masuk proses Investigated H+1?', o: ['New & In Progress', 'No Resp BC 2 & No Resp After Connected', 'No Resp BC 1', 'Done'], a: 1, e: 'Investigated H+1 dilakukan untuk No Resp BC 2 dan No Resp After Connected.' },
     { q: 'Customer tidak merespons, tapi traffic internet sudah normal saat dicek H+1. Statusnya…', o: ['Unresolved', 'Tetap In Progress', 'Done (Solved by Our Side)', 'No Resp BC 1'], a: 2, e: 'Solved by Our Side → status diubah menjadi Done.' },
   ] },
-{ id: 'keyword-qiscus', cat: 'helpdesk', title: 'Keyword Template Qiscus Helpdesk', src: N('30d9b0fbceac8184b5efff365c48bd18'),
-  summary: 'Daftar keyword template broadcast Qiscus beserta fungsi dan parameternya.',
-  body: `> Broadcast saat ini memakai nomor **361-736-822**.
-## Follow up general
-- **fu_helpdesk_ind_new / fu_helpdesk_eng_new** — follow up langsung ke customer oleh Helpdesk (assign sesuai klasifikasi case).
-## Billing & invoice (random assign)
-- **konfirmasi_tagihan_resend_invoice** — konfirmasi tagihan & kirim ulang invoice.
-- **resend_invoice_helpdesk** — permintaan resend invoice (Inet Aman).
-## Jadwal & kunjungan teknisi (random assign)
-- **arrival_estimasi_today** — kunjungan teknisi hari ini + konfirmasi 1 jam sebelum datang.
-- **arrival_estimasi_tentative** — WO {{1}} sudah terjadwal tapi estimasi masih tentative (besok/lusa). {{1}} = nomor WO/tiket.
-## Survey request Sales
-- **fu_survey_schedule** — follow up jadwal survey dari Sales (random assign).
-- **hasil_kunjungan_teknisi_new** — informasi hasil kunjungan (CC/Helpdesk/CSO sesuai case).
-## Akses & credential
-- **detail_mygx_hd** — khusus Helpdesk. {{1}} CID / User ID, {{2}} email, {{3}} password; {{4}}–{{6}} mengikuti pola yang sama.
-## Wiredown / Gamas
-- **fu_terdeteksi_wd_new** — customer terdeteksi WD, minta cek kelistrikan/sambungan kabel.
-- **fu_jadwal_wd_eng_new / fu_jadwal_wd_indo_new** — jadwal WD: {{1}} nomor WO, {{2}} ketersediaan jadwal, {{3}} estimasi jadwal lanjutan.
-- **template_gamas_general_1** — Gamas general + link tracker.
-- **back_normal** — broadcast dari Dispatcher.`,
+{ id: 'keyword-qiscus', cat: 'helpdesk', title: 'Keyword Template Qiscus Helpdesk', local: 1, src: N('30d9b0fbceac8184b5efff365c48bd18'),   // isi lokal: hanya template milik Helpdesk (template Dispatcher ada di materi Info Dispatcher)
+  summary: 'Keyword template Qiscus yang dipakai tim Helpdesk.',
+  body: `> Broadcast saat ini memakai nomor **361-736-822**. Template Dispatcher (SPK, aktivasi, wiredown, gamas, back_normal, dll.) ada di materi **Info Dispatcher**.
+## Template Helpdesk
+- **fu_helpdesk_general_new_ind** — follow up general (Bahasa Indonesia). Assign sesuai klasifikasi case, isi parameter sesuai nama agent.
+- **fu_helpdesk_general_new_english** — follow up general (English). Assign sesuai klasifikasi case, isi parameter sesuai nama agent.
+- **fu_bc2_hd**`,
   quiz: [
-    { q: 'Template untuk mengirim ulang invoice sekaligus konfirmasi tagihan adalah…', o: ['resend_invoice_helpdesk', 'konfirmasi_tagihan_resend_invoice', 'detail_mygx_hd', 'fu_survey_schedule'], a: 1, e: 'konfirmasi_tagihan_resend_invoice dipakai untuk follow up konfirmasi tagihan dan kirim ulang invoice.' },
-    { q: 'Parameter {{1}} pada arrival_estimasi_tentative berisi…', o: ['Nama customer', 'Nomor Work Order / Tiket', 'Tanggal kunjungan', 'UID'], a: 1, e: '{{1}} = nomor Work Order / Tiket.' },
-    { q: 'Template detail_mygx_hd digunakan oleh…', o: ['Dispatcher', 'Random assign', 'Helpdesk', 'CTSO'], a: 2, e: 'detail_mygx_hd khusus untuk follow up oleh tim Helpdesk.' },
-    { q: 'Template untuk customer yang terdeteksi wiredown agar cek kelistrikan di lokasi…', o: ['back_normal', 'fu_terdeteksi_wd_new', 'template_gamas_general_1', 'arrival_estimasi_today'], a: 1, e: 'fu_terdeteksi_wd_new meminta customer mengecek kelistrikan/sambungan kabel.' },
+    { q: 'Template follow up general Helpdesk untuk customer berbahasa Inggris adalah…', o: ['fu_helpdesk_general_new_english', 'fu_helpdesk_general_new_ind', 'back_normal', 'fu_spk_tanpa_lan'], a: 0, e: 'fu_helpdesk_general_new_english = follow up general versi English.' },
+    { q: 'Template follow up general Helpdesk dalam Bahasa Indonesia adalah…', o: ['fu_helpdesk_general_new_ind', 'fu_helpdesk_general_new_english', 'indo_cekin_fdb', 'back_normal'], a: 0, e: 'fu_helpdesk_general_new_ind = follow up general versi Bahasa Indonesia.' },
+    { q: 'Mana yang termasuk template Qiscus milik Helpdesk?', o: ['fu_bc2_hd', 'back_normal', 'fu_spk_tanpa_lan', 'indo_cekin_fdb'], a: 0, e: 'Template Helpdesk: fu_helpdesk_general_new_ind, fu_helpdesk_general_new_english, dan fu_bc2_hd.' },
+    { q: 'Parameter pada template fu_helpdesk_general_new_ind diisi dengan…', o: ['Nama agent', 'Nomor WO', 'UID customer', 'Nomor antrian'], a: 0, e: 'Template follow up general Helpdesk: isi parameter sesuai nama agent.' },
   ] },
 { id: 'sop-operational-rules', cat: 'helpdesk', title: 'SOP Operational Rules Helpdesk & CC Piket', src: N('3229b0fbceac803db321d30ef6880ecd'),
   summary: 'Aturan handling case Customer Support dan SOP follow up request dari Sales (flow 13 Maret 2026).',
@@ -1171,13 +1157,6 @@ S('sop-flow-helpdesk', [
   ['Customer belum merespons broadcast, sehingga case belum ada perkembangan. Seberapa sering GX Connect tetap wajib di-update?', ['Paling lambat setiap 3 jam', 'Paling lambat setiap 1 jam', 'Paling lambat setiap 6 jam', 'Hanya saat customer membalas'], 0, 'Update GX Connect wajib maksimal setiap 3 jam, termasuk ketika customer belum merespons.'],
   ['Saat Investigated H+1 customer tetap tidak merespons, tetapi traffic internetnya sudah normal. Status akhir case ini apa?', ['Done (Solved by Our Side)', 'Unresolved', 'No Resp After Connected', 'No Resp BC 2'], 0, 'Traffic normal tanpa konfirmasi customer dicatat Solved by Our Side dan case menjadi Done. Unresolved hanya bila masalah masih ada.'],
   ['Sales melaporkan customer wiredown tetapi tidak menyertakan foto ONU. Apa langkah pertama yang tepat?', ['Broadcast untuk cek kondisi listrik', 'Langsung membuat ticket WO teknisi', 'Mengecek jadwal tim Wiredown dulu', 'Mengirim case ke CTSO untuk dicek'], 0, 'Tanpa foto ONU, pastikan dulu kondisi listrik di lokasi lewat broadcast. WO dibuat setelah LOS terkonfirmasi.'],
-]);
-S('keyword-qiscus', [
-  ['Customer menanyakan tagihannya dan sekaligus meminta invoice dikirim ulang. Template Qiscus mana yang paling sesuai?', ['konfirmasi_tagihan_resend_invoice', 'resend_invoice_helpdesk', 'arrival_estimasi_tentative', 'fu_helpdesk_without_uid'], 0, 'konfirmasi_tagihan_resend_invoice menggabungkan konfirmasi tagihan dan kirim ulang invoice. resend_invoice_helpdesk hanya untuk kirim ulang (Inet Aman).'],
-  ['WO customer sudah terjadwal, tetapi estimasi kedatangan teknisi masih besok atau lusa. Template mana yang kamu kirim?', ['arrival_estimasi_tentative', 'arrival_estimasi_today', 'fu_jadwal_wd_indo_new', 'fu_survey_schedule'], 0, 'Estimasi yang belum pasti memakai arrival_estimasi_tentative, dengan {{1}} berisi nomor WO atau ticket.'],
-  ['Customer lupa akun MyGX dan kamu perlu mengirim CID, email, dan password-nya. Template mana yang dipakai Helpdesk?', ['detail_mygx_hd', 'fu_helpdesk_eng_new', 'hasil_kunjungan_teknisi_new', 'back_normal'], 0, 'detail_mygx_hd khusus Helpdesk: {{1}} CID atau User ID, {{2}} email, {{3}} password.'],
-  ['Monitoring menunjukkan customer terdeteksi wiredown dan kamu ingin memintanya mengecek listrik serta kabel. Template apa yang dipakai?', ['fu_terdeteksi_wd_new', 'fu_jadwal_wd_indo_new', 'template_gamas_general_1', 'back_normal'], 0, 'fu_terdeteksi_wd_new untuk meminta pengecekan kelistrikan dan sambungan kabel. fu_jadwal_wd dipakai setelah jadwal WO tersedia.'],
-  ['Kamu mengirim template fu_jadwal_wd_indo_new ke customer. Parameter {{2}} pada template itu diisi dengan apa?', ['Ketersediaan jadwal', 'Nomor WO', 'Estimasi jadwal lanjutan', 'Nama teknisi'], 0, 'Pada fu_jadwal_wd_indo_new: {{1}} nomor WO, {{2}} ketersediaan jadwal, {{3}} estimasi jadwal lanjutan.'],
 ]);
 S('sop-operational-rules', [
   ['Sales meminta dibuatkan WO internal yang tidak memerlukan konfirmasi ke customer. Bagaimana kamu menanganinya?', ['Langsung membuat OT atau WO', 'Broadcast ke customer dulu', 'Meminta Sales membuat sendiri', 'Meneruskan ke CC Piket'], 0, 'Permintaan yang murni internal langsung di-handle (OT/WO) tanpa broadcast ke customer.'],

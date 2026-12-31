@@ -306,6 +306,11 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
 .pn-up{margin-top:10px;border-top:1px solid var(--line,#E5E5EA);padding-top:8px;display:flex;flex-direction:column;gap:2px}.pn-up b{font-size:12px;color:var(--muted,#6E6E73)}.pn-up button{display:flex;gap:8px;border:0;background:none;text-align:left;padding:5px 4px;border-radius:8px;font:13px inherit;font-family:inherit;cursor:pointer;color:inherit}.pn-up button:hover{background:rgba(127,127,127,.08)}.pn-up span{font-weight:800;min-width:48px}
 .pn-ed{display:flex;flex-direction:column;gap:8px}.pn-eh{display:flex;align-items:center;gap:10px}.pn-eh b{text-transform:capitalize}.pn-st{margin-left:auto;font-size:12px;color:var(--muted,#6E6E73)}.pn-ed textarea{width:100%;min-height:200px;border:1px solid var(--line,#E5E5EA);border-radius:14px;padding:12px;font:14px/1.5 inherit;font-family:inherit;resize:vertical;box-sizing:border-box}.pn-ft{font-size:11.5px;color:var(--muted,#6E6E73)}
 @media (max-width:760px){.pn-g{grid-template-columns:1fr}}
+main.wide{max-width:1640px}
+.lay{display:flex;flex-direction:column}.lay-c{order:1;min-width:0}.lay-l{order:2}.lay-r{order:3}
+@media (min-width:1280px){main{max-width:1640px}.lay{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:22px;align-items:start}.lay-l{order:0;grid-column:1;grid-row:1;position:sticky;top:76px}.lay-c{grid-column:2;grid-row:1}.lay-r{grid-column:3;grid-row:1;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
+  .lay-l .vr-card{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.lay-l .vr-card .btn{width:100%;justify-content:center}.lay-l .vr-ic{width:40px;height:40px}.lay-l .vr-tx p{font-size:12.5px}
+  .lay-r .tools{margin-top:0}.lay-r .trow{grid-template-columns:1fr;gap:4px}.lay-r .trow.head{display:none}}
 </style>
 </head>
 <body class="booting">
@@ -315,24 +320,28 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
   <div class="hero"><div class="ic" id="heroIc">🎧</div><div><h1 id="title"></h1><p id="sub"></p></div>
     <label class="who"><span id="whoL">I am:</span> <select id="me"></select><span id="acct" class="acct"></span><button class="btn" id="teamBtn" type="button" title="Add / remove team members">👥 Team</button></label></div>
   <div id="nudge"></div>
+  <div class="lay"><div class="lay-c">
   <section class="office"><div class="tools-h"><h2>Virtual Office</h2><span class="sp"></span><span class="ofl"><i style="background:#2F9E44"></i>All clear <i style="background:#E8590C"></i>Tasks open <i style="background:#E03131"></i>Overdue <i style="background:#D97706"></i>Putri Izza</span><button class="btn" id="offPause" type="button">⏸ Pause</button></div>
     <div class="ofbar"><span id="ofPres" class="ofbar" style="margin:0"></span><span class="sp" style="flex:1"></span><span class="ofz"><span class="vseg"><button class="btn" type="button" data-view="3d">🧊 3D</button><button class="btn" type="button" data-view="2d">🗺 2D</button></span><button class="btn o3only" type="button" id="ofVibe" title="Auto-rotate">🌀 Vibe Mode</button><button class="btn" id="ofZout" type="button" aria-label="Zoom out">−</button><b id="ofZoomL">100%</b><button class="btn" id="ofZin" type="button" aria-label="Zoom in">+</button><button class="btn" id="ofZfit" type="button">Fit</button><button class="btn" id="ofZme" type="button">📍 Me</button></span></div><div class="ofscroll"><div class="ofc" id="ofc"></div><div class="ofpad" aria-label="Kontrol peta"><button type="button" data-pan="0,-1" aria-label="Geser ke atas">▲</button><button type="button" data-pan="-1,0" aria-label="Geser ke kiri">◀</button><button type="button" data-pan="1,0" aria-label="Geser ke kanan">▶</button><button type="button" data-pan="0,1" aria-label="Geser ke bawah">▼</button><button type="button" class="z" id="ofZin2" aria-label="Zoom in">＋</button><button type="button" class="z" id="ofZout2" aria-label="Zoom out">－</button><button type="button" class="o3only r" data-rot="1" aria-label="Rotate left">⟲</button><button type="button" class="o3only r" data-rot="-1" aria-label="Rotate right">⟳</button></div></div><p class="ofh">Helpdesk, AM &amp; Putri Izza in one office 🏢 · drag to spin it 360°, Ctrl + scroll or pinch to zoom · click a desk or person to peek their desk · click the floor (or use arrow keys / WASD) to walk around 🕹️ · set ☕ break or 📅 meeting and your avatar heads there.</p></section>
+  <div id="pnote"></div>
+  <div id="tdy"></div>
   <section class="board" id="board"><div class="tools-h"><h2>Tasks from Teammates</h2><span class="sp"></span><span id="bState" style="font-size:12px;color:var(--muted)">Assign a task to a teammate or send one to Putri Izza. New tasks show up in the 🔔 at the top.</span><button id="nAdd" type="button" hidden></button><button class="btn pri" id="btAdd" type="button">+ New Task</button></div>
     <div class="xsec"><div class="xsec-h"><h2>Team Tasks</h2><span class="cnt" id="btCnt"></span></div><div id="btList"></div></div></section>
-  <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
-  <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
   <div id="desks" hidden></div><button id="myDesk" type="button" hidden></button>
   <div id="banner"></div><div id="sched"></div>
   <div class="kpis" id="kpis"></div>
   <div class="bar" id="filter"></div>
-  <div id="tdy"></div>
-  <div id="pnote"></div>
   <div id="handover"></div>
   <div id="list"></div>
+  </div><aside class="lay-l" aria-label="Reports">
+  <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
+  <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
+  </aside><aside class="lay-r" aria-label="Tools & Access">
   <section class="tools"><div class="tools-h"><h2>Tools &amp; Access</h2><span class="sp"></span><span id="tState"></span><button class="btn hidden" id="tEdit">✎ Edit Tools</button><button class="btn hidden" id="tLogin">🔒 SPV Login to Edit</button></div>
     <div id="tUnlock"></div><div id="tools"></div></section>
+  </aside></div>
 </main>
 <div class="toast" id="toast"></div>
 <script>

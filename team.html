@@ -473,7 +473,7 @@ function pwCell(it) {
 /* 🔗 Quick Links = gabungan semua link (tanpa akun) dari tiap grup + Quick Links, paling atas di kolom kanan */
 const GXC = 'https://gxcsconnect.globalxtreme-solutions.net/';
 function quickHtml(G) { const L = [], seen = new Set(), key = (n, u) => String(n).toLowerCase().replace(/\s+/g, ' ').trim() + '|' + String(u).replace(/\/login$/, '/').replace(/\/+$/, '');
-  G.forEach((g, gi) => g.items.forEach((it, ii) => { if (isAcct(it)) return; let u = safeUrl(it.url) || (/^\//.test(it.url || '') ? it.url : ''); if (/^https:\/\/gxcsconnect\.globalxtreme-solutions\.net\/login\/?$/.test(u)) u = GXC;
+  G.forEach((g, gi) => g.items.forEach((it, ii) => { if (isAcct(it)) return; let u = safeUrl(it.url) || (/^\//.test(it.url || '') ? it.url : ''); if (/^https:\/\/gxcsconnect\.globalxtreme-solutions\.net\/login\/?$/.test(u)) u = GXC; if (/cso workspace/i.test(it.name || '')) { u = 'https://cso-workspace.dps.globalxtreme.net'; it = { ...it, note: '' }; }
     const k = key(it.name, u); if (seen.has(k)) return; seen.add(k); L.push({ it, u, gi, ii }); }));
   if (!L.some(x => x.u === GXC)) L.unshift({ it: { name: 'GX Connect' }, u: GXC });
   if (!L.length) return '';

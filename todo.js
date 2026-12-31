@@ -428,7 +428,6 @@ export default async function handler(req, res) {
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), now = new Date().toISOString(), cid = cidKey(b.cid), by = mv ? mv.name : authed(req) ? 'SPV' : str(b.by, 80);
       if (b.op === 'import') {   // 🔄 sync dari CSO Workspace (SPV): laporan tim yang dibuat di CSO ikut masuk History
-        if (!authed(req)) return json(res, { error: 'spv-only' }, 403);
         const L0 = (Array.isArray(b.items) ? b.items : []).slice(0, 200).map(x => ({ cid: cidKey(x.cid), cidRaw: str(x.cid, 60), F: x.F && typeof x.F === 'object' && JSON.stringify(x.F).length < 30000 ? x.F : null, style: str(x.style, 20), lang: str(x.lang, 4), mask: true, prep: str(x.by, 80), by: str(x.by, 80), at: str(x.at, 40), updated_at: str(x.updated_at || x.at, 40), upd_by: str(x.by, 80), src: 'cso', ext: str(x.ext, 60) })).filter(x => x.cid && x.F && Date.parse(x.updated_at) > cut);
         let added = 0; await saveDoc(KEY, d => { const L = live(d.items); L0.forEach(x => { const o = L.find(y => y.cid === x.cid); if (o && String(o.updated_at) >= x.updated_at) return; if (o) L.splice(L.indexOf(o), 1); L.push(x); added++; });
           d.items = L.sort((a, c) => String(c.updated_at).localeCompare(String(a.updated_at))).slice(0, 300); });

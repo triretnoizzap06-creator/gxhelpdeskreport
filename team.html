@@ -310,7 +310,7 @@ main.wide{max-width:1640px}
 .vrep .vr-tx p{display:none}.vrep .vr-card{cursor:pointer}
 .lay{display:flex;flex-direction:column}.lay-c{order:1;min-width:0}.lay-l{order:2}.lay-r{order:3}
 @media (min-width:1280px){main{max-width:1640px}.lay{display:grid;grid-template-columns:260px minmax(0,1fr) 340px;gap:22px;align-items:start}.lay-l{order:0;grid-column:1;grid-row:1;position:sticky;top:76px}.lay-c{grid-column:2;grid-row:1}.lay-r{grid-column:3;grid-row:1;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
-  .lay-l .tboard .tools-h{flex-wrap:wrap}.lay-l .tboard .tools-h h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.lay-l .ios-search{min-width:0;flex:1 1 100%;order:3}.lay-l #tbWho.ios-seg{grid-template-columns:1fr;gap:8px}.lay-l .tbp{padding:9px 12px}
+  .lay-l .tboard .tools-h{flex-wrap:wrap}.lay-l .tboard .tools-h h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.lay-l .ios-search{min-width:0;flex:1 1 100%;order:3}.lay-l #tbWho.ios-seg{grid-template-columns:1fr;gap:8px}.lay-l .tbp{padding:9px 12px}.tbp.tball{display:block;text-align:center;font-weight:600;font-size:13px;color:var(--muted);border-style:dashed}
   .lay-l .vr-card{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.lay-l .vr-card .btn{width:100%;justify-content:center}.lay-l .vr-ic{width:40px;height:40px}.lay-l .vr-tx p{font-size:12.5px}
   .lay-r .tools{margin-top:0}.lay-r .trow{grid-template-columns:1fr;gap:4px}.lay-r .trow.head{display:none}}
 </style>
@@ -1267,7 +1267,7 @@ async function dop(b, quiet) {
 /* ---------- Templates board (gaya sticky notes — semua template terlihat sekaligus) ---------- */
 /* urutan template: 📌 pinned dulu → urutan manual (tekan & geser) → paling sering di-copy */
 const tplSort = (a, b) => (!!b.t.pin - !!a.t.pin) || ((a.t.ord ?? 1e9) - (b.t.ord ?? 1e9)) || (b.t.uses || 0) - (a.t.uses || 0) || String(b.t.updated_at || '').localeCompare(String(a.t.updated_at || ''));
-const TB = { who: '', q: '' };   // '' = closed: templates open only after clicking a person (or searching)
+const TB = { who: '', q: '', all: false };   // '' = closed: templates open only after clicking a person (or searching)
 /* klik di mana saja dalam kotak template = Copy (kecuali tombol pin/edit/hapus/geser, link, atau saat sedang memblok teks) */
 const tapCopy = (e, c) => Date.now() - (window.__qSorted || 0) < 600 || e.target.closest('button,a,input,textarea,select,[data-qgrip]') || String((window.getSelection && getSelection()) || '').trim() ? null : c.querySelector('[data-qcopy]');
 function tplCards(L, q, showOwner) {
@@ -1278,14 +1278,15 @@ function tplCards(L, q, showOwner) {
 function renderTboard() {
   const el = $('#tboard'); if (!el) return; const R = CFG.roster.map(([f, k]) => [f, k]);   // team members only (no Everyone / Putri Izza folder)
   const mine = AUTH.mem ? AUTH.mem.name : ME, R2 = [...R.filter(r => r[0] === mine), ...R.filter(r => r[0] !== mine)];
-  $('#tbWho').innerHTML = [...R2.map(([f, k]) => `<button class="tbp" type="button" data-tbw="${esc(f)}" aria-expanded="false"><span class="av">${esc((f === 'SPV' ? 'P' : k || f).slice(0, 1).toUpperCase())}</span><span class="nm">${esc(f === 'SPV' ? 'Putri Izza' : k)}${f === mine ? ' <i>· you</i>' : ''}</span><small>${(deskOf(f).tpls || []).length} templates</small><b class="chev">›</b></button>`)].join('');
+  const R3 = mine && R2.some(r => r[0] === mine) && !TB.all ? R2.filter(r => r[0] === mine) : R2;   // default: folder sendiri saja, tim lain lewat "See all teams"
+  $('#tbWho').innerHTML = [...R3.map(([f, k]) => `<button class="tbp" type="button" data-tbw="${esc(f)}" aria-expanded="false"><span class="av">${esc((f === 'SPV' ? 'P' : k || f).slice(0, 1).toUpperCase())}</span><span class="nm">${esc(f === 'SPV' ? 'Putri Izza' : k)}${f === mine ? ' <i>· you</i>' : ''}</span><small>${(deskOf(f).tpls || []).length} templates</small><b class="chev">›</b></button>`), ...(mine && R2.length > 1 && R2.some(r => r[0] === mine) ? [`<button class="tbp tball" type="button" data-tball>${TB.all ? 'Show only mine' : 'See all teams (' + (R2.length - 1) + ')'}</button>`] : [])].join('');
   const q = TB.q.toLowerCase(), L = [];
   el.innerHTML = ''; if (TNP.open) renderTnp(); return;   // templates open in their own page (like a Notes folder), never inline on the dashboard
   R.forEach(([f]) => { if (!q && TB.who !== '*' && TB.who !== f) return; (deskOf(f).tpls || []).forEach(t => { if (!q || (t.title + ' ' + t.text + ' ' + (t.cat || '')).toLowerCase().includes(q)) L.push({ t, f }); }); });
   L.sort(tplSort);
   el.innerHTML = tplCards(L, q, TB.who === '*' || q);
 }
-$('#tbWho').addEventListener('click', e => { const b = e.target.closest('[data-tbw]'); if (b) openTnp(b.dataset.tbw); });
+$('#tbWho').addEventListener('click', e => { if (e.target.closest('[data-tball]')) { TB.all = !TB.all; return renderTboard(); } const b = e.target.closest('[data-tbw]'); if (b) openTnp(b.dataset.tbw); });
 /* ---------- Template page (iOS Notes style): folder → list of notes → one note ---------- */
 const TNP = { open: false, who: '*', note: null, q: '' };
 function tnpPeople() { return CFG.roster.map(([f, k]) => [f, k]); }

@@ -42,7 +42,7 @@
   /* 🆕 What's New — catatan perubahan dashboard. Tambah entri BARU DI ATAS setiap kali upload update.
      a: 'all' = semua orang · 'team' = tim Helpdesk/AM (+SPV) · 'spv' = hanya halaman SPV */
   const CHANGES = [
-    ['2026-12-31', 'all', '📅 <b>Heads up</b> libur: H-3 sampai hari H muncul info libur nasional <b>+ hari suci Bali</b> (Galungan, Kuningan, Saraswati, Pagerwesi, Tumpek, Pengerupukan/Nyepi/Ngembak Geni) di pojok kiri atas — bisa digeser/ditutup.'],
+    ['2026-12-31', 'all', '🌺 Tema <b>hari suci Bali</b> tampil otomatis di hari H: Penampahan & Umanis Galungan, Saraswati, Banyu Pinaruh, Pagerwesi, Tumpek (Wariga/Krulut/Kandang/Wayang/Landep), Pengerupukan & Ngembak Geni — selain Galungan, Kuningan & Nyepi.'],
     ['2026-12-31', 'all', 'Knowledge Base: materi Administrasi dirapikan (Proforma & Invoice dll. tampil isinya sendiri), materi baru <b>Post Payment</b>, CRM User Guide diringkas, foto <b>Head Division</b>, quiz <b>Org Chart & Head Division</b>, tombol back bertingkat. Take out: Changing Customer Data, Reactivation Account, Follow Up User Blokir, Promo Padel. <b>ONBOARDING NEW COMER</b>: Administrasi 2 hari, Teknis 1 hari, Dispatcher 2 hari + <b>Pre-Test per Day</b>. Quiz & pre-test 🔒 hanya bisa dibuka dengan akses SPV & tanpa animasi tema.'],
     ['2026-12-30', 'all', 'Tema New Year: balon <b>2027</b> emas + percikan kembang api di header, <b>countdown</b> di pojok kanan, terompet silver-gold. Jam 00:00 → "Happy New Year 2027" 🥂'],
     ['2026-12-30', 'all', 'Pengingat ulang tahun di Directory pakai nama panggilan.'],

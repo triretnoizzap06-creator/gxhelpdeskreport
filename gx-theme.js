@@ -42,6 +42,23 @@
                  strip: 'linear-gradient(90deg,#854D0E,#CA8A04 50%,#15803D)', chip: 'linear-gradient(135deg,#854D0E,#CA8A04)', fg: '#FFFFFF' },
     kuningan:  { n: '🌼 Kuningan',         g: 'Happy Kuningan 🌼',                    say: 'Rahajeng Kuningan! 🌼', m: 'penjor2', fx: ['petal', '#FDE68A', '#FACC15', '#FFFFFF'],
                  strip: 'linear-gradient(90deg,#A16207,#EAB308 50%,#A16207)', chip: 'linear-gradient(135deg,#A16207,#EAB308)', fg: '#1C1917' },
+    /* 🌺 hari suci Bali lainnya (siklus Pawukon 210 hari + sekitar Nyepi) — tema tampil di hari H */
+    penampahan: { n: '🎋 Penampahan Galungan', g: 'Rahajeng Penampahan Galungan 🎋', say: 'Besok Galungan! 🎋', m: 'penjor', fx: ['petal', '#FFFFFF', '#FDE68A', '#FBBF24'],
+                 strip: 'linear-gradient(90deg,#854D0E,#CA8A04 50%,#15803D)', chip: 'linear-gradient(135deg,#854D0E,#CA8A04)', fg: '#FFFFFF' },
+    umanis:    { n: '🎋 Umanis Galungan',  g: 'Rahajeng Umanis Galungan 🎋',         say: 'Rahajeng Galungan! 🎋', m: 'penjor', fx: ['petal', '#FFFFFF', '#FDE68A', '#FBBF24'],
+                 strip: 'linear-gradient(90deg,#854D0E,#CA8A04 50%,#15803D)', chip: 'linear-gradient(135deg,#854D0E,#CA8A04)', fg: '#FFFFFF' },
+    saraswati: { n: '📚 Saraswati',        g: 'Rahajeng Saraswati 📚🪷',              say: 'Om Saraswati ya namah 🪷', m: 'lotus', fx: ['petal', '#FFFFFF', '#FDE68A', '#FBCFE8'],
+                 strip: 'linear-gradient(90deg,#F5F5F4,#FDE68A 50%,#F5F5F4)', chip: 'linear-gradient(135deg,#78716C,#A8A29E)', fg: '#FFFFFF' },
+    pinaruh:   { n: '💧 Banyu Pinaruh',    g: 'Rahajeng Banyu Pinaruh 💧',            say: 'Rahajeng Banyu Pinaruh 💧', m: 'lotus', fx: ['petal', '#BAE6FD', '#FFFFFF', '#7DD3FC'],
+                 strip: 'linear-gradient(90deg,#0369A1,#38BDF8 50%,#0369A1)', chip: 'linear-gradient(135deg,#0369A1,#0EA5E9)', fg: '#FFFFFF' },
+    pagerwesi: { n: '🌼 Pagerwesi',        g: 'Rahajeng Pagerwesi 🌼',                say: 'Rahajeng Pagerwesi! 🌼', m: 'penjor2', fx: ['petal', '#FDE68A', '#FACC15', '#FFFFFF'],
+                 strip: 'linear-gradient(90deg,#A16207,#EAB308 50%,#A16207)', chip: 'linear-gradient(135deg,#A16207,#EAB308)', fg: '#1C1917' },
+    tumpek:    { n: '🌿 Tumpek',           g: 'Rahajeng Tumpek 🌿',                   say: 'Rahajeng Tumpek! 🌿', m: 'penjor2', fx: ['petal', '#BBF7D0', '#FDE68A', '#FFFFFF'],
+                 strip: 'linear-gradient(90deg,#166534,#CA8A04 50%,#166534)', chip: 'linear-gradient(135deg,#166534,#15803D)', fg: '#FFFFFF' },
+    pengerupukan: { n: '🔥 Pengerupukan',  g: 'Rahajeng Pengerupukan 🔥 · besok Nyepi', say: 'Ogoh-ogoh malam ini! 🔥', m: 'candle', fx: ['spark', '#FB923C'],
+                 strip: 'linear-gradient(90deg,#7C2D12,#EA580C 50%,#7C2D12)', chip: 'linear-gradient(135deg,#7C2D12,#C2410C)', fg: '#FFF7ED' },
+    ngembak:   { n: '🙏 Ngembak Geni',     g: 'Rahajeng Ngembak Geni 🙏',             say: 'Selamat Tahun Baru Saka 🙏', m: 'candle', fx: ['star', '#FDE68A'],
+                 strip: 'linear-gradient(90deg,#0F172A,#CA8A04 50%,#0F172A)', chip: 'linear-gradient(135deg,#1E293B,#334155)', fg: '#FDE68A' },
     merdeka:   { n: '🇮🇩 Independence Day', g: 'Happy Independence Day! 🇮🇩', say: 'Merdeka! 🇮🇩', m: 'flag',  fx: ['confetti', '#DC2626', '#FFFFFF', '#F87171'],
                  strip: 'linear-gradient(180deg,#DC2626 0 50%,#FFFFFF 50%)', chip: 'linear-gradient(135deg,#B91C1C,#DC2626)', fg: '#FFFFFF' },
     ibu:       { n: '💐 Mother’s Day',     g: 'Happy Mother’s Day! 💐',               say: 'Love you, Mom! 💗', m: 'mom',  fx: ['petal', '#FBCFE8', '#F9A8D4', '#FDA4AF'],
@@ -59,9 +76,13 @@
   };
   const LEBARAN = { 2027: '2027-03-10', 2028: '2028-02-27' /* 2028 = perkiraan, cek SKB saat terbit */ };
   const pawukon = () => { const d = Math.round((Date.parse(today) - Date.parse('2026-06-17')) / 864e5), m = ((d % 210) + 210) % 210;   // Galungan 17 Jun 2026
-    return m === 0 ? 'galungan' : m === 10 ? 'kuningan' : ''; };
+    const TP = { 0: 'galungan', 10: 'kuningan', 209: 'penampahan', 1: 'umanis', 136: 'saraswati', 137: 'pinaruh', 140: 'pagerwesi', 185: 'tumpek', 45: 'tumpek', 80: 'tumpek', 115: 'tumpek', 150: 'tumpek' };   // Tumpek Wariga −25 = 185, Krulut, Kandang, Wayang, Landep
+    if (TP[m]) TUMPEK = { 185: 'Wariga', 45: 'Krulut', 80: 'Kandang', 115: 'Wayang', 150: 'Landep' }[m] || '';
+    return TP[m] || ''; };
+  let TUMPEK = '';
+  const nyepiAdj = () => { const k = Object.keys(DATED).find(d => DATED[d] === 'nyepi'); if (!k) return ''; const n = Math.round((Date.parse(today) - Date.parse(k)) / 864e5); return n === -1 ? 'pengerupukan' : n === 1 ? 'ngembak' : ''; };
   const auto = () => {
-    const day = DATED[today] || pawukon() || FIXED[md]; if (day) return day;            // the holiday itself always wins
+    const day = DATED[today] || pawukon() || nyepiAdj() || FIXED[md]; if (day) return day;            // the holiday itself always wins
     if (md >= '12-16' && md <= '12-29') return 'xmas';
     if (md >= '12-30') return 'newyear';   // 30–31 Des: countdown di pojok kanan · 1 Jan: Happy New Year
     if (md >= '08-10' && md <= '08-16') return 'merdeka';
@@ -170,13 +191,6 @@
 @media (max-width:640px){.gxt-cd{top:auto;bottom:16px;right:12px}.gxt-hny .yr span{font-size:72px}}
 html.gxt-quiet .gxt-cd,html.gxt-quiet .gxt-hny{display:none!important}
 html.gxt-quiet .gxt-bunt{display:none!important}
-html.gxt-quiet .gxt-hu{display:none!important}
-.gxt-hu{position:fixed;top:68px;left:16px;z-index:2147483560;display:flex;align-items:flex-start;gap:10px;padding:9px 8px 9px 12px;border-radius:16px;background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(0,0,0,.08);box-shadow:0 10px 30px rgba(0,0,0,.08);font-family:-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;max-width:340px;cursor:grab;user-select:none;-webkit-user-select:none;animation:gxtIn .5s cubic-bezier(.2,1.3,.4,1)}
-.gxt-hu .ic{font-size:18px;line-height:1.2}.gxt-hu .tx{display:flex;flex-direction:column;gap:3px;min-width:0}.gxt-hu small{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#8E9099}
-.gxt-hu b{font-size:13px;font-weight:600;color:#1D1D1F;line-height:1.3}.gxt-hu .when{font-weight:800}.gxt-hu i{font-style:normal;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:4px;white-space:nowrap;vertical-align:1px}
-.gxt-hu i.bali{background:#FEF3C7;color:#92400E}.gxt-hu i.nat{background:#FEE2E2;color:#B91C1C}
-.gxt-hu>button{border:0;background:rgba(0,0,0,.05);color:#6E6E73;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:11px;flex:none}
-@media (max-width:640px){.gxt-hu{top:auto;bottom:16px;left:12px;max-width:calc(100vw - 24px)}}
 @media (prefers-reduced-motion:reduce){.gxt-m *,.gxt-chip{animation:none!important}}
 html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.gxt-quiet .gxt-m{display:none!important}
 @media print{.gxt-strip,.gxt-fx,.gxt-chip,.gxt-m{display:none!important}}`;
@@ -507,7 +521,7 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     const d = TH[t]; document.documentElement.setAttribute('data-gxtheme', t);
     const s = t === 'newyear' ? ornEl(Number(today.slice(0, 4)) + (today.slice(5) >= '12-01' ? 1 : 0), 'balloon') : document.createElement('div'); if (t !== 'newyear') { s.className = 'gxt-strip'; s.setAttribute('aria-hidden', 'true'); s.style.background = d.strip; } document.body.appendChild(s); H.nodes.push(s);
     H.fx = particles(d.fx);
-    if (t !== 'newyear' && ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));   // New Year: tanpa chip, cukup ornamen header
+    if (t !== 'newyear' && ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(t === 'tumpek' && TUMPEK ? 'Rahajeng Tumpek ' + TUMPEK + ' 🌿' : d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));   // New Year: tanpa chip, cukup ornamen header
     H.nodes.push(mascot(t, M[d.m], d.say, d.n.replace(/^\S+\s/, '') + ' mascot', t === 'xmas'));
     if (t === 'newyear' && ss.get('gx-ny-cd') !== today) H.nodes.push(nyCountdown(Number(today.slice(0, 4)) + (md >= '12-01' ? 1 : 0), () => ss.set('gx-ny-cd', today)));
     layout();
@@ -524,30 +538,8 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     if (!ss.get('gx-bday-cf')) { ss.set('gx-bday-cf', '1'); setTimeout(() => particles(['confetti', '#F5C518', '#FF6B6B', '#4DABF7', '#51CF66', '#CC5DE8', '#FF922B'], true), 250); }
     layout();
   }
-  /* ---------- 📅 Heads up: libur nasional + hari suci Bali (H-3 s/d hari H) ----------
-     Libur nasional = SKB 3 Menteri 2027 (DATED + tanggal tetap). Hari suci Bali dihitung dari siklus Pawukon 210 hari
-     (patokan Galungan 17 Jun 2026) + Nyepi (Pengerupukan H-1, Ngembak Geni H+1). Purnama/Tilem & Siwaratri belum (ikut kalender saka). */
-  const NAT = { newyear: 'Tahun Baru', isra: 'Isra Mi’raj', imlek: 'Imlek', nyepi: 'Nyepi', lebaran: 'Idul Fitri', easter: 'Paskah', adha: 'Idul Adha', waisak: 'Waisak', hijri: 'Tahun Baru Islam', maulid: 'Maulid Nabi', merdeka: 'HUT RI', xmas: 'Natal' };
-  const BALI_PW = [[-25, 'Tumpek Wariga'], [-1, 'Penampahan Galungan'], [0, 'Galungan'], [1, 'Umanis Galungan'], [10, 'Kuningan'], [45, 'Tumpek Krulut'], [80, 'Tumpek Kandang'], [115, 'Tumpek Wayang'], [136, 'Saraswati'], [137, 'Banyu Pinaruh'], [140, 'Pagerwesi'], [150, 'Tumpek Landep']];
-  const addD = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
-  function holidaysIn(from, days) { const out = [], to = addD(from, days);
-    const add = (d, n, k) => { if (d >= from && d <= to) out.push({ d, n, k }); };
-    Object.entries(DATED).forEach(([d, k]) => add(d, NAT[k] || k, k === 'nyepi' ? 'bali' : 'nat'));
-    [y, y + 1].forEach(yy => { [['01-01', 'Tahun Baru'], ['05-01', 'Hari Buruh'], ['06-01', 'Hari Lahir Pancasila'], ['08-17', 'HUT RI'], ['12-25', 'Natal']].forEach(([m, n]) => add(yy + '-' + m, n, 'nat')); });
-    Object.entries(DATED).filter(([, k]) => k === 'easter').forEach(([d]) => { add(addD(d, -2), 'Wafat Isa Almasih', 'nat'); add(addD(d, 39), 'Kenaikan Isa Almasih', 'nat'); });
-    Object.entries(DATED).filter(([, k]) => k === 'nyepi').forEach(([d]) => { add(addD(d, -1), 'Pengerupukan (ogoh-ogoh)', 'bali'); add(addD(d, 1), 'Ngembak Geni', 'bali'); });
-    const g0 = Date.parse('2026-06-17'), n0 = Math.floor((Date.parse(from) - g0) / 864e5 / 210) - 1;
-    for (let c = n0; c <= n0 + 2; c++) BALI_PW.forEach(([o, n]) => add(addD('2026-06-17', c * 210 + o), n, 'bali'));
-    const seen = new Set(); return out.filter(x => { const k = x.d + x.n; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.d.localeCompare(b.d)); }
-  window.gxHolidays = holidaysIn;
-  function headsUp() { if (!document.body || ss.get('gx-hu') === today) return; const L = holidaysIn(today, 3); if (!L.length) return;
-    const rel = d => { const n = Math.round((Date.parse(d) - Date.parse(today)) / 864e5); return n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : n === 2 ? 'Lusa' : new Date(Date.parse(d)).toLocaleDateString('id-ID', { weekday: 'long' }); };
-    const e = document.createElement('div'); e.className = 'gxt-hu'; e.setAttribute('role', 'status'); e.title = 'Drag to move';
-    e.innerHTML = `<span class="ic">📅</span><span class="tx"><small>Heads up</small>${L.slice(0, 3).map(x => `<b><span class="when">${esc(rel(x.d))}</span> ${esc(x.n)} <i class="${x.k}">${x.k === 'bali' ? 'Hari suci Bali' : 'Libur nasional'}</i></b>`).join('')}</span><button type="button" aria-label="Close">✕</button>`;
-    e.querySelector('button').onclick = ev => { ev.stopPropagation(); e.remove(); ss.set('gx-hu', today); };
-    document.body.appendChild(e); draggable(e, e, 'c-hu'); }
   function start() {
-    apply(); headsUp();
+    apply();
     const demo = Q.get('bday-preview');   // preview only: ?bday-preview=Name
     if (demo) { birthdays(demo.split(',').slice(0, 4).map(n => ({ full_name: n.trim().slice(0, 40) }))); return; }
     if (location.protocol.startsWith('http')) fetch('/api/employees?bday=1', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.items)) birthdays(j.items); }).catch(() => {});

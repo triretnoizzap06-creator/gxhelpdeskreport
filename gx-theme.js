@@ -106,6 +106,8 @@
 .gxt-chip.bd button{background:rgba(0,0,0,.08)}
 @keyframes gxtIn{from{opacity:0;margin-top:-10px}}
 .gxt-m{position:fixed;right:18px;bottom:14px;width:112px;z-index:2147483555;pointer-events:none}
+.gxt-spr{position:fixed;left:18px;bottom:10px;width:90px;height:200px;z-index:2147483555;cursor:grab;user-select:none}.gxt-spr canvas{position:absolute;left:-45px;bottom:52px;width:180px;height:220px;pointer-events:none}.gxt-spr svg{position:absolute;left:5px;bottom:0;width:80px;height:80px}.gxt-spr .sb{transform-origin:40px 72px;animation:gxtSprB .5s ease-in-out infinite alternate}.gxt-spr:not(.on) .sb{animation-duration:1.6s}@keyframes gxtSprB{from{transform:scaleY(1)}to{transform:scaleY(.94) scaleX(1.03)}}
+html.gxt-quiet .gxt-spr{display:none!important}@media (max-width:640px){.gxt-spr{display:none}}@media (prefers-reduced-motion:reduce){.gxt-spr .sb{animation:none}}
 .gxt-m svg{display:block;width:100%;height:auto;pointer-events:auto;cursor:grab;overflow:visible;user-select:none;-webkit-user-select:none}.gxt-chip{cursor:grab;user-select:none;-webkit-user-select:none}
 .gxt-m [class^="k-"],.gxt-m [class*=" k-"]{transform-box:view-box}
 .gxt-m .k-blink,.gxt-m .k-tw,.gxt-m .k-flap{transform-box:fill-box;transform-origin:center}
@@ -425,6 +427,17 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
 
   /* ---------- building blocks ---------- */
   const ss = { get: k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  /* 🎆 animasi ke-2 New Year: maskot air mancur kembang api (pojok kiri bawah) yang nyemprotin percikan warna-warni */
+  function sprayer() { const e = document.createElement('div'); e.className = 'gxt-spr'; e.setAttribute('aria-hidden', 'true'); e.title = 'Drag to move';
+    e.innerHTML = `<canvas width="360" height="440"></canvas><svg viewBox="0 0 80 80"><g class="sb"><path d="M18 34h44l-5 38H23z" fill="#A78BFA" stroke="#5B4A6B" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 46h40M21.5 58h37" stroke="#FFD166" stroke-width="4"/><rect x="14" y="27" width="52" height="10" rx="5" fill="#FF9CC7" stroke="#5B4A6B" stroke-width="2.2"/><circle cx="32" cy="52" r="2.4" fill="#5B4A6B"/><circle cx="48" cy="52" r="2.4" fill="#5B4A6B"/><path d="M36 58q4 4 8 0" fill="none" stroke="#5B4A6B" stroke-width="2" stroke-linecap="round"/><ellipse cx="27" cy="57" rx="3" ry="1.8" fill="#FF8A80" opacity=".6"/><ellipse cx="53" cy="57" rx="3" ry="1.8" fill="#FF8A80" opacity=".6"/></g></svg>`;
+    document.body.appendChild(e); draggable(e, e, 'm-spray');
+    if (RM) return e; const c = e.querySelector('canvas'), x = c.getContext('2d'), d = 2; x.setTransform(d, 0, 0, d, 0, 0); const W = 180, H = 220, P = [], COL = ['#FF6F61', '#FFC233', '#34C38F', '#4DA3FF', '#8B6CF6', '#FF7AB8']; let f = 0;
+    const step = () => { if (!e.isConnected) return; requestAnimationFrame(step); if (document.hidden || document.documentElement.classList.contains('gxt-quiet')) return;
+      f++; const burst = (f % 240) < 150; if (burst) for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * .55, v = 3.2 + Math.random() * 2.4; P.push({ x: W / 2 + (Math.random() - .5) * 6, y: H - 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: COL[(Math.random() * COL.length) | 0], r: 1.5 + Math.random() * 2 }); }
+      x.clearRect(0, 0, W, H); for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vy += .085; p.vx *= .99; p.l -= .011; if (p.l <= 0 || p.y > H) { P.splice(i, 1); continue; }
+        x.globalAlpha = p.l; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); x.globalAlpha = p.l * .4; x.fillRect(p.x - p.vx * 2, p.y - p.vy * 2, 1.2, 1.2); }
+      x.globalAlpha = 1; e.classList.toggle('on', burst); };
+    requestAnimationFrame(step); return e; }
   function mascot(id, svg, say, label, notes) {
     if (ss.get('gx-mascot-off-' + id)) return null;
     const w = document.createElement('div'); w.className = 'gxt-m'; w.setAttribute('role', 'img'); w.setAttribute('aria-label', label);
@@ -474,18 +487,34 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
       const n = Math.max(5, Math.min(11, Math.floor((b - a) / 70)));
       for (let i = 0; i < n; i++) { const x = Math.round(a + (b - a) * (i + .5) / n), len = [10, 22, 14, 28, 8, 18, 24][i % 7]; items.push([x, len, i]); }
       if (/^balloon/.test(ST)) { const txt = String(year).split(''), mid = Math.round((a + b) / 2), w = 34, wide = b - a >= 420, rose = ST === 'balloon2';
-        const G = k => rose ? ['url(#gxr)', 'url(#gxch)', 'url(#gxr)', 'url(#gxch)'][k] : 'url(#gxg)';
+        const G = k => rose ? ['url(#gxr)', 'url(#gxch)', 'url(#gxr)', 'url(#gxch)'][k] : 'url(#gxlv)';
         out += txt.map((ch, k) => { const x = Math.round(mid + (k - 1.5) * w), y = 40 + [0, 3, -1, 2][k];
-          return `<g class="ob" style="animation-delay:-${(k * .7).toFixed(1)}s"><path d="M${x} ${y + 2}q-3 6 1 11t-1 10" fill="none" stroke="#C9A24A" stroke-width=".9"/>
-            <text x="${x}" y="${y}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Nunito',Inter,-apple-system,sans-serif" font-size="38" font-weight="900" fill="${G(k)}" stroke="${rose ? '#B97A6A' : '#A8842A'}" stroke-width="1.4" stroke-linejoin="round" paint-order="stroke">${ch}</text>
+          return `<g class="ob" style="animation-delay:-${(k * .7).toFixed(1)}s"><path d="M${x} ${y + 2}q-3 6 1 11t-1 10" fill="none" stroke="#B9A7D6" stroke-width="1"/>
+            <text x="${x}" y="${y}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Nunito',Inter,-apple-system,sans-serif" font-size="38" font-weight="900" fill="${G(k)}" stroke="${rose ? '#B97A6A' : '#5B4A6B'}" stroke-width="1.4" stroke-linejoin="round" paint-order="stroke">${ch}</text>
             <text x="${x}" y="${y}" text-anchor="middle" font-family="'Arial Rounded MT Bold','Nunito',Inter,-apple-system,sans-serif" font-size="38" font-weight="900" fill="url(#gxs)" class="shn" style="animation-delay:${(k * .25).toFixed(2)}s">${ch}</text>
             <ellipse cx="${x - 6}" cy="${y - 22}" rx="2.2" ry="4.5" fill="#fff" opacity=".7" transform="rotate(-20 ${x - 6} ${y - 22})"/></g>`; }).join('');
-        const side = [[mid - 2.6 * w, 12, 'disco'], [mid - 3.5 * w, 22, 'star'], [mid + 2.6 * w, 16, 'disco'], [mid + 3.5 * w, 9, 'star']];
-        (wide ? side : []).forEach(([x, len, kind], k) => { x = Math.round(x); out += hang(x, len, kind === 'disco' ? disco(x, len, 8) : star(x, len, 9, '#D4AF37'), k + 4); });
+        /* 🎀 garland ilustrasi (warna hidup, gaya flat + outline lembut): tali manik + ornamen gantung di kiri-kanan 2027 */
+        const K = 'stroke="#5B4A6B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"', C = { co: '#FF8A80', mi: '#6FD6B0', sk: '#74B9FF', li: '#A78BFA', bu: '#FFD166', pe: '#FFB085', pk: '#FF9CC7' };
+        const P = [
+          () => `<rect x="-3" y="-16" width="6" height="4" rx="1.5" fill="${C.bu}" ${K}/><circle r="13" fill="url(#gxdl)" ${K}/><g clip-path="url(#gxcb)" stroke="#fff" stroke-width="1" opacity=".8"><path d="M-13 -6H13M-13 0H13M-13 6H13M-6 -13V13M0 -13V13M6 -13V13"/></g>`,
+          () => `<rect x="-13" y="-10" width="26" height="22" rx="6" fill="${C.pk}" ${K}/><rect x="-15" y="-14" width="30" height="7" rx="3.5" fill="#FFC2DC" ${K}/><path d="M0 -14V12" stroke="${C.bu}" stroke-width="4"/><path d="M0 -14c-4-7-12-6-8 0zM0 -14c4-7 12-6 8 0z" fill="${C.bu}" ${K}/><circle cx="-6" cy="2" r="1.5" fill="#5B4A6B"/><circle cx="6" cy="2" r="1.5" fill="#5B4A6B"/><path d="M-3 6q3 3 6 0" fill="none" ${K}/>`,
+          () => `<g transform="rotate(-22)"><path d="M-8 -16L8 -16L4 16L-4 16Z" fill="${C.mi}" ${K}/><path d="M-7 -7H7M-5.5 4H5.5" stroke="${C.pk}" stroke-width="3"/></g><circle cx="15" cy="-10" r="2.4" fill="${C.co}"/><rect x="17" y="0" width="4" height="4" rx="1" fill="${C.bu}"/><circle cx="12" cy="8" r="2" fill="${C.li}"/>`,
+          () => `<ellipse cx="-9" cy="-4" rx="9" ry="11" fill="${C.co}" ${K}/><ellipse cx="9" cy="-6" rx="9" ry="11" fill="${C.sk}" ${K}/><ellipse cx="0" cy="2" rx="9" ry="11" fill="${C.bu}" ${K}/><ellipse cx="-3" cy="-3" rx="2" ry="3.5" fill="#fff"/>`,
+          () => `<path d="M4 -15A15 15 0 1 0 15 8A11 11 0 1 1 4 -15Z" fill="${C.bu}" ${K}/><path d="M-6 -1q2 -2 4 0M-1 6q2.5 2.5 5 0" fill="none" ${K}/>`,
+          () => `<path d="M-13 -14H13L2 0V14M-7 14H8" fill="none" ${K}/><path d="M-13 -14H13L2 0Z" fill="${C.sk}" ${K}/><circle cx="7" cy="-15" r="4" fill="${C.co}" ${K}/>`,
+          () => `<path d="M-12 0H12L9 14H-9Z" fill="${C.li}" ${K}/><path d="M-13 0c0-12 26-12 26 0c-3 3-6-2-9 1c-3 3-5-2-8 0c-3 2-6-2-9-1z" fill="#FFC2DC" ${K}/><circle cy="-11" r="3.4" fill="${C.co}" ${K}/><circle cx="-4" cy="6" r="1.4" fill="#5B4A6B"/><circle cx="4" cy="6" r="1.4" fill="#5B4A6B"/>`,
+          () => `<g transform="rotate(14)"><path d="M0 -17C7 -11 7 5 4 10H-4C-7 5 -7 -11 0 -17Z" fill="#EEF4FF" ${K}/><circle cy="-4" r="3.6" fill="${C.sk}" ${K}/><path d="M-4 6L-9 12V5M4 6L9 12V5" fill="${C.co}" ${K}/><path d="M-2.5 11L0 18L2.5 11" fill="${C.bu}"/></g>`,
+          () => `<rect x="-4" y="-19" width="8" height="4" rx="1.5" fill="${C.li}" ${K}/><rect x="-11" y="-15" width="22" height="28" rx="10" fill="${C.pe}" ${K}/><path d="M-11 -4H11M-11 4H11" stroke="${C.bu}" stroke-width="2"/><ellipse rx="4" ry="6" fill="#FFF3C4" class="gl"/>`,
+          () => `<path d="M0 0c-7-10-18-8-13 1 2 5 9 4 13-1zM0 0c7-10 18-8 13 1-2 5-9 4-13-1z" fill="${C.li}" ${K}/><circle r="3.6" fill="${C.pk}" ${K}/><path d="M-2.5 3l-5 15M2.5 3l5 15" stroke="${C.li}" stroke-width="3" stroke-linecap="round"/>`];
+        const pend = (x, len, k) => `<g class="og" style="transform-origin:${x}px 0px;animation-delay:-${(k * .61 % 4).toFixed(2)}s"><line x1="${x}" y1="4" x2="${x}" y2="${len}" stroke="#B9A7D6" stroke-width="1.1"/><g transform="translate(${x} ${len + 14}) scale(.86)">${P[k % P.length]()}</g></g>`;
+        const lo = a + 26, hiL = mid - 2.4 * w, loR = mid + 2.4 * w, hi = b - 26, sp = 64, LEN = [8, 16, 4, 20, 10, 14];
+        let k0 = 0; for (let x = hiL - sp / 2; x > lo; x -= sp) out += pend(Math.round(x), LEN[k0 % 6], k0++);
+        for (let x = loR + sp / 2; x < hi; x += sp) out += pend(Math.round(x), LEN[k0 % 6], k0++);
+        out = `<path d="M${a} 3 ${Array.from({ length: Math.ceil((b - a) / 44) }, (_, i) => `Q${a + i * 44 + 22} 12 ${a + (i + 1) * 44} 3`).join(' ')}" fill="none" stroke="#C9B6FF" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round"/>` + out;
         e._spk = wide ? [[mid - 4.4 * w, 22], [mid + 4.4 * w, 18], [mid - 5.4 * w, 40], [mid + 5.3 * w, 38]] : [[mid - 2.9 * w, 22], [mid + 2.9 * w, 20]]; }
       else items.forEach(([x, len, i]) => { if (ST === 'disco') out += hang(x, len, i % 3 === 1 ? star(x, len, 8, '#D4AF37') : disco(x, len, i % 2 ? 7 : 9), i);
         else out += hang(x, len, i % 3 === 0 ? moon(x, len, 8) : star(x, len, i % 2 ? 8 : 10, i % 2 ? '#E5E7EB' : 'url(#gxg)'), i); });
-      e._spk = e._spk || []; e.innerHTML = `<svg viewBox="0 0 ${W} 64" style="height:64px"><defs><radialGradient id="gxd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#C9CBD3"/><stop offset="1" stop-color="#6B6E7A"/></radialGradient><linearGradient id="gxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".35" stop-color="#E9C25A"/><stop offset=".6" stop-color="#C99A2E"/><stop offset="1" stop-color="#F3D77E"/></linearGradient><linearGradient id="gxr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE1D6"/><stop offset=".45" stop-color="#E8A99A"/><stop offset="1" stop-color="#F6CFC2"/></linearGradient><linearGradient id="gxch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".45" stop-color="#E6D2A8"/><stop offset="1" stop-color="#F7EBCF"/></linearGradient><linearGradient id="gxs" x1="0" y1="0" x2="1" y2="0"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient>${[7, 8, 9].map(r => `<clipPath id="gxc${r}"><circle cx="${r}" cy="${r}" r="${r}"/></clipPath>`).join('')}</defs>${out}</svg>`;
+      e._spk = e._spk || []; e.innerHTML = `<svg viewBox="0 0 ${W} 64" style="height:64px"><defs><radialGradient id="gxd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#C9CBD3"/><stop offset="1" stop-color="#6B6E7A"/></radialGradient><linearGradient id="gxlv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9CC7"/><stop offset=".35" stop-color="#A78BFA"/><stop offset=".7" stop-color="#74B9FF"/><stop offset="1" stop-color="#6FD6B0"/></linearGradient><radialGradient id="gxdl" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#E3D8FF"/><stop offset="1" stop-color="#A78BFA"/></radialGradient><clipPath id="gxcb"><circle r="13"/></clipPath><linearGradient id="gxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".35" stop-color="#E9C25A"/><stop offset=".6" stop-color="#C99A2E"/><stop offset="1" stop-color="#F3D77E"/></linearGradient><linearGradient id="gxr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE1D6"/><stop offset=".45" stop-color="#E8A99A"/><stop offset="1" stop-color="#F6CFC2"/></linearGradient><linearGradient id="gxch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".45" stop-color="#E6D2A8"/><stop offset="1" stop-color="#F7EBCF"/></linearGradient><linearGradient id="gxs" x1="0" y1="0" x2="1" y2="0"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient>${[7, 8, 9].map(r => `<clipPath id="gxc${r}"><circle cx="${r}" cy="${r}" r="${r}"/></clipPath>`).join('')}</defs>${out}</svg>`;
       e._pts = e._spk; e._spk = null; glitter(e); };
     requestAnimationFrame(draw); setTimeout(() => document.contains(e) && draw(), 1500); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => document.contains(e) && draw(), 150); }); return e; }
 
@@ -537,6 +566,7 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     H.fx = particles(d.fx);
     if (t !== 'newyear' && ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(t === 'tumpek' && TUMPEK ? 'Rahajeng Tumpek ' + TUMPEK + ' 🌿' : d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));   // New Year: tanpa chip, cukup ornamen header
     H.nodes.push(mascot(t, M[d.m], d.say, d.n.replace(/^\S+\s/, '') + ' mascot', t === 'xmas'));
+    if (t === 'newyear') H.nodes.push(sprayer());
     if (t === 'newyear' && ss.get('gx-ny-cd') !== today) H.nodes.push(nyCountdown(Number(today.slice(0, 4)) + (md >= '12-01' ? 1 : 0), () => ss.set('gx-ny-cd', today)));
     layout();
   }

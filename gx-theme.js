@@ -444,6 +444,20 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
 
 
   const spark = (n = 14) => `<span class="gxt-spk">${Array.from({ length: n }, (_, k) => `<i style="transform:rotate(${(k * 360 / n).toFixed(1)}deg);animation-delay:-${(Math.random() * .7).toFixed(2)}s"></i>`).join('')}<b></b></span>`;
+  /* 🎆 Glitter burst (opsi A): ledakan partikel emas-silver dengan ekor jatuh pelan di kiri-kanan balon 2027 */
+  function glitter(e) { let c = e._c; if (!c) { e._c = c = document.createElement('canvas'); c.className = 'gxt-gl'; c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:64px;pointer-events:none'; }
+    e.appendChild(c); const d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = 64; c.width = W * d; c.height = H * d; const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    if (e._gl) return; e._gl = 1; if (RM) return;
+    const G = ['#E9C25A', '#F6DC8C', '#C99A2E', '#FFF1C9'], S = ['#D9DBE1', '#B8BAC4', '#FFFFFF', '#E9C25A'], P = []; let f = 0, k = 0;
+    const burst = () => { const pts = e._pts || []; if (!pts.length) return; const [bx, by] = pts[k++ % pts.length], col = Math.random() < .6 ? G : S, n = 34 + (Math.random() * 14 | 0);
+      for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n + Math.random() * .12, v = 1.3 + Math.random() * 1.7; P.push({ x: bx, y: Math.min(by, 40), vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, c: col[i % col.length], r: .9 + Math.random() * 1.3 }); } };
+    const step = () => { if (!e.isConnected) return; requestAnimationFrame(step); const c = e._c, x = c.getContext('2d');
+      if (document.hidden || document.documentElement.classList.contains('gxt-quiet')) return;
+      const w = c.width / d; x.clearRect(0, 0, w, H); if (f++ % 48 === 0) burst();
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy * .97 + .03; p.l -= .013; if (p.l <= 0) { P.splice(i, 1); continue; }
+        x.globalAlpha = p.l; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); x.globalAlpha = p.l * .35; x.fillRect(p.x - p.vx * 3, p.y - p.vy * 3, 1, 1); }
+      x.globalAlpha = 1; };
+    requestAnimationFrame(step); }
   /* 🎆 New Year: ornamen di header — balon foil 2027 emas + disco ball + bintang + percikan kembang api, otomatis cari ruang kosong di header */
   function ornEl(year, ST) {
     const e = document.createElement('div'); e.className = 'gxt-bunt gxt-orn'; e.setAttribute('aria-hidden', 'true');
@@ -472,7 +486,7 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
       else items.forEach(([x, len, i]) => { if (ST === 'disco') out += hang(x, len, i % 3 === 1 ? star(x, len, 8, '#D4AF37') : disco(x, len, i % 2 ? 7 : 9), i);
         else out += hang(x, len, i % 3 === 0 ? moon(x, len, 8) : star(x, len, i % 2 ? 8 : 10, i % 2 ? '#E5E7EB' : 'url(#gxg)'), i); });
       e._spk = e._spk || []; e.innerHTML = `<svg viewBox="0 0 ${W} 64" style="height:64px"><defs><radialGradient id="gxd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#C9CBD3"/><stop offset="1" stop-color="#6B6E7A"/></radialGradient><linearGradient id="gxg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".35" stop-color="#E9C25A"/><stop offset=".6" stop-color="#C99A2E"/><stop offset="1" stop-color="#F3D77E"/></linearGradient><linearGradient id="gxr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE1D6"/><stop offset=".45" stop-color="#E8A99A"/><stop offset="1" stop-color="#F6CFC2"/></linearGradient><linearGradient id="gxch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6E0"/><stop offset=".45" stop-color="#E6D2A8"/><stop offset="1" stop-color="#F7EBCF"/></linearGradient><linearGradient id="gxs" x1="0" y1="0" x2="1" y2="0"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient>${[7, 8, 9].map(r => `<clipPath id="gxc${r}"><circle cx="${r}" cy="${r}" r="${r}"/></clipPath>`).join('')}</defs>${out}</svg>`;
-      e._spk.forEach(([x, y], k) => { const d = document.createElement('div'); d.innerHTML = spark(k < 2 ? 16 : 12); const sp = d.firstChild; sp.classList.add('fwk'); sp.style.left = Math.round(x) + 'px'; sp.style.top = y + 'px'; sp.style.animationDelay = `-${(k * .9).toFixed(1)}s`; e.appendChild(sp); }); e._spk = null; };
+      e._pts = e._spk; e._spk = null; glitter(e); };
     requestAnimationFrame(draw); setTimeout(() => document.contains(e) && draw(), 1500); let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => document.contains(e) && draw(), 150); }); return e; }
 
   /* 🎆 New Year countdown di pojok kanan (30–31 Des) → tengah malam: "2027" besar + confetti emas/silver → pill "Happy New Year" */

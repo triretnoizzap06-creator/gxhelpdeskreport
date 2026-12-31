@@ -171,6 +171,11 @@ pre.ncode{background:#111827;color:#E5E7EB;border-radius:10px;padding:12px 14px;
 /* 🏢 Org chart CS Division (foto dari CSO Workspace) */
 .orgc{margin:4px 0 22px;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--card)}.orgc .oh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:12px}.orgc .oh b{font-size:15px}.orgc .oh span{color:var(--muted);font-size:12px}
 .opre{border:1px solid #F5C518;background:#FFFBEB;border-radius:12px;padding:10px 12px;margin:2px 0 10px}.opre .oph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.opre .oph b{font-size:14px}.opre .oph span{font-size:12px;color:var(--muted);flex:1;min-width:160px}
+.kbb{position:relative;display:inline-flex}.kbb #kbBell{position:relative}.kbb #kbDot{position:absolute;top:5px;right:6px;width:8px;height:8px;border-radius:50%;background:#FF3B30;box-shadow:0 0 0 2px #fff}
+.kbpop{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,calc(100vw - 24px));max-height:420px;overflow:auto;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.14);z-index:60;padding:6px;text-align:left}
+.kbph{display:flex;flex-direction:column;padding:8px 10px 6px}.kbph b{font-size:14px}.kbph span{font-size:12px;color:var(--muted)}
+.kbpi{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;color:inherit;text-decoration:none}.kbpi:hover{background:var(--soft,#F5F5F7)}.kbpi b{font-size:13px;font-weight:600}.kbpi span{font-size:11.5px;color:var(--muted)}.kbpe{margin:8px 10px;color:var(--muted);font-size:13px}
+.kgrp{margin:14px 0 8px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}.kgrp span{font-weight:600;font-size:11.5px;background:var(--soft,#F2F2F5);border-radius:999px;padding:1px 8px;margin-left:4px}
 .hds .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}.hds .hp[data-hup]{cursor:pointer}.hds .hp[data-hup]:hover img,.hds .hp[data-hup]:hover i{outline:2px solid #F5C518;outline-offset:2px}
 .orgc .hd{display:flex;justify-content:center;margin-bottom:6px}.orgc .ln{width:2px;height:16px;background:var(--line);margin:0 auto 10px}
 .orgc .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:start}.orgc .col{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft)}
@@ -197,7 +202,7 @@ details.nfull{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;
 <header class="top">
   <a href="/"><img class="logo lt" src="wordmark.png" alt="GlobalXtreme"><img class="logo dk" src="wordmark-white.png" alt="GlobalXtreme"></a>
   <div class="sp"></div>
-  <a class="btn" href="#quiz" style="background:#F5C518;border-color:#F5C518;color:#111">🎯 Quiz 🔒</a><a class="btn hide-sm" href="/dashboard-helpdesk">Dashboard Helpdesk</a><a class="btn hide-sm" href="/dashboard-am">Dashboard AM</a><a class="btn" href="/">Beranda</a>
+  <span class="kbb"><button class="btn" id="kbBell" type="button" title="Materi yang baru diupdate" aria-label="Notifikasi materi baru diupdate">🔔<i id="kbDot" hidden></i></button><div class="kbpop" id="kbPop" hidden></div></span><a class="btn" href="#quiz" style="background:#F5C518;border-color:#F5C518;color:#111">🎯 Quiz 🔒</a><a class="btn hide-sm" href="/dashboard-helpdesk">Dashboard Helpdesk</a><a class="btn hide-sm" href="/dashboard-am">Dashboard AM</a><a class="btn" href="/">Beranda</a>
 </header>
 <main>
   <div id="home">
@@ -262,6 +267,8 @@ const KB6 = [['helpdesk', 'Info Helpdesk', 'SOP, template & alur kerja Helpdesk 
 const CAT6_DROP = /org ?chart|divisi|\bkpi\b|observation|absensi|absence|salary|gx employee|barcode|kecelakaan|sakit|^shift \d|cso scheduling|calendly|grooming|lobby|personal record|teguran|performance team|pindah ke workspace|kebijakan absensi|^2026$|untitled|tugas shift|policy|peran tim|customer service team/i;
 function cat6(x) { const t = (x.title || '') + ' ' + (x.id || ''), sec = x.notion ? String((NT.pages[sectionOf(x.notion)] || {}).t || '') : '';
   if (x.keep6) return x.keep6;
+  if (/kelengkapan administrasi|maintenance fee/i.test(x.title || '')) return 'admin';   // teman se-topik: request & biaya administrasi
+  if (/migrasi whatsapp/i.test(x.title || '')) return 'helpdesk';
   if (x.cat === 'org' || /^org-(divisi-gx|cs-division)$/.test(x.id || '')) return 'helpdesk';   // Org chart Head Division & CS Division tetap tampil (di Info Helpdesk)   // materi KB yang sengaja dipertahankan (KPI Q3, Observation Q3)
   if (/tugas shift|^kpi$|performance team/i.test(sec) || /promo free router|cashier|daily cashier report|\bdcr\b|shift guide|tidak di ?gunakan|^tools\b|tools ?(&|dan|and) ?(acc?ess|akses)/i.test(x.title || '')) return '';
   if (/tmrw/i.test(t + ' ' + sec)) return 'tmrw';
@@ -636,6 +643,26 @@ function card(x, q) {
   return `<button class="mat" data-open="${esc(x.id)}"${hid ? ' style="opacity:.45"' : ''}><span class="ed"><span class="btn sm" data-medit="${esc(x.id)}">Edit</span></span>
     <b>${cleanI(x.icon) ? esc(cleanI(x.icon)) + ' ' : ''}${hl(x.title, q)}</b><p>${snippet(x, q)}</p><span class="meta"><span class="pill c-${x.cat}">${esc(CATNAME[x.cat] || x.cat)}</span>${x.notion && x.edited ? `<span class="pill npill">🕑 ${esc(fdate(x.edited))}</span>` : ''}${(x.quiz || []).length ? scorePill(x) : ''}${hid ? '<span class="pill" style="color:#DC2626">dihapus</span>' : ''}</span></button>`;
 }
+/* 🗂️ materi per section dikelompokkan dengan "teman"-nya (topik yang sama) — urutan grup = urutan belajar */
+const KGROUPS = {
+  helpdesk: [['SOP & Ticketing', /sop flow|scope|operational rules|pengawalan|sop cases|sop ticket|ticketing|handling guide|keyword template/i], ['Channel & Komunikasi', /service channel|flow handling customer|whatsapp|live chat|greeting|language|nato|nickname|leads/i], ['Account Manager & VIP', /account manager|vip|masterlist|inv vip|intracity/i], ['Organisasi & Performa', /divisi|org chart|kpi|observation/i]],
+  admin: [['Billing & Pembayaran', /billing|pembayaran|post payment|proforma|invoice|faktur|pph/i], ['Grace & Retensi', /grace|bypass|retention|reactivation/i], ['Biaya & Charge', /charge|maintenance fee|price/i], ['Request Administrasi', /kelengkapan|upgrade|e-?form|service location|customer data/i]],
+  dispatcher: [['Gamas & Outage', /gamas|outage/i], ['Wiredown & Perbaikan', /wiredown|\bwd\b|power|perbaikan|garansi|fo maintenance|patrol|reposisi onu|migrasi onu|kunjungan teknisi fo/i], ['Instalasi & Aktivasi', /instalasi|aktivasi|pasang baru|lastmile|slotting|wcm|wo pending/i], ['Template & Handling', /keyword|template|sop handling|flow handling dispatcher|dia monitoring|qiscus/i]],
+  teknis: [['Jaringan & Perangkat', /basic technical|status jaringan|restart|router|garansi/i], ['Email', /email|smtp/i], ['Layanan Teknis', /reposisi|relokasi|lan|crm|technical/i]],
+  product: [['Paket & Layanan', /package|paket|bod|dia\b|intracity|transvision|router spec/i], ['MyGX & Promo', /mygx|promotion|promo/i]] };
+function groupedHtml(k, items, q) { const G = KGROUPS[k]; if (!G || q || KB.edit) return `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>`;
+  const out = G.map(([n]) => [n, []]), rest = []; items.forEach(x => { const i = G.findIndex(([, re]) => re.test(x.title || '')); (i < 0 ? rest : out[i][1]).push(x); });
+  if (rest.length) out.push(['Lainnya', rest]); const L = out.filter(g => g[1].length); if (L.length < 2) return `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>`;
+  return L.map(([n, a]) => `<h3 class="kgrp">${esc(n)} <span>${a.length}</span></h3><div class="mgrid">${a.map(x => card(x, q)).join('')}</div>`).join(''); }
+/* 🔔 notifikasi materi yang baru diupdate (dari Notion) — titik merah sampai dibuka */
+function paintBell(M) { const pop = $('#kbPop'), dot = $('#kbDot'); if (!pop) return;
+  const R = (M || []).filter(x => x.notion && x.edited).sort((a, b) => String(b.edited).localeCompare(String(a.edited))).slice(0, 10);
+  const seen = LS.get('gx-kb-bell', ''); dot.hidden = !R.length || String(R[0].edited) <= seen;
+  pop.innerHTML = `<div class="kbph"><b>🔔 Baru diupdate</b><span>Materi yang terakhir berubah</span></div>${R.length ? R.map(x => `<a class="kbpi" href="#m/${encodeURIComponent(x.id)}"><b>${esc(x.title)}</b><span>${esc(CATNAME[x.cat] || '')} · ${esc(fdate(x.edited))}</span></a>`).join('') : '<p class="kbpe">Belum ada update.</p>'}`;
+  pop.dataset.top = R.length ? String(R[0].edited) : ''; }
+document.addEventListener('click', e => { const b = e.target.closest('#kbBell'), pop = $('#kbPop'); if (!pop) return;
+  if (b) { pop.hidden = !pop.hidden; if (!pop.hidden && pop.dataset.top) { LS.set('gx-kb-bell', pop.dataset.top); $('#kbDot').hidden = true; } return; }
+  if (!e.target.closest('#kbPop') || e.target.closest('.kbpi')) pop.hidden = true; });
 function renderHome() { paintOnbCard();
   const q = $('#q').value.trim(), ql = q.toLowerCase(), HID = new Set(KB.data.materi.hidden || []), M = materi().filter(x => !HID.has(x.id)), DEL = materi().filter(x => HID.has(x.id));
   const chips = [['*', 'Semua', M.length], ...CATS.map(c => [c[0], c[1], M.filter(x => x.cat === c[0]).length])];
@@ -648,7 +675,7 @@ function renderHome() { paintOnbCard();
     const items = M.filter(x => (k === 'am' ? AM_IDS.includes(x.id) : x.cat === k) && match(x, ql));
     if ((ql || !KB.edit) && !items.length) return;
     secs.push(`<section class="ksec" id="sec-${k}"><div class="ksec-h"><h2>${title}</h2><span class="catdesc">${esc(sub)}</span><span class="sp"></span>${KB.edit && k !== 'am' ? (k.startsWith('ns-') ? '<span class="catdesc">🔄 ikut Notion — ubah lewat Notion</span>' : `<button class="btn sm" data-madd="${k}">+ Materi</button><button class="btn sm" data-cren="${k}">Ubah Kategori</button><button class="btn sm danger" data-cdel="${k}">Hapus Kategori</button>`) : ''}</div>
-      ${items.length ? `<div class="mgrid">${items.map(x => card(x, q)).join('')}</div>` : '<div class="empty">Belum ada materi.</div>'}</section>`);
+      ${items.length ? groupedHtml(k, items, q) : '<div class="empty">Belum ada materi.</div>'}</section>`);
   });
   if (KB.filter === 'links') SECT.forEach(([k, title, sub]) => {   // link referensi tidak ditampilkan lagi (hanya 6 kategori materi)
     const items = (KB.data[k] || []).map((a, i) => ({ a, i })).filter(({ a }) => !ql || [a.title, a.desc, a.source, ...(a.tags || [])].join(' ').toLowerCase().includes(ql));
@@ -663,8 +690,7 @@ function renderHome() { paintOnbCard();
     secs.unshift(`<div class="banner" style="background:#EEF2FF;color:#312E81">Mode edit — klik <b>Edit</b> di kartu untuk ubah isi & soal quiz, <b>+ Materi</b> untuk menambah, atau <button class="btn sm" data-cadd="1">+ Kategori Baru</button></div>`);
     if (DEL.length) secs.push(`<section class="ksec"><div class="ksec-h"><h2>Materi Dihapus</h2><span class="catdesc">Tidak tampil untuk tim & tidak dipakai di quiz</span></div><div class="mgrid">${DEL.map(x => `<div class="mat" style="opacity:.6;cursor:default"><b>${esc(x.title)}</b><p>${esc(CATNAME[x.cat] || x.cat)}</p><span class="meta"><button class="btn sm" data-mrestore="${esc(x.id)}">Pulihkan</button>${BASE.some(b => b.id === x.id) ? '' : `<button class="btn sm danger" data-mpurge="${esc(x.id)}">Hapus Permanen</button>`}</span></div>`).join('')}</div></section>`);
   }
-  if (NT.on && !ql && KB.filter === '*' && !KB.edit) { const R = M.filter(x => x.notion && x.edited).sort((a, b) => String(b.edited).localeCompare(String(a.edited))).slice(0, 6);
-    if (R.length) secs.unshift(`<section class="ksec"><div class="ksec-h"><h2>Baru Diupdate</h2><span class="catdesc">Materi yang terakhir berubah</span></div><div class="mgrid">${R.map(x => card(x, '')).join('')}</div></section>`); }
+  paintBell(M);   // "Baru diupdate" pindah ke notifikasi 🔔
   $('#list').innerHTML = secs.join('') || `<div class="empty">Tidak ada yang cocok dengan “${esc(q)}”.</div>`; drawNbar();
 }
 /* ---------- reader + quiz ---------- */

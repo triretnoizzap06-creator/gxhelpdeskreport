@@ -310,7 +310,7 @@ function home() { PRE = LS.get(PRE_K, {});
       <button class="btn pri" id="hCreate">Create Session & Show QR</button></div>
       <div class="h2">Session history</div><div id="sessList" class="panel"><div class="msg" style="border:0;padding:0">Memuat…</div></div>
       <details class="h2d"${QB.open ? ' open' : ''}><summary class="h2">📝 Question Bank — Edit, Add & Delete Questions</summary><div id="bank" class="panel"></div></details>` : ''}
-    ${IS_SPV ? accessPanel() : ''}${accessOpen() ? `<div class="h2">Practice by category</div><p class="lead" style="margin:-4px 0 12px;font-size:13.5px">📝 Mulai dengan <b>Pre-Test</b> (10 soal, tanpa kunci jawaban) untuk ukur pemahaman awal → pelajari materinya → lanjut <b>Quiz</b>. Nilai pre-test & quiz tampil berdampingan.</p><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k], pr = PRE[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${pr ? ` · pre-test ${pr.correct}/${pr.total}` : ''}${b ? ` · best quiz ${b.correct}/${b.total}` : ''}</span><div class="row">${pr ? `<button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button><button class="btn sm ghost" data-pre="${k}" title="Ulangi pre-test">↺ Pre-Test</button>` : `<button class="btn sm y" data-pre="${k}">📝 Pre-Test dulu (10 soal)</button><span class="pre-lock">🔒 Quiz terbuka setelah pre-test</span>`}</div></div>`; }).join('')}</div>` : lockHtml()}`;
+    ${IS_SPV ? accessPanel() : ''}${accessOpen() ? `<div class="h2">Practice by category</div><p class="lead" style="margin:-4px 0 12px;font-size:13.5px">📝 Mulai dengan <b>Pre-Test</b> (20 soal, tanpa kunci jawaban) untuk ukur pemahaman awal → pelajari materinya → lanjut <b>Quiz</b>. Nilai pre-test & quiz tampil berdampingan.</p><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k], pr = PRE[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${pr ? ` · pre-test ${pr.correct}/${pr.total}` : ''}${b ? ` · best quiz ${b.correct}/${b.total}` : ''}</span><div class="row">${pr ? `<button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button><button class="btn sm ghost" data-pre="${k}" title="Ulangi pre-test">↺ Pre-Test</button>` : `<button class="btn sm y" data-pre="${k}">📝 Pre-Test dulu (20 soal)</button><span class="pre-lock">🔒 Quiz terbuka setelah pre-test</span>`}</div></div>`; }).join('')}</div>` : lockHtml()}`;
   $('#joinF').onsubmit = e => { e.preventDefault(); const c = $('#pinIn').value.trim().toUpperCase(); if (c) go('?c=' + c); };
   if (IS_SPV) { $('#hCreate').onclick = createSession; loadSessions(); drawBank(); const d = document.querySelector('details.h2d'); if (d) d.ontoggle = () => { QB.open = d.open; }; }
 }
@@ -620,7 +620,7 @@ function historyHtml(set) {
   const H = LS.get('gx-quiz-history', []).filter(h => h.set === set).slice(0, 8);
   return H.length ? `<div class="lb" style="margin-bottom:16px"><b style="font-size:17px">Riwayat latihanmu — ${esc(SETNAME[set])}</b>${H.map((h, i) => `<div class="lbr"><span class="rk">${i + 1}</span><div><b>${h.correct}/${h.total} correct</b><span>${new Date(h.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span></div><span class="sc">${h.score}</span></div>`).join('')}</div>` : '';
 }
-function practice(set, n, pre) { if (!accessOpen()) { history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : '')); return home(); } const all = questions(set); if (!all.length) return toast('No questions yet'); if (!pre && !LS.get(PRE_K, {})[set]) return practice(set, 10, true);   // pre-test dulu sebelum quiz
+function practice(set, n, pre) { if (!accessOpen()) { history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : '')); return home(); } const all = questions(set); if (!all.length) return toast('No questions yet'); if (!pre && !LS.get(PRE_K, {})[set]) return practice(set, 20, true);   // pre-test dulu sebelum quiz
   if (!String(set).startsWith('day:')) history.replaceState(null, '', '?set=' + set + (EMBED ? '&embed=1' : '')); start({ mode: 'practice', set, timer: pre ? 30 : 20, pre: !!pre, qs: prepare(all, n) }); }
 
 /* ======================= ROUTER ======================= */
@@ -631,13 +631,13 @@ async function route() {
   const p = new URLSearchParams(location.search);
   if (p.get('c')) return joinScreen(p.get('c').toUpperCase());
   if (p.get('host')) return host(p.get('host').toUpperCase());
-  if (p.get('day') && p.get('mats')) { if (!accessOpen()) return home(); const k = 'day:' + (+p.get('day') || 1); DAYMATS = p.get('mats').split(',').slice(0, 40); SETNAME[k] = 'Day ' + k.slice(4); return practice(k, 10, true); }
-  if (p.get('set') && SETNAME[p.get('set')]) return practice(p.get('set'), 0);
+  if (p.get('day') && p.get('mats')) { if (!accessOpen()) return home(); const k = 'day:' + (+p.get('day') || 1); DAYMATS = p.get('mats').split(',').slice(0, 40); SETNAME[k] = 'Day ' + k.slice(4); return practice(k, 20, true); }
+  if (p.get('set') && SETNAME[p.get('set')]) return practice(p.get('set'), 35);
   home();
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-home]')) return go('');
-  const pt = e.target.closest('[data-pre]'); if (pt) return practice(pt.dataset.pre, 10, true);
+  const pt = e.target.closest('[data-pre]'); if (pt) return practice(pt.dataset.pre, 20, true);
   const pr = e.target.closest('[data-prac]'); if (pr) return practice(pr.dataset.prac, +pr.dataset.n);
   const h = e.target.closest('[data-host]'); if (h) return go('?host=' + h.dataset.host);
   const rv = e.target.closest('[data-rv]'); if (rv && HOSTCODE) return reviewPlayer(HOSTCODE, rv.dataset.rv);

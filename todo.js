@@ -443,6 +443,18 @@ export default async function handler(req, res) {
         d.items = [item, ...L.filter(y => y.cid !== cid)].slice(0, 300); });
       return json(res, { ok: true, item });
     }
+    /* 🤖 AI Report — salinan read-only dari CSO Workspace (?tab=aireport), disinkron oleh scheduled task */
+    if (q.get('aireport') != null) {
+      const KEY = 'ai-report-cso', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu untuk melihat AI Report.' }, 401);
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { items: d && Array.isArray(d.items) ? d.items : [], syncedAt: d && d.syncedAt || null }); }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req); if (b.op !== 'import' || !Array.isArray(b.items)) return json(res, { error: 'bad' }, 400);
+      const L = b.items.slice(0, 500).map(x => ({ code: str(x.code, 30), report_no: Number(x.report_no) || 0, created_at: str(x.created_at, 40), last_activity_at: str(x.last_activity_at, 40), status: str(x.status, 30), category: str(x.category, 30), category_note: str(x.category_note, 200), issue: str(x.issue, 6000), feedback: str(x.feedback, 6000), reporter: str(x.reporter, 80), division: str(x.division, 80), location_id: str(x.location_id, 120), source: str(x.source, 20), same_count: Number(x.same_count) || 0, photo_count: Number(x.photo_count) || 0 })).filter(x => x.code);
+      if (!L.length) return json(res, { error: 'no-data' }, 400);
+      L.sort((a, c) => String(c.created_at).localeCompare(String(a.created_at)) || c.report_no - a.report_no);
+      await saveDoc(KEY, d => { d.items = L; d.syncedAt = new Date().toISOString(); });
+      return json(res, { ok: true, count: L.length });
+    }
     /* 📑 RFO Report history — 7 hari, bersama tim (dashboard AM); isi field RFO tanpa foto */
     if (q.get('rfo') != null) {
       const KEY = 'rfo-history', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai History.' }, 401);

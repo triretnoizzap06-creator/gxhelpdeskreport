@@ -340,6 +340,7 @@ main.wide{max-width:1640px}
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
   <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
   <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
+  <section class="vrep"><div class="vr-card"><div class="vr-ic">💬</div><div class="vr-tx"><h2>AI Report</h2><p>Report DotAI mistakes with the room chat link, and read the answers — synced with CSO Workspace.</p></div><button class="ios-btn" id="airOpen" type="button">Open AI Report</button></div></section>
   </aside><aside class="lay-r" aria-label="Tools & Access">
   <section class="tools"><div class="tools-h"><h2>Tools &amp; Access</h2><span class="sp"></span><span id="tState"></span><button class="btn hidden" id="tEdit">✎ Edit Tools</button><button class="btn hidden" id="tLogin">🔒 SPV Login to Edit</button></div>
     <div id="tUnlock"></div><div id="tools"></div></section>
@@ -562,6 +563,7 @@ function toolModal(gi, ii, mode) {
     if (team !== TEAM) toast('Added to ' + TEAMLABEL[team] + ' ✓');
   });
 }
+$('#airOpen').onclick = () => !window.AIReport ? toast('AI Report did not load (ai-report.js) — refresh the page') : AIReport.open();
 $('#vrOpen').onclick = () => !window.VisitReport ? toast('Report tool did not load (visit-report.js) — refresh the page') : VisitReport.open({ by: ME && ME !== 'SPV' ? ME : (AUTH && AUTH.spv ? SPVFULL : '') });
 $('#tEdit').onclick = () => { TL.edit = !TL.edit; renderTools(); };
 $('#tLogin').onclick = () => {
@@ -2087,7 +2089,7 @@ function saveCache() { try { const o = JSON.parse(localStorage.getItem(CKEY) || 
   LOADED.t = false; LOADED.b = false; })();   // the real loads below still mark these when they land
 loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.hidden && !document.activeElement.matches('textarea,input,[contenteditable]') && !document.querySelector('.md')) { load(); loadBoard(); loadDesk(); loadOther(); } }, 60000);
 </script>
-<script src="visit-report.js"></script>
+<script src="visit-report.js"></script><script src="ai-report.js"></script>
 <script>window.RTE_SEL='textarea:not([data-f="text"]):not([data-plain])';</script><script src="gx-keys.js"></script><script src="gx-repeat.js"></script><script src="rte.js"></script>
 <script src="rfo-report.js"></script><script>window.gxMe = () => ME;</script><script src="season.js"></script>
 <script src="gx-nav.js" defer></script>

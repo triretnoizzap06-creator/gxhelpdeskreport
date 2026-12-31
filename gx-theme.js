@@ -566,7 +566,6 @@ html.gxt-quiet .gxt-strip,html.gxt-quiet .gxt-fx,html.gxt-quiet .gxt-chip,html.g
     H.fx = particles(d.fx);
     if (t !== 'newyear' && ss.get('gx-theme-chip') !== t + today) H.nodes.push(chipEl('h', esc(t === 'tumpek' && TUMPEK ? 'Rahajeng Tumpek ' + TUMPEK + ' 🌿' : d.g), d.chip, d.fg, () => ss.set('gx-theme-chip', t + today)));   // New Year: tanpa chip, cukup ornamen header
     H.nodes.push(mascot(t, M[d.m], d.say, d.n.replace(/^\S+\s/, '') + ' mascot', t === 'xmas'));
-    if (t === 'newyear') H.nodes.push(sprayer());
     if (t === 'newyear' && ss.get('gx-ny-cd') !== today) H.nodes.push(nyCountdown(Number(today.slice(0, 4)) + (md >= '12-01' ? 1 : 0), () => ss.set('gx-ny-cd', today)));
     layout();
   }

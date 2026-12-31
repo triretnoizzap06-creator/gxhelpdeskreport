@@ -102,6 +102,8 @@
     return { ctx, f };
   }
   /* page 1 — the RFO letter, exactly as the template */
+  /* "Prepared by" di akhir surat (nama yang membuat RFO) */
+  function prepBy(ctx, f, o, x, y, sp) { const n = String(o.prep || '').trim(); if (!n) return y; y += 34 * (sp || 1); f('400', 18); ctx.fillStyle = '#555'; ctx.fillText((o.lang === 'en' ? 'Prepared by: ' : 'Disiapkan oleh: ') + n, x, y); return y; }
   async function draw(cv, F, o, sp) {
     sp = sp || 1;   // vertical spacing; a long letter is redrawn tighter so it never runs into the footer
     const T = L[o.lang] || L.id, { ctx, f } = await sheet(cv, F, T, T.title);
@@ -115,7 +117,7 @@
     row(T.dur, F.dur || duration(F.confirm, F.up, T, o.lang)); row(T.action, F.action, true);
     if (F.note && String(F.note).trim()) row(T.note, F.note);
     y += 26 * sp; f('400', 22); ctx.fillStyle = '#222'; y += just(ctx, T.p2, X0, y, X1 - X0, 36) + 18 * sp; y += just(ctx, T.p3, X0, y, X1 - X0, 36) + 52 * sp;
-    ctx.fillText(T.bye, X0, y); y += 48 * sp; f('700', 22); ctx.fillStyle = '#111'; ctx.fillText(T.team, X0, y);
+    ctx.fillText(T.bye, X0, y); y += 48 * sp; f('700', 22); ctx.fillStyle = '#111'; ctx.fillText(T.team, X0, y); y = prepBy(ctx, f, o, X0, y, sp);
     if (y > 1572 && sp > .6) return draw(cv, F, o, sp - .14);
   }
   /* page 2 — attachment: the incident photo, large, with the key facts above it */
@@ -194,7 +196,7 @@
       ctx.fillStyle = SUB; f('700', 15); ctx.fillText(T.note.toUpperCase(), CX + 30, y + 30); ctx.fillStyle = INK; f('500', 20); just(ctx, F.note, CX + 30, y + 60, CWID - 90, 30); y += h + 40 * sp; }
     f('400', 22); ctx.fillStyle = '#1F2937'; y += 8 * sp;
     y += just(ctx, T.p2 + ' ' + T.p3, X0 - 40, y, X1 - X0 + 80, 35) + 28 * sp;
-    ctx.fillText(T.bye, X0 - 40, y); y += 38 * sp; f('800', 23); ctx.fillStyle = INK; ctx.fillText(T.team, X0 - 40, y);
+    ctx.fillText(T.bye, X0 - 40, y); y += 38 * sp; f('800', 23); ctx.fillStyle = INK; ctx.fillText(T.team, X0 - 40, y); y = prepBy(ctx, f, o, X0 - 40, y, sp);
     if (y > 1585 && sp > .6) return drawModern(cv, F, o, sp - .14);
   }
   async function drawPhotoModern(cv, F, o) {
@@ -250,7 +252,7 @@
     table(T.det, rows);
     f('400', 22); ctx.fillStyle = '#1F2937'; y += 22 * sp;
     y += just(ctx, T.p2, TX, y, TW, 34) + 8 * sp; y += just(ctx, T.p3, TX, y, TW, 34) + 30 * sp;
-    ctx.fillText(T.bye, TX, y); y += 38 * sp; f('800', 23); ctx.fillStyle = '#111827'; ctx.fillText(T.team, TX, y);
+    ctx.fillText(T.bye, TX, y); y += 38 * sp; f('800', 23); ctx.fillStyle = '#111827'; ctx.fillText(T.team, TX, y); y = prepBy(ctx, f, o, TX, y, sp);
     if (y > H - 150 && sp > .6) return drawCorp(cv, F, o, sp - .14);
   }
   async function drawPhotoCorp(cv, F, o) {
@@ -316,9 +318,9 @@ Catatan: `;
   const today = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
   if (!document.getElementById('rfo-css')) { const c = document.createElement('style'); c.id = 'rfo-css'; c.textContent = '.vr-pg{font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#6e6e73;text-align:left;margin:0 0 6px 2px}.vrm [data-p2]{margin-top:0}'; document.head.appendChild(c); }
   function open() {
-    const st = { lang: 'id', res: false, nk: '', mask: true, design: 'classic', F: { date: today() } };
+    const st = { lang: 'id', res: false, nk: '', mask: true, design: 'classic', F: { date: today() }, prep: (() => { try { const m = window.gxMe && gxMe(); return m && m !== 'SPV' ? m : m === 'SPV' ? 'Tri Retno Izza Pramusthi' : ''; } catch (e) { return ''; } })(), rid: '' };
     const el = document.createElement('div'); el.className = 'md vrm'; el.style.zIndex = 80;
-    el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><h3>📑 RFO Report</h3><span class="sp"></span><span class="vr-note">Not saved anywhere — customer data stays in this tab.</span><button class="btn" type="button" data-x>Close</button></div>
+    el.innerHTML = `<div class="mdb vr-box"><div class="vr-top"><h3>📑 RFO Report</h3><span class="sp"></span><span class="vr-note" data-hnote>Saved to 🕘 History for 7 days (photo not saved).</span><button class="btn" type="button" data-hist>🕘 History</button><button class="btn" type="button" data-new>＋ New RFO</button><button class="btn" type="button" data-x>Close</button></div><div class="vr-hist" hidden></div>
       <div class="vr-grid"><div class="vr-form">
         <label class="vr-l">1 · Fill in the template — or paste any draft: it is tidied into the template automatically</label><textarea class="vr-paste" data-plain rows="11">${esc(TEMPLATE)}</textarea>
         <div class="vr-row"><button class="btn pri" type="button" data-parse>✨ Tidy &amp; Fill</button><button class="btn" type="button" data-clear>Clear (paste my own)</button><button class="btn" type="button" data-tpl>📋 Copy Blank Template</button></div><div class="vr-st"></div>
@@ -328,6 +330,7 @@ Catatan: `;
         <label class="vr-l">2 · Incident Photo (1 photo — required)</label>
         <div class="vr-row" style="align-items:center;margin-bottom:12px"><label class="btn" style="cursor:pointer">📷 Choose Photo<input type="file" accept="image/*" data-photo hidden></label><span class="vr-ph" style="font-size:12.5px;color:var(--muted,#6e6e73)">No photo yet — you can also paste a photo (Ctrl/⌘+V) here.</span><button class="btn" type="button" data-nophoto hidden>Remove</button></div>
         <label class="vr-l">3 · Check &amp; Edit</label>
+        <div class="vf full" style="margin:0 0 10px"><span>Prepared by (tampil di akhir surat)</span><input data-prep maxlength="60" placeholder="Nama pembuat RFO"></div>
         <div class="vf full" style="margin:0 0 10px"><span>Note (Catatan)</span><select data-note>${NOTES.map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></div>
         <div class="vr-fields">${FIELDS.map(([k, n, t, full]) => `<div class="vf${full ? ' full' : ''}"><span data-lab="${k}">${n}</span>${t === 'area' ? `<textarea data-plain data-k="${k}" rows="3" maxlength="450"></textarea>` : `<input data-k="${k}" type="${t || 'text'}"${k === 'cause' || k === 'action' ? ` list="rfo-${k}"` : ''}>`}</div>`).join('')}</div>
         <datalist id="rfo-cause">${CAUSES.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="rfo-action">${ACTIONS.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
@@ -376,6 +379,37 @@ Catatan: `;
       if (e.target.closest('[data-png]')) return stack(cv, cv2).toBlob(b => dl(b, 'png'), 'image/png');
       if (e.target.closest('[data-cp]')) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(r => stack(cv, cv2).toBlob(r, 'image/png')) })]); $('.vr-st2').textContent = 'Copied ✓'; } catch (er) { $('.vr-st2').textContent = 'Copy not supported here — use Download'; } }
     });
+    /* 🕘 History RFO — disimpan di server (bersama tim), dihapus otomatis setelah 7 hari; buka = edit lagi (foto perlu dipilih ulang) */
+    const PREV = /\.html$/i.test(location.pathname), HK = 'gx-preview-rfo-hist';
+    const hApi = async body => { if (PREV) { let L = []; try { L = JSON.parse(localStorage.getItem(HK) || '[]'); } catch (er) {} L = L.filter(x => Date.parse(x.updated_at) > Date.now() - 7 * 864e5);
+        if (body) { if (body.op === 'del') L = L.filter(x => x.id !== body.id); else { const o = L.find(x => x.id === body.id), now = new Date().toISOString(); L = [{ ...body, by: o ? o.by : st.prep, at: o ? o.at : now, updated_at: now }, ...L.filter(x => x.id !== body.id)]; } try { localStorage.setItem(HK, JSON.stringify(L)); } catch (er) {} }
+        return { ok: true, items: L }; }
+      try { const r = await fetch('/api/todo?rfo=1', body ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store', credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); return r.ok ? j : { error: r.status === 401 ? 'log in first' : (j.detail || j.error || r.status) }; } catch (er) { return { error: 'offline' }; } };
+    let hsT = null, last = '';
+    const hSave = now => { clearTimeout(hsT); const go = async () => { const cid = String(st.F.cid || '').replace(/\D/g, ''); if (!cid) return;
+        if (!st.rid) st.rid = cid + '-' + Date.now().toString(36);
+        const body = { op: 'save', id: st.rid, F: st.F, lang: st.lang, design: st.design, mask: st.mask, nk: st.nk, res: st.res, prep: st.prep }, sig = JSON.stringify(body); if (sig === last) return;
+        const j = await hApi(body); const n = $('[data-hnote]'); if (j && j.ok) { last = sig; n.textContent = '✓ Saved to History · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · kept 7 days'; } else n.textContent = '⚠ Not saved to History — ' + String(j && j.error || 'try again'); };
+      if (now) return go(); hsT = setTimeout(go, 2500); };
+    el.addEventListener('input', e => { if (e.target.matches('[data-prep]')) { st.prep = e.target.value; render(); } hSave(); });
+    el.addEventListener('change', () => hSave());
+    $('[data-prep]').value = st.prep;
+    const ago = d => { const m = Math.round((Date.now() - Date.parse(d)) / 6e4); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+    const hDraw = async () => { const H = $('.vr-hist'); H.hidden = false; H.innerHTML = '<div class="vr-hh"><b>🕘 History RFO · last 7 days</b><input type="search" data-hq placeholder="Search CID / name…"><span class="sp"></span><button class="btn sm" type="button" data-hclose>Close</button></div><div class="vr-hl">Loading…</div>';
+      const j = await hApi(), L = (j && j.items) || [];
+      const pt = () => { const q = String((H.querySelector('[data-hq]') || {}).value || '').toLowerCase(), M = L.filter(x => !q || ((x.F && (x.F.cid + ' ' + x.F.name)) || '').toLowerCase().includes(q));
+        H.querySelector('.vr-hl').innerHTML = j && j.error ? `<div class="vr-empty" style="padding:16px">⚠ ${esc(String(j.error))}</div>` : M.length ? M.map(x => `<div class="vr-hi" data-hopen="${esc(x.id)}"><div><b>CID ${esc((x.F && x.F.cid) || '—')}</b> · ${esc((x.F && x.F.name) || '—')}<small>${esc(String((x.F && x.F.cause) || '').slice(0, 80))}</small></div><div class="vr-hm"><small>${esc(x.prep || x.by || '')} · ${esc(ago(x.updated_at))}</small></div><button class="btn sm" type="button" data-hdel="${esc(x.id)}" title="Delete">🗑</button></div>`).join('') : '<div class="vr-empty" style="padding:16px">No RFO in the last 7 days.</div>'; };
+      pt(); H.oninput = e => { if (e.target.matches('[data-hq]')) pt(); };
+      H.onclick = async e => { if (e.target.closest('[data-hclose]')) { H.hidden = true; return; }
+        const d = e.target.closest('[data-hdel]'); if (d) { e.stopPropagation(); if (!confirm('Delete this RFO from History?')) return; await hApi({ op: 'del', id: d.dataset.hdel }); const i = L.findIndex(x => x.id === d.dataset.hdel); if (i >= 0) L.splice(i, 1); return pt(); }
+        const o = e.target.closest('[data-hopen]'); if (!o) return; const x = L.find(y => y.id === o.dataset.hopen); if (!x) return;
+        st.F = { ...x.F }; st.lang = x.lang || 'id'; st.design = x.design || 'classic'; st.mask = x.mask !== false; st.rid = x.id; st.prep = x.prep || st.prep; st.photo = null; photoUI();
+        const mk = el.querySelector('[data-mask]'); if (mk) mk.checked = st.mask; $('[data-prep]').value = st.prep; setNote(x.nk || '', true); st.res = !!x.res; resUI();
+        $('.vr-paste').value = toTemplate(st.F, st.nk); fill(); cidChk(); paint(); H.hidden = true; last = '';
+        $('[data-hnote]').textContent = '✎ Editing RFO CID ' + (st.F.cid || '') + ' — changes save automatically · add the photo again'; render(); }; };
+    el.addEventListener('click', e => { if (e.target.closest('[data-hist]')) return hDraw();
+      if (e.target.closest('[data-new]')) { st.F = { date: today() }; st.rid = ''; st.photo = null; last = ''; photoUI(); setNote(''); $('.vr-paste').value = TEMPLATE; fill(); render(); $('[data-hnote]').textContent = 'New RFO — saved to 🕘 History once the CID is filled'; }
+      if (e.target.closest('[data-pdf],[data-png],[data-cp]')) hSave(true); });
     fill(); paint(); resUI(); render();
   }
   window.RFOReport = { open, parse, parseDT, duration, draw, drawPhoto, drawModern, drawPhotoModern, stack, pdfBlob, toTemplate, noteKey, maskId };

@@ -437,6 +437,23 @@ export default async function handler(req, res) {
         d.items = [item, ...L.filter(y => y.cid !== cid)].slice(0, 300); });
       return json(res, { ok: true, item });
     }
+    /* 📑 RFO Report history — 7 hari, bersama tim (dashboard AM); isi field RFO tanpa foto */
+    if (q.get('rfo') != null) {
+      const KEY = 'rfo-history', mv = memberOf(req); if (!authed(req) && !teamAuthed(req) && !mv) return json(res, { error: 'login-required', detail: 'Login dulu (nama + password anggota) untuk memakai History.' }, 401);
+      const cut = Date.now() - 7 * 864e5, live = L => (Array.isArray(L) ? L : []).filter(x => Date.parse(x.updated_at || x.at || 0) > cut);
+      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { items: live(d && d.items).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))) }); }
+      if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
+      const b = await readJson(req), now = new Date().toISOString(), id = String(b.id || '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 60), by = mv ? mv.name : authed(req) ? 'SPV' : str(b.by, 80);
+      if (!id) return json(res, { error: 'id-required' }, 400);
+      if (b.op === 'del') { await saveDoc(KEY, d => { d.items = live(d.items).filter(x => x.id !== id); }); return json(res, { ok: true }); }
+      const F = b.F && typeof b.F === 'object' ? b.F : null; if (!F) return json(res, { error: 'bad' }, 400);
+      if (JSON.stringify(F).length > 20000) return json(res, { error: 'too-large' }, 413);
+      let item = null;
+      await saveDoc(KEY, d => { const L = live(d.items), x = L.find(y => y.id === id);
+        item = { id, F, lang: str(b.lang, 4), design: str(b.design, 20), mask: b.mask !== false, nk: str(b.nk, 20), res: !!b.res, prep: str(b.prep, 80), by: x ? x.by : by, at: x ? x.at : now, updated_at: now, upd_by: by };
+        d.items = [item, ...L.filter(y => y.id !== id)].slice(0, 300); });
+      return json(res, { ok: true, item });
+    }
     if (q.get('shift') != null) {
       const KEY = 'team-shift-schedule';
       if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null, changes: Array.isArray(d.changes) ? d.changes : [] } : null }); }

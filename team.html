@@ -307,6 +307,7 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
 .pn-ed{display:flex;flex-direction:column;gap:8px}.pn-eh{display:flex;align-items:center;gap:10px}.pn-eh b{text-transform:capitalize}.pn-st{margin-left:auto;font-size:12px;color:var(--muted,#6E6E73)}.pn-ed textarea{width:100%;min-height:200px;border:1px solid var(--line,#E5E5EA);border-radius:14px;padding:12px;font:14px/1.5 inherit;font-family:inherit;resize:vertical;box-sizing:border-box}.pn-ft{font-size:11.5px;color:var(--muted,#6E6E73)}
 @media (max-width:760px){.pn-g{grid-template-columns:1fr}}
 main.wide{max-width:1640px}
+.vrep .vr-tx p{display:none}.vrep .vr-card{cursor:pointer}
 .lay{display:flex;flex-direction:column}.lay-c{order:1;min-width:0}.lay-l{order:2}.lay-r{order:3}
 @media (min-width:1280px){main{max-width:1640px}.lay{display:grid;grid-template-columns:230px minmax(0,1fr) 340px;gap:22px;align-items:start}.lay-l{order:0;grid-column:1;grid-row:1;position:sticky;top:76px}.lay-c{grid-column:2;grid-row:1}.lay-r{grid-column:3;grid-row:1;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
   .lay-l .vr-card{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}.lay-l .vr-card .btn{width:100%;justify-content:center}.lay-l .vr-ic{width:40px;height:40px}.lay-l .vr-tx p{font-size:12.5px}
@@ -2080,5 +2081,6 @@ loadAuth(); load(); loadBoard(); loadDesk(); setInterval(() => { if (!document.h
 <script src="rfo-report.js"></script><script>window.gxMe = () => ME;</script><script src="season.js"></script>
 <script src="gx-nav.js" defer></script>
 <script>document.addEventListener('click', e => { const n = e.target.closest('.clamp2'); if (!n || e.target.closest('a,button,input,textarea')) return; if (n.scrollHeight <= n.clientHeight + 2 && !n.classList.contains('open')) return; n.classList.toggle('open'); e.stopPropagation(); e.preventDefault(); }, true);</script>
+<script>document.querySelectorAll('.vrep .vr-card').forEach(c => c.addEventListener('click', e => { if (!e.target.closest('button,a')) { const b = c.querySelector('button'); if (b) b.click(); } }));</script>
 </body>
 </html>

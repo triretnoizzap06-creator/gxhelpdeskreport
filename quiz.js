@@ -10,6 +10,7 @@
 //   POST /api/quiz { create:{ title, set_key, timer_s, questions:[{ q, o, a, e, src }] } } → { code }
 //   POST /api/quiz { refresh:{ code, questions } } → ganti soal sesi (SPV, sebelum ada yang mengerjakan)
 //   POST /api/quiz { close: code } / { reopen: code }
+//   GET  /api/quiz?access=1 → { access:{ open, until } } — publik · POST { access:{ open, hours } } → SPV buka/kunci latihan quiz untuk tim
 //   DELETE /api/quiz?code=ABC123          → hapus sesi + hasil
 //   GET  /api/quiz?code=ABC123&joins=1    → daftar peserta + status approval
 //   POST /api/quiz { approve:{ code, player } } / { reject:{ code, player } } / { approveAll: code } / { allowRetry:{ code, player } }
@@ -60,6 +61,8 @@ const board = async code => { const R = must(await db().from('gx_quiz_results').
   /* avatar pilihan peserta (disimpan di dokumen approval) ikut ditampilkan di leaderboard & podium */
   try { const J = (await getJoin(code)).data; R.forEach(r => { const p = J.players[nkey(r.player)]; if (p && p.av) r.av = p.av; }); } catch (e) {}
   return R; };
+async function getAccess() { const row = must(await db().from('gx_docs').select('data').eq('key', 'quiz-access').maybeSingle()); const d = row && row.data || {};
+  const open = !!d.open && (!d.until || Date.parse(d.until) > Date.now()); return { open, until: open ? d.until || null : null }; }
 const AVS = 24;   // jumlah avatar animasi yang bisa dipilih (indeks 0..23, lihat quiz.html)
 
 export default async function handler(req, res) {
@@ -70,6 +73,8 @@ export default async function handler(req, res) {
     /* Quiz dikunci: wajib password tim (GX_TEAM_PASSWORD) atau login SPV — Knowledge Base tetap terbuka */
     /* Quiz terbuka tanpa password (permintaan SPV). Aksi host — buat/tutup sesi, approve, edit bank soal — tetap wajib login SPV di bawah. */
 
+    /* 🔒 akses latihan quiz: hanya SPV kecuali dibuka sementara oleh SPV (gx_docs key quiz-access) */
+    if (req.method === 'GET' && q.get('access')) return json(res, { access: await getAccess(), spv: authed(req) });
     if (req.method === 'GET' && code) {
       if (!okCode(code)) return json(res, { error: 'bad-code' }, 400);
       if (q.get('board')) return json(res, { board: await board(code) });
@@ -187,6 +192,14 @@ export default async function handler(req, res) {
         if (done.length || Object.values(J.players || {}).some(p => p.status === 'approved')) return json(res, { error: 'in-progress', detail: 'Sudah ada peserta yang mengerjakan — buat sesi baru untuk soal terbaru.' }, 409);
         must(await db().from('gx_quiz_sessions').update({ questions }).eq('code', c));
         return json(res, { ok: true, n: questions.length });
+      }
+      if (b.access && typeof b.access === 'object') {
+        if (!authed(req)) return json(res, { error: 'login-required' }, 401);
+        const h = Math.max(0, Math.min(72, Number(b.access.hours) || 0)), open = !!b.access.open;
+        const data = { open, until: open && h ? new Date(Date.now() + h * 36e5).toISOString() : null, at: new Date().toISOString() };
+        for (let t = 0; t < 4; t++) { const row = must(await db().from('gx_docs').select('revision').eq('key', 'quiz-access').maybeSingle());
+          const r = must(await db().rpc('gx_doc_save', { p_key: 'quiz-access', p_data: data, p_revision: row ? row.revision : null })); if (!r || !r.conflict) break; }
+        return json(res, { ok: true, access: data });
       }
       if (b.close || b.reopen) {
         const c = str(b.close || b.reopen, 8).toUpperCase(); if (!okCode(c)) return json(res, { error: 'bad-code' }, 400);

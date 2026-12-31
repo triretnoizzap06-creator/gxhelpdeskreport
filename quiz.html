@@ -196,6 +196,9 @@ setSets();
 /* 🌐 Internet Package = set quiz sendiri (dipisah dari Product Knowledge) */
 const PKG_RE = /internet package|paket internet|service plans?\b/i;
 function splitPkg() { let n = 0; MAT = MAT.map(m => (m.id === 'internet-package' || PKG_RE.test(m.title || '')) && (m.quiz || []).length ? (n++, { ...m, cat: 'pkg' }) : m);
+  /* 🏢 Org Chart & Head Division = set quiz sendiri */
+  let no = 0; MAT = MAT.map(m => (m.cat === 'org' || /^org-(divisi-gx|cs-division)$/.test(m.id || '')) && (m.quiz || []).length ? (no++, { ...m, cat: 'org' }) : m);
+  if (no) { CATS = CATS.some(c => c[0] === 'org') ? CATS.map(c => c[0] === 'org' ? ['org', 'Org Chart & Head Division', c[2] || ''] : c) : CATS.concat([['org', 'Org Chart & Head Division', 'Struktur CS Division & head tiap divisi GlobalXtreme']]); setSets(); }
   if (!n || CATS.some(c => c[0] === 'pkg')) return; const i = CATS.findIndex(c => c[0] === 'product'); CATS = CATS.slice(); CATS.splice(i < 0 ? CATS.length : i + 1, 0, ['pkg', 'Internet Package', 'Paket internet GlobalXtreme, harga & detail layanan']); setSets(); }
 let MAT = BASE;   // materi setelah edit SPV (override, tambahan, hapus) dari Knowledge Base
 splitPkg();
@@ -203,11 +206,24 @@ const SHAPES = ['<svg viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/></svg>', '<s
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmtS = ms => (ms / 1000).toFixed(1) + ' dtk';
 let HIDDEN = new Set(), IS_SPV = false, ONLINE = true;
+/* 🔒 Akses quiz: hanya SPV, kecuali SPV membuka akses (sementara) untuk tim. Live quiz pakai PIN tetap jalan (peserta wajib di-approve SPV). */
+let ACCESS = { open: false, until: null };
+const accessOpen = () => IS_SPV || (ACCESS.open && (!ACCESS.until || Date.parse(ACCESS.until) > Date.now()));
+async function loadAccess() { const r = await call('?access=1'); if (r && r.status === 200) ACCESS = r.j.access || ACCESS; }
+async function setAccess(open, hours) { const r = await call('', { method: 'POST', body: JSON.stringify({ access: { open, hours } }) }); if (r && r.status === 200) { ACCESS = r.j.access; toast(open ? 'Akses quiz dibuka ✓' : 'Quiz dikunci ✓'); home(); } else toast('Gagal mengubah akses'); }
+const lockHtml = () => `<div class="panel" style="text-align:center;padding:28px 18px"><div style="font-size:40px">🔒</div><b style="font-size:17px;display:block;margin:6px 0 4px">Quiz sedang dikunci</b><p class="lead" style="margin:0 auto;max-width:440px;font-size:14px">Latihan quiz hanya bisa dibuka dengan akses dari Putri (SPV). Kalau ada live quiz, masukkan PIN dari Putri di atas.</p></div>`;
+function accessPanel() { const on = ACCESS.open && (!ACCESS.until || Date.parse(ACCESS.until) > Date.now());
+  return `<div class="h2">🔐 Akses Quiz Tim</div><div class="panel" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="pill ${on ? 'open' : 'closed'}">${on ? 'Terbuka' : 'Terkunci'}</span><span style="font-size:13px;color:var(--muted)">${on ? (ACCESS.until ? 'sampai ' + new Date(ACCESS.until).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'sampai dikunci lagi') : 'hanya kamu yang bisa buka latihan quiz'}</span><span style="flex:1"></span>
+    ${on ? '<button class="btn sm" data-acc="0">🔒 Kunci sekarang</button>' : '<button class="btn sm" data-acc="1">Buka 1 jam</button><button class="btn sm" data-acc="3">Buka 3 jam</button><button class="btn sm pri" data-acc="24">Buka 24 jam</button>'}</div>`; }
+document.addEventListener('click', e => { const a = e.target.closest('[data-acc]'); if (!a || !IS_SPV) return; a.disabled = true; const h = +a.dataset.acc; setAccess(h > 0, h); });
 
 /* ---------- soal per set (dari kb-data.js; materi yang dihapus SPV ikut tidak dipakai) ---------- */
+/* 📝 Pre-Test per Day (Onboarding): set 'day:N' = soal dari materi hari itu saja */
+let DAYMATS = [];
 function questions(set) {
+  if (String(set).startsWith('day:')) { const seen = new Set(); return MAT.filter(m => !HIDDEN.has(m.id) && !m.out && DAYMATS.includes(m.id)).flatMap(m => (m.quiz || []).map(q => ({ ...q, src: m.title }))).filter(q => !seen.has(q.q) && seen.add(q.q)); }
   const seen = new Set(), k = q => String(q.q || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();   // soal kembar (teks sama) dari materi berbeda hanya keluar sekali
-  return MAT.filter(m => !HIDDEN.has(m.id) && (set === 'all' || m.cat === set)).flatMap(m => (m.quiz || []).map(q => ({ ...q, src: m.title }))).filter(q => !seen.has(k(q)) && seen.add(k(q)));
+  return MAT.filter(m => !HIDDEN.has(m.id) && !m.out && (set === 'all' || m.cat === set)).flatMap(m => (m.quiz || []).map(q => ({ ...q, src: m.title }))).filter(q => !seen.has(k(q)) && seen.add(k(q)));
 }
 function prepare(list, n) {   // acak soal & urutan opsi
   return shuffle(list).slice(0, n || list.length).map(q => { const p = shuffle([...q.o.keys()]); return { q: q.q, o: p.map(i => q.o[i]), a: p.indexOf(q.a), e: q.e, src: q.src }; });
@@ -283,7 +299,7 @@ const PRE_K = 'gx-quiz-pre'; let PRE = {};
 function home() { PRE = LS.get(PRE_K, {});
   history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : ''));
   const best = LS.get('gx-quiz-best', {});
-  app.innerHTML = `<h1>Quiz Knowledge Base</h1><p class="lead">Enter the PIN from Putri to join a live quiz, or practise on your own by category. Every question is timed — the faster you answer correctly, the more points you get.</p>
+  app.innerHTML = `<h1>Quiz Knowledge Base</h1><p class="lead">Enter the PIN from Putri to join a live quiz${accessOpen() ? ', or practise on your own by category' : ''}. Every question is timed — the faster you answer correctly, the more points you get.</p>
     <form class="join" id="joinF"><input id="pinIn" placeholder="PIN" maxlength="8" autocomplete="off" aria-label="PIN quiz"><button class="btn y" style="font-size:16px;padding:12px 22px">Join Quiz →</button></form>
     ${IS_SPV ? `<div class="h2">Live quiz (SPV)</div><div class="panel"><div class="fg">
       <div><label>Question Set</label><select id="hSet">${SETS.map(([k, l]) => `<option value="${k}" ${k === 'admin' ? 'selected' : ''}>${esc(l)} (${questions(k).length} questions)</option>`).join('')}</select></div>
@@ -294,7 +310,7 @@ function home() { PRE = LS.get(PRE_K, {});
       <button class="btn pri" id="hCreate">Create Session & Show QR</button></div>
       <div class="h2">Session history</div><div id="sessList" class="panel"><div class="msg" style="border:0;padding:0">Memuat…</div></div>
       <details class="h2d"${QB.open ? ' open' : ''}><summary class="h2">📝 Question Bank — Edit, Add & Delete Questions</summary><div id="bank" class="panel"></div></details>` : ''}
-    <div class="h2">Practice by category</div><p class="lead" style="margin:-4px 0 12px;font-size:13.5px">📝 Mulai dengan <b>Pre-Test</b> (10 soal, tanpa kunci jawaban) untuk ukur pemahaman awal → pelajari materinya → lanjut <b>Quiz</b>. Nilai pre-test & quiz tampil berdampingan.</p><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k], pr = PRE[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${pr ? ` · pre-test ${pr.correct}/${pr.total}` : ''}${b ? ` · best quiz ${b.correct}/${b.total}` : ''}</span><div class="row">${pr ? `<button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button><button class="btn sm ghost" data-pre="${k}" title="Ulangi pre-test">↺ Pre-Test</button>` : `<button class="btn sm y" data-pre="${k}">📝 Pre-Test dulu (10 soal)</button><span class="pre-lock">🔒 Quiz terbuka setelah pre-test</span>`}</div></div>`; }).join('')}</div>`;
+    ${IS_SPV ? accessPanel() : ''}${accessOpen() ? `<div class="h2">Practice by category</div><p class="lead" style="margin:-4px 0 12px;font-size:13.5px">📝 Mulai dengan <b>Pre-Test</b> (10 soal, tanpa kunci jawaban) untuk ukur pemahaman awal → pelajari materinya → lanjut <b>Quiz</b>. Nilai pre-test & quiz tampil berdampingan.</p><div class="sets">${SETS.map(([k, l]) => { const n = questions(k).length, b = best[k], pr = PRE[k]; return `<div class="set ${k}"><b>${esc(l)}</b><span>${n} questions${pr ? ` · pre-test ${pr.correct}/${pr.total}` : ''}${b ? ` · best quiz ${b.correct}/${b.total}` : ''}</span><div class="row">${pr ? `<button class="btn sm" data-prac="${k}" data-n="10">10 questions</button><button class="btn sm pri" data-prac="${k}" data-n="35">35 questions</button><button class="btn sm ghost" data-pre="${k}" title="Ulangi pre-test">↺ Pre-Test</button>` : `<button class="btn sm y" data-pre="${k}">📝 Pre-Test dulu (10 soal)</button><span class="pre-lock">🔒 Quiz terbuka setelah pre-test</span>`}</div></div>`; }).join('')}</div>` : lockHtml()}`;
   $('#joinF').onsubmit = e => { e.preventDefault(); const c = $('#pinIn').value.trim().toUpperCase(); if (c) go('?c=' + c); };
   if (IS_SPV) { $('#hCreate').onclick = createSession; loadSessions(); drawBank(); const d = document.querySelector('details.h2d'); if (d) d.ontoggle = () => { QB.open = d.open; }; }
 }
@@ -604,8 +620,8 @@ function historyHtml(set) {
   const H = LS.get('gx-quiz-history', []).filter(h => h.set === set).slice(0, 8);
   return H.length ? `<div class="lb" style="margin-bottom:16px"><b style="font-size:17px">Riwayat latihanmu — ${esc(SETNAME[set])}</b>${H.map((h, i) => `<div class="lbr"><span class="rk">${i + 1}</span><div><b>${h.correct}/${h.total} correct</b><span>${new Date(h.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span></div><span class="sc">${h.score}</span></div>`).join('')}</div>` : '';
 }
-function practice(set, n, pre) { const all = questions(set); if (!all.length) return toast('No questions yet'); if (!pre && !LS.get(PRE_K, {})[set]) return practice(set, 10, true);   // pre-test dulu sebelum quiz
-  history.replaceState(null, '', '?set=' + set + (EMBED ? '&embed=1' : '')); start({ mode: 'practice', set, timer: pre ? 30 : 20, pre: !!pre, qs: prepare(all, n) }); }
+function practice(set, n, pre) { if (!accessOpen()) { history.replaceState(null, '', location.pathname + (EMBED ? '?embed=1' : '')); return home(); } const all = questions(set); if (!all.length) return toast('No questions yet'); if (!pre && !LS.get(PRE_K, {})[set]) return practice(set, 10, true);   // pre-test dulu sebelum quiz
+  if (!String(set).startsWith('day:')) history.replaceState(null, '', '?set=' + set + (EMBED ? '&embed=1' : '')); start({ mode: 'practice', set, timer: pre ? 30 : 20, pre: !!pre, qs: prepare(all, n) }); }
 
 /* ======================= ROUTER ======================= */
 function go(qs) { const keep = EMBED ? (qs ? qs + '&embed=1' : '?embed=1') : qs; history.pushState(null, '', location.pathname + keep); route(); }
@@ -615,6 +631,7 @@ async function route() {
   const p = new URLSearchParams(location.search);
   if (p.get('c')) return joinScreen(p.get('c').toUpperCase());
   if (p.get('host')) return host(p.get('host').toUpperCase());
+  if (p.get('day') && p.get('mats')) { if (!accessOpen()) return home(); const k = 'day:' + (+p.get('day') || 1); DAYMATS = p.get('mats').split(',').slice(0, 40); SETNAME[k] = 'Day ' + k.slice(4); return practice(k, 10, true); }
   if (p.get('set') && SETNAME[p.get('set')]) return practice(p.get('set'), 0);
   home();
 }
@@ -644,7 +661,7 @@ async function loadBank() {   // ambil ulang materi + soal terbaru dari server (
 }
 async function loadNotionTitles() { try { const r = await fetch('/api/todo?kb=notion', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); QB.npages = j.pages || {}; } } catch (e) {} }
 function bankHtml() {
-  const ql = QB.q.toLowerCase(), M = MAT.filter(m => !HIDDEN.has(m.id) && (QB.set === 'all' || m.cat === QB.set) && (m.quiz || []).length);
+  const ql = QB.q.toLowerCase(), M = MAT.filter(m => !HIDDEN.has(m.id) && !m.out && (QB.set === 'all' || m.cat === QB.set) && (m.quiz || []).length);
   const rows = M.map(m => { const Q = (m.quiz || []).map((q, i) => ({ q, i })).filter(({ q }) => !ql || (q.q + ' ' + q.o.join(' ') + ' ' + m.title).toLowerCase().includes(ql)); if (!Q.length) return '';
     return `<div class="bkm"><div class="bkh"><b>${esc(m.title)}</b><span>${(m.quiz || []).length} questions · ${esc(SETNAME[m.cat] || m.cat)}</span><span style="flex:1"></span><button class="btn sm" data-bkadd="${esc(m.id)}">+ Question</button></div>
       ${Q.map(({ q, i }) => `<div class="bkq"><span class="n">${i + 1}</span><div><div>${GXB(q.q)}</div><small>✓ ${esc(q.o[q.a] || '—')}</small></div><button class="btn sm" data-bked="${esc(m.id)}|${i}" aria-label="Edit question">✎</button><button class="btn sm danger" data-bkdel="${esc(m.id)}|${i}" aria-label="Delete question">🗑</button></div>`).join('')}</div>`; }).join('');
@@ -701,7 +718,7 @@ document.addEventListener('change', e => { if (e.target.id === 'bkSet') { QB.set
 document.addEventListener('input', e => { if (e.target.id === 'bkQ') { QB.q = e.target.value; const l = $('#bank .bkl'); if (l) l.innerHTML = bankHtml(); } });
 addEventListener('popstate', route);
 (async () => {
-  try { const r = await fetch('/api/todo?doc=knowledge-base', { cache: 'no-store', credentials: 'same-origin' }); await r.json(); await loadBank(); }
+  try { const r = await fetch('/api/todo?doc=knowledge-base', { cache: 'no-store', credentials: 'same-origin' }); await r.json(); await loadBank(); await loadAccess(); }
   catch (e) { ONLINE = false; IS_SPV = true; app.insertAdjacentHTML('beforebegin', '<div style="max-width:1100px;margin:16px auto 0;padding:0 18px"><div class="banner" style="margin:0"><b>Preview mode</b> — server not connected; sessions & leaderboard are saved in this browser only.</div></div>'); }
   route();
 })();

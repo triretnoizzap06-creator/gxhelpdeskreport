@@ -404,10 +404,16 @@ export default async function handler(req, res) {
     /* 🏢 Org chart CS Division + foto (disalin dari CSO Workspace › Organizational Chart) — hanya untuk yang login (tim / anggota / SPV); simpan = SPV */
     if (q.get('orgchart') != null) {
       if (!authed(req) && !teamAuthed(req) && !memberOf(req)) return json(res, { error: 'login-required', detail: 'Login dulu di dashboard tim untuk melihat org chart.' }, 401);
-      if (req.method === 'GET') { const { d } = await docOf('org-chart'); return json(res, { org: d && d.org ? d.org : null }); }
+      if (req.method === 'GET') { const { d } = await docOf('org-chart'); return json(res, { org: d && d.org ? d.org : null, heads: d && d.heads && typeof d.heads === 'object' ? d.heads : {} }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       if (!authed(req)) return json(res, { error: 'spv-only' }, 403);
       const b = await readJson(req), o = b && b.org;
+      if (b && b.head && typeof b.head === 'object') {   // 📸 foto Head Division (materi Divisi GX) — upload SPV, key = nama head
+        const nm = str(b.head.name, 80).trim(), ph = String(b.head.photo || ''); if (!nm) return json(res, { error: 'bad-name' }, 400);
+        if (ph && !(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph) && ph.length < 60000)) return json(res, { error: 'bad-photo', detail: 'Foto tidak valid / terlalu besar.' }, 400);
+        let heads = {}; await saveDoc('org-chart', d => { d.heads = d.heads && typeof d.heads === 'object' ? d.heads : {}; if (ph) d.heads[nm] = ph; else delete d.heads[nm]; const ks = Object.keys(d.heads); while (ks.length > 60) delete d.heads[ks.shift()]; heads = d.heads; });
+        return json(res, { ok: true, heads });
+      }
       const P = x => x && typeof x === 'object' ? { name: str(x.name, 80), nick: str(x.nick, 40), role: str(x.role, 60), photo: /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(x.photo || '')) && String(x.photo).length < 40000 ? String(x.photo) : '' } : null;
       if (!o || !o.head || !Array.isArray(o.cols)) return json(res, { error: 'bad-org' }, 400);
       const org = { updatedAt: new Date().toISOString(), source: str(o.source, 80), head: P(o.head), cols: o.cols.slice(0, 20).map(c => ({ sup: P(c.sup), teams: (Array.isArray(c.teams) ? c.teams : []).slice(0, 20).map(t => ({ name: str(t.name, 60), members: (Array.isArray(t.members) ? t.members : []).slice(0, 80).map(P) })) })) };

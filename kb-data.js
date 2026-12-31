@@ -250,7 +250,7 @@ window.KB_MATERI = [
 ];
 /* ============================ ADMINISTRASI ============================ */
 window.KB_MATERI.push(
-{ id: 'billing-payment', cat: 'admin', title: 'Billing & Payment System', src: N('1d59b0fbceac80d3993ac473f3965ded'),
+{ id: 'billing-payment', cat: 'admin', title: 'Billing & Payment System', src: N('1da9b0fbceac8064a2efd3397ad8e467'),
   summary: 'Sistem prepaid, siklus tagihan, diskon periode, dan channel pembayaran resmi.',
   body: `## Sistem tagihan
 - GlobalXtreme memakai **prepaid system** — layanan dibayar di muka.
@@ -314,7 +314,7 @@ window.KB_MATERI.push(
     { q: 'Pelanggan minta booking grace padahal internetnya masih aktif. Apa yang dilakukan?', o: ['Langsung bypass', 'Informasikan sistem belum bisa memproses selama internet aktif', 'Minta approval SPV', 'Buat ticket ke billing'], a: 1, e: 'Grace tidak boleh di-booking saat internet masih aktif; gunakan template edukasi.' },
     { q: 'Grace kedua di bulan yang sama membutuhkan…', o: ['Tidak boleh sama sekali', 'Persetujuan SPV', 'Bukti transfer', 'Email ke accounting'], a: 1, e: 'Lebih dari 1 kali sebulan wajib persetujuan SPV.' },
   ] },
-{ id: 'kelengkapan-administrasi', cat: 'admin', title: 'Kelengkapan Administrasi (Inactive, Terminasi, Refund, Ganti Paket, dll)', src: N('1d59b0fbceac80d3993ac473f3965ded'),
+{ id: 'kelengkapan-administrasi', cat: 'admin', title: 'Kelengkapan Administrasi (Inactive, Terminasi, Refund, Ganti Paket, dll)', src: N('1dc9b0fbceac80448789ca6fca4ff03e'),
   summary: 'Syarat & alur request administrasi pelanggan yang paling sering masuk.',
   body: `## Inactive Temporary
 - Biaya **Rp100.000/bulan** (Intracity free), durasi **1–3 bulan**.
@@ -338,7 +338,7 @@ window.KB_MATERI.push(
     { q: 'Kapan downgrade paket boleh dilakukan?', o: ['Kapan saja', 'Tanggal 1 atau saat renewal', 'Tanggal 25', 'Hanya akhir tahun'], a: 1, e: 'Downgrade hanya tanggal 1 atau saat renewal; upgrade bisa kapan saja.' },
     { q: 'Syarat terminasi adalah…', o: ['Minimal 6 bulan', 'Minimal 1 tahun & tagihan lunas', 'Cukup email', 'Bayar Rp100.000'], a: 1, e: 'Terminasi minimal 1 tahun berlangganan dan semua tagihan lunas.' },
   ] },
-{ id: 'reactivation', cat: 'admin', title: 'Reactivation Account', src: N('30c9b0fbceac80b8a407ef6ef2060ce2'),
+{ id: 'reactivation', out: 1, cat: 'admin', title: 'Reactivation Account', src: N('30c9b0fbceac80b8a407ef6ef2060ce2'),
   summary: 'Aturan aktivasi kembali akun Inactive, Blocked, dan Terminasi beserta program retention.',
   body: `## Status akun
 - **Inactive** (permintaan pelanggan, maks. 3 bulan) → terhitung reaktivasi.
@@ -395,7 +395,7 @@ window.KB_MATERI.push(
     { q: 'Harga dasar Rp1.000.000, pelanggan memotong PPh 23. Total bayar…', o: ['Rp1.110.000', 'Rp1.090.000', 'Rp1.000.000', 'Rp980.000'], a: 1, e: '1.000.000 + 110.000 − 20.000 = Rp1.090.000.' },
     { q: 'Dokumen yang TIDAK diperlukan untuk faktur pajak adalah…', o: ['Form GX Document', 'KTP', 'NPWP aktif', 'Foto ONU'], a: 3, e: 'Syaratnya form GX Document, KTP, dan NPWP aktif.' },
   ] },
-{ id: 'proforma-invoice', cat: 'admin', title: 'Proforma & Invoice', src: N('1d59b0fbceac80d3993ac473f3965ded'),
+{ id: 'proforma-invoice', cat: 'admin', title: 'Proforma & Invoice', src: N('25d9b0fbceac80ceb16afa1c1aad844c'),
   summary: 'Beda proforma dan invoice, masa berlaku, dan alur ticket-nya.',
   body: `## Definisi
 - **Proforma** = penawaran / quotation sebelum tagihan resmi. Proforma hardware berlaku **1 minggu**.
@@ -403,12 +403,37 @@ window.KB_MATERI.push(
 ## Alur
 1. Request lewat ticket **GX-One** ke Billing Helpdesk.
 2. Nomor ticket proforma diinfokan di **group CSO**.
-3. Pelanggan approve proforma → invoice terbit → pelanggan bayar → pekerjaan dijadwalkan.`,
+3. Pelanggan approve proforma → invoice terbit → pelanggan bayar → pekerjaan dijadwalkan.
+## Billing Statement
+- **Billing Statement** = ringkasan / rekap tagihan akun customer dalam periode tertentu: daftar invoice, pembayaran yang masuk, dan saldo (credit / sisa tagihan).
+- Billing statement **bukan tagihan baru** — dipakai untuk melihat riwayat & posisi tagihan customer.
+- Panduan membaca tagihan untuk customer: https://globalxtreme.net/info/understanding-bill`,
+  addBody: `## Billing Statement
+- **Billing Statement** = ringkasan / rekap tagihan akun customer dalam periode tertentu: daftar invoice, pembayaran yang masuk, dan saldo (credit / sisa tagihan).
+- Billing statement **bukan tagihan baru** — dipakai untuk melihat riwayat & posisi tagihan customer.
+- Panduan membaca tagihan untuk customer: https://globalxtreme.net/info/understanding-bill`,
   quiz: [
+    { q: 'Billing statement adalah…', o: ['Rekap tagihan, pembayaran & saldo akun dalam satu periode', 'Penawaran harga sebelum tagihan resmi', 'Tagihan resmi yang jatuh tempo 7 hari', 'Bukti potong PPh 23'], a: 0, e: 'Billing statement = ringkasan invoice, pembayaran, dan saldo akun — bukan tagihan baru.' },
     { q: 'Masa berlaku proforma hardware adalah…', o: ['1 hari', '1 minggu', '1 bulan', 'Tidak ada batas'], a: 1, e: 'Proforma hardware berlaku 1 minggu.' },
     { q: 'Invoice jatuh tempo berapa hari setelah terbit?', o: ['3', '7', '14', '30'], a: 1, e: 'Invoice jatuh tempo 7 hari setelah terbit.' },
   ] },
-{ id: 'changing-customer-data', cat: 'admin', title: 'Changing Customer Data', src: N('1d59b0fbceac80d3993ac473f3965ded'),
+{ id: 'post-payment', cat: 'admin', title: 'Post Payment (Transfer Rekening Umum)',
+  summary: 'Kapan post payment diproses dan alur ticket-nya untuk customer yang bayar lewat rekening umum.',
+  body: `## Kapan diproses
+- Post payment diproses **setelah** ada **bukti transfer (proof of transfer)** dari customer.
+- Berlaku untuk customer yang melakukan pembayaran lewat **rekening umum**.
+## Prosedur
+1. Terima & cek bukti transfer dari customer.
+2. Kirim email post payment seperti prosedur biasa (prosedur tetap sama).
+3. Setelah email terkirim, **buat ticket sendiri — create & solved sendiri**.
+## Kategori ticket
+- **Info → Billing → Post Payment**.`,
+  quiz: [
+    { q: 'Post payment untuk customer yang bayar lewat rekening umum diproses setelah…', o: ['Customer menelepon CS', 'Ada bukti transfer dari customer', 'Invoice jatuh tempo', 'Finance mengirim laporan bulanan'], a: 1, e: 'Post payment diproses setelah mendapat proof transfer dari customer.' },
+    { q: 'Setelah email post payment terkirim, ticket-nya…', o: ['Dikirim ke Billing Helpdesk', 'Dibuat & di-solved sendiri oleh CSO', 'Tidak perlu dibuat', 'Ditunggu sampai customer konfirmasi'], a: 1, e: 'Prosedurnya tetap sama: ticket create & solved sendiri setelah email.' },
+    { q: 'Kategori ticket untuk post payment adalah…', o: ['Info → Billing → Post Payment', 'Complaint → Billing Problem', 'Info → Account → Activation', 'Info → Package → Promotion'], a: 0, e: 'Post payment masuk kategori Info → Billing → Post Payment.' },
+  ] },
+{ id: 'changing-customer-data', out: 1, cat: 'admin', title: 'Changing Customer Data', src: N('2be9b0fbceac805dba81e03923d19f24'),
   summary: 'Alur perubahan data pelanggan lewat GX Document + ticket ke Billing Helpdesk.',
   body: `## Alur
 1. Pelanggan mengisi form **GX Document**.
@@ -567,7 +592,7 @@ window.KB_MATERI.push(
     { q: 'CSO junior yang ditempatkan di Lobby Badung saat weekend…', o: ['Mengambil antrian', 'Fokus chat, tidak mengambil antrian', 'Libur', 'Menjadi kasir'], a: 1, e: 'Junior (< 1 tahun) fokus handling chat dan mempelajari aturan lobby.' },
     { q: 'Di mana CSO boleh makan saat bertugas di lobby?', o: ['Meja lobby', 'Cafetaria', 'Ruang tunggu customer', 'Di mana saja'], a: 1, e: 'Makan & minum di cafetaria; lobby adalah image perusahaan.' },
   ] },
-{ id: 'follow-up-blokir', cat: 'admin', title: 'Follow Up User Blokir (Retention Harian)', src: N('2819b0fbceac8074972ecce170bfb23d'),
+{ id: 'follow-up-blokir', out: 1, cat: 'admin', title: 'Follow Up User Blokir (Retention Harian)', src: N('2819b0fbceac8074972ecce170bfb23d'),
   summary: 'Target follow up 2 UID blokir per hari beserta kriteria dan template pesannya.',
   body: `## SOP
 - Setiap CSO **wajib follow up 2 UID per hari** dan **wajib buat tiket** untuk setiap follow up.
@@ -800,34 +825,21 @@ window.KB_MATERI.push(
     { q: 'Kendala teknis STB Transvision (login–logout, jam STB) ditangani oleh…', o: ['CC/CSO', 'CTSO', 'Billing', 'Sales'], a: 1, e: 'Seluruh kendala teknis langsung diarahkan ke CTSO.' },
     { q: 'Setelah migrasi ke postpaid, terminasi harus diajukan…', o: ['Kapan saja', 'Minimal 1 bulan sebelumnya', '1 minggu sebelumnya', 'Tidak bisa terminasi'], a: 1, e: 'Wajib minimal 1 bulan sebelumnya, jika tidak tetap terhitung tagihan.' },
   ] },
-{ id: 'crm-guide', cat: 'teknis', title: 'CRM User Guide', src: N('18c9b0fbceac81ec9dcbd6ee43df5508'),
-  summary: 'Navigasi CRM: status akun, activity, package, balance, VA, cashier drawer, dan menu misc.',
-  body: `- Akses via Chrome: http://172.16.79.144/ (login email kantor yang terdaftar di HC).
-## Menu Customer
-- **Manage / List** — data pribadi, login MyGX, email penerima tagihan.
-- **Service Location** — data akun (cari by Account ID / Name / Number / Address); Priority/Score otomatis.
-## Status akun
-- **Active** — internet aktif, tagihan lunas / belum jatuh tempo.
-- **Blocked** — internet mati, lewat jatuh tempo.
-- **Graced** — internet aktif dalam perpanjangan sementara (maks. 3 hari).
-- **Inactive** — berhenti sementara (maks. 3 bulan). **Terminate** — permanen. **Pending** — proses pasang baru.
-## Detail akun
-- Activity: start date, expiry date, **grace date** (waktu pemutusan bila belum bayar), More Action untuk grace.
-- Package: billing date, Include Tax, Include E-Faktur, Include PPh23 (Yes = pelaporan dari pelanggan), Override Package Setting.
-- Balance: Credit (uang muka/kelebihan), Payment, Account total (biru = ada uang muka, merah = ada tagihan).
-- Deposit (bisa dikembalikan setelah 1 tahun kontrak).
-- **VA BCA** hanya dari sesama BCA; **VA Mandiri** dari semua bank (estimasi masuk 10–15 menit).
-- Representatives, Billing Statements (https://globalxtreme.net/info/understanding-bill), Invoice, Payment, Documents, Gallery.
-## Menu Cashier — My Drawer
+{ id: 'crm-guide', cat: 'teknis', title: 'CRM User Guide', keep6: 'teknis', local: 1, src: N('18c9b0fbceac81ec9dcbd6ee43df5508'),   // isi lokal (bukan Notion): CRM tinggal 3 fungsi
+  summary: 'CRM sekarang hanya dipakai untuk check inventory, check harga barang, dan cashier pasang baru.',
+  body: `> CRM sekarang **hanya dipakai untuk 3 hal** di bawah ini. Panduan menu CRM lainnya sudah di-take out.
+- Akses via Chrome: http://172.16.79.144/ (login email kantor yang terdaftar di HC).
+## Dipakai untuk
+1. **Check inventory**.
+2. **Check harga barang**.
+3. **Cashier pasang baru**.
+## Cashier pasang baru — My Drawer
 - **Start Shift** → Invoice Payment (invoice sudah terbit) / **Top Up Credit** (invoice belum terbit).
-- **Close Shift** → isi Actual Cash Balance, Central Receipt pilih I Wayan Yastika.
-## Menu Misc
-- Document (template), Priority (view only), **Coverage Area** (cek coverage by address), Blocking (view only), Broadcast (generate kontak).`,
+- **Close Shift** → isi Actual Cash Balance, Central Receipt pilih I Wayan Yastika.`,
   quiz: [
-    { q: 'Status akun "Graced" artinya…', o: ['Internet mati permanen', 'Internet aktif dalam perpanjangan sementara', 'Proses pasang baru', 'Berhenti sementara 3 bulan'], a: 1, e: 'Graced: internet aktif dalam masa perpanjangan sementara.' },
-    { q: 'VA yang hanya bisa ditransfer dari sesama rekening bank yang sama adalah…', o: ['VA Mandiri', 'VA BCA', 'Keduanya', 'Tidak ada'], a: 1, e: 'VA BCA hanya dari sesama BCA; VA Mandiri dari semua bank.' },
-    { q: 'Pembayaran diterima tapi invoice belum terbit, posting di My Drawer memakai…', o: ['Invoice Payment', 'Top Up Credit', 'Close Shift', 'Broadcast'], a: 1, e: 'Top Up Credit dipakai bila invoice belum diterbitkan.' },
-    { q: 'Untuk mengecek coverage lokasi pemasangan baru gunakan menu…', o: ['Billing', 'Misc → Coverage Area', 'Inventory', 'Cashier'], a: 1, e: 'Menu Misc → Coverage Area (search by address).' },
+    { q: 'Saat ini CRM dipakai untuk apa saja?', o: ['Check inventory, check harga barang & cashier pasang baru', 'Cek status akun & balance customer', 'Grace period & VA customer', 'Broadcast & coverage area'], a: 0, e: 'CRM sekarang hanya untuk check inventory, check harga barang, dan cashier pasang baru.' },
+    { q: 'Pembayaran pasang baru diterima tapi invoice belum terbit, posting di My Drawer memakai…', o: ['Invoice Payment', 'Top Up Credit', 'Close Shift', 'Broadcast'], a: 1, e: 'Top Up Credit dipakai bila invoice belum diterbitkan.' },
+    { q: 'Saat Close Shift di My Drawer, Central Receipt dipilih…', o: ['I Wayan Yastika', 'SPV CSO', 'Customer', 'Billing Helpdesk'], a: 0, e: 'Close Shift: isi Actual Cash Balance, Central Receipt pilih I Wayan Yastika.' },
   ] },
 { id: 'reposisi-relokasi', cat: 'teknis', title: 'Reposisi, Relokasi & Restorasi', src: N('2f19b0fbceac80eab1b6ea99f3381685'),
   summary: 'Membedakan reposisi, relokasi, restorasi, dan pasang baru beserta biaya dan alurnya.',
@@ -1062,7 +1074,7 @@ window.KB_MATERI.push(
     { q: 'Syarat menghapus piutang bulan berjalan adalah…', o: ['Bayar denda', 'Ubah ke kuartal/semester/tahunan & bayar penuh periode berikutnya', 'Minta SPV', 'Grace 48 jam'], a: 1, e: 'Pelanggan pindah ke siklus kuartal/semester/tahunan dan bayar penuh dengan paket sama atau lebih tinggi.' },
     { q: 'Pelanggan inactive tidak memberi kabar sampai akhir bulan ke-3. Apa yang terjadi?', o: ['Diperpanjang otomatis', 'Terminasi otomatis awal bulan ke-4', 'Aktif kembali', 'Dikenakan denda'], a: 1, e: 'Akun diterminasi otomatis oleh sistem pada awal bulan ke-4.' },
   ] },
-{ id: 'promo-padel', cat: 'umum', title: 'Promo Voucher Pay 2 Months Get 1 Month FREE (Padel Event)', src: N('2cd9b0fbceac802d872cda2d85bc3b29'),
+{ id: 'promo-padel', out: 1, cat: 'umum', title: 'Promo Voucher Pay 2 Months Get 1 Month FREE (Padel Event)', src: N('2cd9b0fbceac802d872cda2d85bc3b29'),
   summary: 'Ketentuan dan alur redeem voucher promo event Padel untuk pelanggan baru & existing.',
   body: `## Pelanggan baru
 - Sales kirim data lengkap di Sales After Sales & input GXOne → Billing Helpdesk otomatis pakai **quarterly + diskon 1 bulan**.
@@ -1263,6 +1275,9 @@ S('changing-customer-data', [
   ['Customer ingin mengubah data pelanggan di akunnya. Lewat jalur apa permintaan ini diajukan sekarang?', ['Form GX Document dan ticket GX-One', 'Google Form dan ticket GX-One', 'Email ke Billing Helpdesk', 'Form GX Document lewat chat WA'], 0, 'Perubahan data memakai form GX Document dan ticket GX-One ke Billing Helpdesk. Google Form sudah tidak dipakai.'],
   ['Dari permintaan berikut, mana yang masih diproses lewat email, bukan lewat form?', ['Berhenti layanan TV', 'Ganti alamat', 'Ganti nomor HP', 'Ganti pemilik akun'], 0, 'Trial, refund, dan stop layanan TV masih diproses lewat email.'],
 ]);
+S('proforma-invoice', [
+  ['Customer bertanya apa isi billing statement di akunnya. Apa penjelasanmu?', ['Rekap invoice, pembayaran & saldo akun dalam satu periode', 'Tagihan baru yang harus dibayar 7 hari', 'Penawaran harga sebelum tagihan resmi', 'Bukti potong PPh 23 dari customer'], 0, 'Billing statement = ringkasan invoice, pembayaran, dan saldo akun — bukan tagihan baru.'],
+], 1);
 S('upgrade-vip', [
   ['Team Leader sebuah Group VIP ingin langsung memproses upgrade paket untuk customer. Apakah ini boleh?', ['Tidak, harus lewat chat CSO', 'Boleh bila customer setuju', 'Boleh bila sudah membayar', 'Boleh dengan izin AM'], 0, 'TL tidak boleh memproses langsung. Permintaan upgrade dari Group VIP wajib dilempar ke chat CSO 0361-736811.'],
   ['Permintaan upgrade dari customer VIP masuk ke chat CSO secara acak. Siapa yang bertanggung jawab memprosesnya?', ['CSO yang menerima chat', 'AM incharge group', 'SPV Customer Service', 'Sales area terkait'], 0, 'Untuk penanganan acak, CSO yang menerima chat bertanggung jawab membantu proses upgrade.'],
@@ -1431,12 +1446,6 @@ S('tv-transvision', [
   ['Customer Transvision sudah top up, tetapi siaran TV belum bisa ditonton. Apa langkah pertamamu?', ['Konfirmasi top up ke Team Leader', 'Membuat ticket ke CTSO', 'Minta customer restart STB', 'Minta customer top up ulang'], 0, 'Konfirmasi top up ke Team Leader dan minta bukti screenshot. Bila masih gagal, buat ticket ke CTSO beserta screenshot.'],
   ['Customer Transvision mengeluh tanggal dan jam di STB-nya salah. Siapa yang menangani?', ['CTSO', 'CC atau CSO', 'Dispatcher', 'Team Leader'], 0, 'Masalah login–logout, tanggal dan jam STB, serta bug sistem seluruhnya ditangani CTSO.'],
   ['Calon customer ingin berlangganan Transvision. Apa jawabanmu?', ['Sudah tidak tersedia untuk langganan baru', 'Bisa, lewat input Leads Sales', 'Bisa, lewat menu add-on di MyGX', 'Bisa, sebagai add-on paket internet'], 0, 'Transvision sudah discontinued untuk langganan baru; SOP-nya hanya untuk pelanggan existing.'],
-]);
-S('crm-guide', [
-  ['Di CRM, nilai Account total seorang customer tampil berwarna merah. Apa artinya?', ['Customer punya tagihan', 'Customer punya uang muka', 'Akun sudah terminasi', 'Customer berstatus VIP'], 0, 'Merah berarti ada tagihan, biru berarti ada uang muka.'],
-  ['Customer ingin membayar ke VA BCA dari rekening BNI. Apa saranmu?', ['Pakai VA Mandiri', 'Bisa langsung ke VA BCA', 'Transfer ke rekening BCA', 'Bayar tunai di kantor'], 0, 'VA BCA hanya bisa dari sesama BCA, sedangkan VA Mandiri bisa dari semua bank.'],
-  ['Customer membayar tunai di kasir, tetapi invoice-nya belum terbit. Menu apa yang dipakai di My Drawer?', ['Top Up Credit', 'Invoice Payment', 'Close Shift', 'Billing Statement'], 0, 'Invoice belum terbit memakai Top Up Credit; bila invoice sudah terbit memakai Invoice Payment.'],
-  ['Calon customer bertanya apakah alamatnya sudah ter-cover jaringan GlobalXtreme. Menu CRM apa yang kamu buka?', ['Misc → Coverage Area', 'Customer → Manage', 'Misc → Priority', 'Customer → Service Location'], 0, 'Misc → Coverage Area dipakai untuk cek coverage berdasarkan alamat.'],
 ]);
 S('reposisi-relokasi', [
   ['Customer ingin memindahkan ONU ke ruangan lain di rumah yang sama. Jenis permintaan ini disebut apa?', ['Reposisi', 'Relokasi', 'Restorasi', 'Pasang baru'], 0, 'Pemindahan di alamat yang sama disebut Reposisi; pindah ke alamat baru disebut Relokasi.'],

@@ -97,7 +97,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .dtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .tpbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tpbar input{flex:1;min-width:160px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg)}
 .tps{columns:260px;column-gap:12px}.tps>*{break-inside:avoid;margin-bottom:12px}
-.tboard{margin-bottom:22px}.tbq{border:1px solid var(--line);border-radius:9px;padding:8px 11px;font:inherit;font-size:13px;min-width:200px;background:#fff}
+.tboard{margin-bottom:22px}article.qn[data-qn]{cursor:pointer}.tbq{border:1px solid var(--line);border-radius:9px;padding:8px 11px;font:inherit;font-size:13px;min-width:200px;background:#fff}
 .notes{columns:250px;column-gap:14px}.notes>*{break-inside:avoid;margin-bottom:14px}
 .ios-grid{columns:300px;column-gap:14px}.ios-grid>*{break-inside:avoid;margin-bottom:14px}
 .qn{display:flex;flex-direction:column;background:var(--card);border-radius:18px;padding:14px 14px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);border:1px solid var(--line);transition:box-shadow .2s,transform .2s}
@@ -1248,6 +1248,8 @@ async function dop(b, quiet) {
 /* urutan template: 📌 pinned dulu → urutan manual (tekan & geser) → paling sering di-copy */
 const tplSort = (a, b) => (!!b.t.pin - !!a.t.pin) || ((a.t.ord ?? 1e9) - (b.t.ord ?? 1e9)) || (b.t.uses || 0) - (a.t.uses || 0) || String(b.t.updated_at || '').localeCompare(String(a.t.updated_at || ''));
 const TB = { who: '', q: '' };   // '' = closed: templates open only after clicking a person (or searching)
+/* klik di mana saja dalam kotak template = Copy (kecuali tombol pin/edit/hapus/geser, link, atau saat sedang memblok teks) */
+const tapCopy = (e, c) => Date.now() - (window.__qSorted || 0) < 600 || e.target.closest('button,a,input,textarea,select,[data-qgrip]') || String((window.getSelection && getSelection()) || '').trim() ? null : c.querySelector('[data-qcopy]');
 function tplCards(L, q, showOwner) {
   return L.length ? L.map(({ t, f }) => `<article class="qn${t.pin ? ' pinned' : ''}" data-qn="${esc(t.id)}" data-own="${esc(f)}"><header><div class="qh"><b>${t.pin ? '<span class="qpinb" title="Pinned">📌</span>' : ''}${esc(t.title)}</b><small>${t.cat ? `<span class="qc">${esc(t.cat)}</span>` : ''}${showOwner ? esc(f === 'SPV' ? 'Putri' : nick(f)) : ''}${t.uses ? ` · copied ${t.uses}×` : ''}</small></div>${canDesk(f) ? `<span class="qa"><button type="button" data-qgrip class="qgrip" title="Drag to reorder" aria-label="Drag to reorder">⠿</button><button type="button" data-qpin class="${t.pin ? 'on' : ''}" title="${t.pin ? 'Unpin' : 'Pin to top'}" aria-label="${t.pin ? 'Unpin' : 'Pin to top'}" aria-pressed="${!!t.pin}">📌</button><button type="button" data-qed title="Edit" aria-label="Edit">✎</button><button type="button" data-qdel title="Delete" aria-label="Delete">🗑</button></span>` : ''}</header>
       <div class="qt">${waRich(t.text)}</div><footer><button type="button" class="qcopy" data-qcopy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button></footer></article>`).join('')
@@ -1306,7 +1308,7 @@ function bindTplSort(root) {
     const before = st.card.getBoundingClientRect(); st.grid.insertBefore(st.card, after ? tgt.nextSibling : tgt);
     const now = st.card.getBoundingClientRect(); st.x += now.left - before.left; st.y += now.top - before.top; st.card.style.transform = `translate(${e.clientX - st.x}px,${e.clientY - st.y}px)`;
   });
-  let ending = false; const end = async () => { if (!st || ending) return; ending = true; setTimeout(() => { ending = false; }, 50); const was = st.on && st.card, grid = st.grid; clear(); if (!was) return;
+  let ending = false; const end = async () => { if (!st || ending) return; ending = true; setTimeout(() => { ending = false; }, 50); const was = st.on && st.card, grid = st.grid; clear(); if (!was) return; window.__qSorted = Date.now();
     const own = grid.dataset.sort === '*' ? (was.dataset.own || '') : grid.dataset.sort; if (!own) return;
     const ids = [...grid.querySelectorAll('.qn,.tp')].filter(c => grid.dataset.sort !== '*' || c.dataset.own === own).map(c => c.dataset.qn || c.dataset.tp);
     await dop({ op: 'tpl.order', name: own, ids }, true); toast('Order saved ✓'); if (document.getElementById('tps')) drawTpls(); };
@@ -1328,7 +1330,7 @@ function bindTnp(el) {
     const w = e.target.closest('[data-tnwho]'); if (w) { TNP.who = w.dataset.tnwho; return renderTnp(); }
     if (e.target.closest('[data-tnnew]')) { const own = TNP.who !== '*' ? TNP.who : ME; if (!own) return needLogin(); return tplModal(null, own); }
     const c = e.target.closest('[data-qn]'); if (!c) return; const f = c.dataset.own, t = (deskOf(f).tpls || []).find(x => x.id === c.dataset.qn); if (!t) return;
-    if (e.target.closest('[data-qcopy]')) { const tx = fillVars(t.text, f), bt = e.target.closest('[data-qcopy]'); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
+    const bt = e.target.closest('[data-qcopy]') || tapCopy(e, c); if (bt) { const tx = fillVars(t.text, f); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
     if (e.target.closest('[data-qpin]')) return (pn => dop({ op: 'tpl.pin', name: f, id: t.id, pin: pn }, true).then(ok => ok && toast(pn ? '📌 Pinned to top' : 'Unpinned')))(!t.pin);
     if (e.target.closest('[data-qed]')) return tplModal(t, f);
     if (e.target.closest('[data-qdel]') && confirm('Delete template "' + t.title + '"?')) return dop({ op: 'tpl.del', name: f, id: t.id });
@@ -1338,7 +1340,7 @@ function bindTnp(el) {
 $('#tbQ').addEventListener('input', e => { const v = e.target.value; if (v.trim()) { e.target.value = ''; openTnp('*', v); } });
 $('#tbNew').onclick = () => { const own = ME; if (!own) return needLogin(); if (!canDesk(own)) { toast('You can only add templates to your own desk'); return; } tplModal(null, own); };
 $('#tboard').addEventListener('click', async e => { const c = e.target.closest('[data-qn]'); if (!c) return; const f = c.dataset.own, t = (deskOf(f).tpls || []).find(x => x.id === c.dataset.qn); if (!t) return;
-  if (e.target.closest('[data-qcopy]')) { const tx = fillVars(t.text, f), bt = e.target.closest('[data-qcopy]'); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
+  const bt = e.target.closest('[data-qcopy]') || tapCopy(e, c); if (bt) { const tx = fillVars(t.text, f); try { await navigator.clipboard.writeText(tx); toast('Copied ✓'); bt.classList.add('done'); bt.lastChild.textContent = 'Copied'; setTimeout(() => { bt.classList.remove('done'); bt.lastChild.textContent = 'Copy'; }, 1500); } catch (er) { prompt('Copy:', tx); } if (canDesk(f)) dop({ op: 'tpl.use', name: f, id: t.id }, true); return; }
   if (e.target.closest('[data-qpin]')) return (pn => dop({ op: 'tpl.pin', name: f, id: t.id, pin: pn }, true).then(ok => ok && toast(pn ? '📌 Pinned to top' : 'Unpinned')))(!t.pin);
   if (e.target.closest('[data-qed]')) return tplModal(t, f);
   if (e.target.closest('[data-qdel]') && confirm('Delete template "' + t.title + '"?')) return dop({ op: 'tpl.del', name: f, id: t.id }); });

@@ -2043,23 +2043,31 @@ function sSwot(){const id='ops-swot',title='SWOT Analysis';const nt=noTraffic(id
   const top3=[...D.items].sort((a,b)=>b.v-a.v).slice(0,3),top3S=pct(top3.reduce((s,x)=>s+x.v,0),D.sum),nightShare=pct(N.sum,T.rows.length);
   const md=cs?afrMed(cs):null,w5=cs?afrWithin(cs):null;
   const F=(t)=>({k:'F',t}),A=(t)=>({k:'A',t}),Q=(t)=>({k:'Q',t});
+  /* jadwal shift HD (Public Recap) + kebutuhan per jam dari Manpower Planning */
+  const MD=cs?mpData('cs'):null,SC=MD&&MD.sched,shortH=SC?MD.short:[],pkI=MD&&MD.req?MD.pk:null;
+  const schedS=SC&&!shortH.length?F(`Jadwal shift Helpdesk (${fInt(SC.hc)} orang) menutup semua jam ${HH(MP.open)}–${HH(MP.close)}; jam tersibuk ${HH(MPH[pkI])} dijaga rata-rata <b>${f1(SC.cov[pkI])} orang</b>.`):null;
+  const schedW=SC?(shortH.length?F(`Menurut jadwal shift, jam <b>${shortH.map(HH).join(', ')}</b> on-duty lebih sedikit dari kebutuhan (${fInt(SC.hc)} orang Helpdesk).`):null):Q('Ketimpangan workload per jam perlu dicek dengan jadwal shift (jadwal belum tersinkron).');
+  const schedT=SC&&(SC.noAM||SC.noPM)?F(`Ada <b>${fInt(SC.noAM)}</b> hari tanpa shift pagi dan <b>${fInt(SC.noPM)}</b> hari tanpa shift siang di jadwal — PIC WCM H+1 (pagi) / Investigated H+1 (siang) berisiko kosong.`):null;
   const Sx=[cs&&cs.rateAdj>=90?F(`Resolution rate Customer Support <b>${fPct(cs.rateAdj,1)}</b> (target ≥ 90%).`):null,
       vip&&vip.rateAdj>=95?F(`Resolution VIP <b>${fPct(vip.rateAdj,1)}</b> dari ${fInt(vip.total)} kasus.`):null,
       md!=null&&md<=AFR_SLA?F(`Median first response <b>${f1(md)} menit</b>; ${fPct(w5,0)} tiket diambil ≤ ${AFR_SLA} menit.`):null,
-      F(`Case tetap tertangani 24 jam: ${fInt(N.sum)} case Night Shift masuk di ${fInt(T.fullNights.length||T.nightList.length)} malam.`)].filter(Boolean);
+      F(`Case tetap tertangani 24 jam: ${fInt(N.sum)} case Night Shift masuk di ${fInt(T.fullNights.length||T.nightList.length)} malam.`),schedS].filter(Boolean);
   const Wx=[F(`Beban menumpuk: 3 jam tersibuk (${top3.map(x=>HH(x.h).slice(0,2)).join(', ')}) = <b>${fPct(top3S,0)}</b> case After Sales.`),
       F(`Peak hour ${HH(D.pk.h)} = <b>${f1(D.perHour?D.pk.v/D.perHour:0)}×</b> rata-rata jam After Sales.`),
       cs&&cs.nrAfter?F(`<b>${fInt(cs.nrAfter)}</b> case Customer Support masih No Response setelah H+1.`):null,
-      Q('Ketimpangan workload antar-agent per jam perlu dicek dengan data jadwal shift (belum ada di dataset).')].filter(Boolean);
+      schedW].filter(Boolean);
   const Ox=[A(`Sesuaikan jadwal: tambah coverage di ${top3.map(x=>HH(x.h)).join(', ')}; pindahkan pekerjaan non-urgent (follow-up, admin) ke ${HH(D.lo.h)}.`),
       A(`Koordinasi dengan Contact Center: siapkan handover jam ${HH(NIGHT.from)} dan cek antrean jam ${HH(N.pk.h)} (peak malam) sebelum tim Helpdesk masuk ${HH(NIGHT.to)}.`),
-      A('Siapkan template/macro untuk problem terbanyak di jam sibuk supaya handling lebih cepat.')];
+      A('Siapkan template/macro untuk problem terbanyak di jam sibuk supaya handling lebih cepat.'),
+      A('Sesuai workflow: tetapkan PIC shift pagi untuk WCM H+1 (visit report DotAI) dan PIC shift siang untuk Investigated H+1 (No Resp BC 2 / After Connected) setiap hari di jadwal.')];
   const Tx=[F(`Lonjakan di ${HH(D.pk.h)}: rata-rata <b>${f1(D.pk.v/T.nDays)} case</b>/hari dalam 1 jam — risiko antrean jika agent kurang.`),
       F(`<b>${fPct(nightShare,1)}</b> case masuk di luar jam tim Helpdesk (${HH(NIGHT.from)}–${HH(NIGHT.to)}), ditangani back-up Contact Center.`),
-      Q('Risiko backlog saat back-up malam oleh Contact Center perlu divalidasi dengan jumlah agent CC per malam dan case yang diteruskan ke pagi.')];
+      schedT,
+      Q(`Closing update GX Connect tiap 3 jam (workflow) berbarengan dengan jam sibuk ${top3.map(x=>HH(x.h)).join(', ')} — risiko status tiket telat ter-update.`),
+      Q('Risiko backlog saat back-up malam oleh Contact Center perlu divalidasi dengan jumlah agent CC per malam dan case yang diteruskan ke pagi.')].filter(Boolean);
   const tag={F:'<span class="sw-t f">Fakta</span>',A:'<span class="sw-t a">Rekomendasi</span>',Q:'<span class="sw-t q">Perlu dicek</span>'};
   const box=(cls,name,sub,list)=>`<div class="card swq ${cls}" data-a><div class="sw-h"><b>${name}</b><span>${sub}</span></div><ul>${list.map((x,i)=>`<li>${tag[x.k]}${ed(`${id}.${cls}${i}`,x.t,'span')}</li>`).join('')}</ul></div>`;
-  return head(id,'ops',title,`${trafficSrc(T)} · Fakta = dari data · Rekomendasi = usulan action · Perlu dicek = hipotesis`)+body(`<div class="swg">${box('s','Strengths','kekuatan',Sx)}${box('w','Weaknesses','kelemahan',Wx)}${box('o','Opportunities','peluang',Ox)}${box('t','Threats','risiko',Tx)}</div>`)}
+  return head(id,'ops',title,`${trafficSrc(T)}${SC?' · jadwal shift HD':''} · workflow Helpdesk · Fakta = dari data · Rekomendasi = usulan action · Perlu dicek = hipotesis`)+body(`<div class="swg">${box('s','Strengths','kekuatan',Sx)}${box('w','Weaknesses','kelemahan',Wx)}${box('o','Opportunities','peluang',Ox)}${box('t','Threats','risiko',Tx)}</div>`)}
 
 /* ---------- Manpower Planning (Helpdesk = Customer Support, VIP = Account Manager) ----------
    Shift: Pagi 07–16 & Siang 13–22 (9 jam, break 1 jam → 8 jam efektif), Shift ½ 09–13 (4 jam).
@@ -2078,6 +2086,18 @@ function mpBest(req,total){/* susunan pagi/siang terkecil yang menutup kebutuhan
       if(!best||(total!=null?ratio>best.ratio:(ok&&!best.ok)||(ok===best.ok&&sc>best.sc)))best={P,Q,n,cov:c,ratio,ok,sc}}
     if(total==null&&best&&best.ok)return best}
   return best}
+/* 📅 Jadwal shift aktual (Public Recap CSO → dashboard, /api/todo?shift) dipakai Manpower & SWOT */
+let SHIFT=null;async function loadShift(){try{const j=await fetch('/api/todo?shift=1',{cache:'no-store'}).then(r=>r.ok?r.json():null);if(j&&j.shift&&j.shift.months){SHIFT=j.shift;refresh(0)}}catch(e){}}
+const shHours=code=>{const c=SHIFT&&SHIFT.codes&&SHIFT.codes[code];if(!c||c.type!=='kerja')return null;const m=String(c.time||'').match(/(\d{1,2}):\d\d\D+(\d{1,2}):\d\d/);if(!m)return null;const a=+m[1];let b=+m[2];if(b<=a)b+=24;return [a,b]};
+function mpSched(kind,days){if(!SHIFT||!SHIFT.months||!days.length)return null;const tm=kind==='vip'?'AM':'HD';
+  const cov=MPH.map(()=>0),dowP=Array(7).fill(0),dowD=Array(7).fill(0),ppl=new Set(),codes={};let nd=0,noAM=0,noPM=0;
+  for(const d of days){const iso=isoD(d),mo=SHIFT.months[iso.slice(0,7)];if(!mo||!Array.isArray(mo[tm])||!mo[tm].length)continue;nd++;const w=new Date(d).getDay();dowD[w]++;let am=0,pm=0,on=0;
+    for(const p of mo[tm]){const code=p.days&&p.days[iso],h=shHours(code);if(!h)continue;ppl.add(p.name);on++;const c=SHIFT.codes[code];codes[code]=codes[code]||{n:0,label:c.label||code,time:c.time};codes[code].n++;
+      const len=h[1]-h[0],f=len>=8?(len-1)/len:1;MPH.forEach((hh,i)=>{if(hh>=h[0]&&hh<h[1])cov[i]+=f});if(h[0]<=8)am++;if(h[1]>=21)pm++}
+    dowP[w]+=on;if(!am)noAM++;if(!pm)noPM++}
+  if(nd<Math.max(1,days.length*.5))return null;
+  return {nd,nDays:days.length,cov:cov.map(v=>v/nd),hc:ppl.size,dow:dowP.map((v,i)=>dowD[i]?v/dowD[i]:null),codes:Object.entries(codes).sort((a,b)=>b[1].n-a[1].n),noAM,noPM}}
+setTimeout(loadShift,0);
 function mpData(kind){const m=C[kind];if(!m)return null;const T=trafficData();if(!T.hasTime)return {noTime:1};
   const vip=kind==='vip',re=vip?/account|^am\b/i:/helpdesk/i;
   let team=m.list.filter(r=>re.test(r.team||'')),teamFound=true;if(team.length<m.list.length*.05){team=m.list.filter(r=>r.handler);teamFound=false}
@@ -2093,15 +2113,15 @@ function mpData(kind){const m=C[kind];if(!m)return null;const T=trafficData();if
   const ad=new Map(),ag=new Map();for(const r of team){if(!r.handler)continue;const k=r.handler+'|'+r.day;ad.set(k,(ad.get(k)||0)+1);ag.set(r.handler,(ag.get(r.handler)||0)+1)}
   const adv=[...ad.values()],capData=adv.length?pctl(adv,.75):null,capMed=adv.length?pctl(adv,.5):null;
   const agents=[...ag].map(([n,v])=>({n,v})).sort((a,b)=>b.v-a.v),core=agents.filter(a=>a.v>=Math.max(3,team.length*.03));
-  const hcData=core.length,cap=mpNum(kind+'.cap')||capData,hc=mpNum(kind+'.hc')||hcData,p90=S.edits['mp.basis']==='p90';
+  const sched=mpSched(kind,days),hcData=sched?sched.hc:core.length,cap=mpNum(kind+'.cap')||capData,hc=mpNum(kind+'.hc')||hcData,p90=S.edits['mp.basis']==='p90';
   if(!cap)return {m,team,teamFound,noCap:1};
   const capH=cap/MP.eff,base=p90?dem90:dem,req=base.map(v=>v/capH),req90=dem90.map(v=>v/capH);
   const fte=req.reduce((s,v)=>s+v,0)*7/MP.week,fte90=req90.reduce((s,v)=>s+v,0)*7/MP.week;
-  const rec=mpBest(req),cur=hc>=2?mpBest(req,Math.round(hc)):null;
+  const rec=mpBest(req),cur=sched&&!mpNum(kind+'.hc')?{cov:sched.cov,sched:1}:hc>=2?mpBest(req,Math.round(hc)):null;
   const short=cur?MPH.filter((h,i)=>cur.cov[i]+1e-9<Math.max(req[i],1)):[];
-  const dow=[1,2,3,4,5,6,0].map(w=>{const avg=dowD[w]?dowN[w]/dowD[w]:0,needDay=dowD[w]?MPH.reduce((s,h)=>s+dowH[w][h]/dowD[w],0)/cap:0;return {w,avg,days:dowD[w],need:needDay,maxOff:dowD[w]?Math.max(0,Math.floor(hc-Math.max(needDay*1.15,2))):null}}).filter(x=>x.days);
+  const dow=[1,2,3,4,5,6,0].map(w=>{const avg=dowD[w]?dowN[w]/dowD[w]:0,needDay=dowD[w]?MPH.reduce((s,h)=>s+dowH[w][h]/dowD[w],0)/cap:0;return {w,avg,days:dowD[w],need:needDay,onDuty:sched?sched.dow[w]:null,maxOff:dowD[w]?Math.max(0,Math.floor(hc-Math.max(needDay*1.15,2))):null}}).filter(x=>x.days);
   const pk=MPH.reduce((a,h,i)=>req[i]>req[a]?i:a,0);
-  return {m,team,teamFound,nD,opN,dem,dem90,req,req90,cap,capData,capMed,capH,hc,hcData,core,fte,fte90,rec,cur,short,dow,other,otherTop,p90,pk}}
+  return {m,team,teamFound,nD,opN,dem,dem90,req,req90,cap,capData,capMed,capH,hc,hcData,core,fte,fte90,rec,cur,short,dow,other,otherTop,p90,pk,sched}}
 function mpChart(D,cov,covLab){const rows=MPH.map((h,i)=>({h,need:D.req[i],n90:D.req90[i],cov:cov?cov[i]:0}));
   const top=Math.max(1,...rows.map(r=>Math.max(r.need,r.n90,r.cov)))*1.12;
   return `<div class="mpc">${rows.map(r=>{const sh=cov&&r.cov+1e-9<Math.max(r.need,1);return `<div class="c" title="${HH(r.h)} · butuh ${f1(r.need)} orang (P90 ${f1(r.n90)}) · coverage ${f1(r.cov)}"><div class="v ${sh?'sh':''}">${f1(r.need)}</div><div class="trk">${cov?`<i class="mcv" style="height:${r.cov/top*100}%"></i>`:''}<i class="mnd ${sh?'sh':''}" style="height:${r.need/top*100}%"></i><i class="mp9" style="bottom:${r.n90/top*100}%"></i></div><div class="x">${String(r.h).padStart(2,'0')}</div></div>`}).join('')}</div>
@@ -2114,14 +2134,14 @@ function sManpower(kind){const vip=kind==='vip',id='ops-mp-'+(vip?'vip':'hd'),tn
   if(D.noCap)return head(id,'mp',title)+body(empty('Kolom Handle By belum terbaca','Kapasitas per agent dihitung dari Handle By. Cek Import data → Column mapping.'));
   const R=D.rec,gap=R?R.n-D.hc:0;
   const k=on(id,'kpi')?`<div class="tiles" style="--cols:5">${sm('y','list',`Case ${tn.split(' ')[0]} / hari`,D.opN/D.nD,`jam ${HH(MP.open)}–${HH(MP.close)} · ${fInt(D.nD)} hari`,'d1')}${sm('b','gauge','Kapasitas / agent',D.cap,`case per hari kerja${mpNum(kind+'.cap')?' (diubah manual)':' · P75 data'} · ≈ ${f1(D.capH)}/jam`,'d1')}${sm('o','cal','Beban kerja (FTE)',D.fte,`${MP.week} jam/orang/minggu${D.p90?'':` · hari ramai ${f1(D.fte90)}`}`,'d1')}${tileTxt(gap>0?'o':'g','check','Headcount ideal',fInt(R?R.n:0),`sekarang ${fInt(D.hc)} · ${gap>0?`kurang ${gap}`:gap<0?`lebih ${-gap}`:'pas'}`)}${tileTxt('b','clock','Pagi / Siang',`${R?R.P:0} / ${R?R.Q:0}`,`pagi ${HH(MP.pagi[0]).slice(0,2)}–${HH(MP.pagi[1]).slice(0,2)} · siang ${HH(MP.siang[0]).slice(0,2)}–${HH(MP.siang[1]).slice(0,2)} · ½ ${HH(MP.half[0]).slice(0,2)}–${HH(MP.half[1]).slice(0,2)}`)}</div>`:'';
-  const chart=on(id,'chart')?`<div class="card fill1" data-a style="--f:1.55;display:flex;flex-direction:column"><div class="ctitle">Kebutuhan agent on-duty per jam vs coverage ${D.cur?`${fInt(D.hc)} orang sekarang (${D.cur.P} pagi + ${D.cur.Q} siang)`:R?`${R.P} pagi + ${R.Q} siang`:''}</div>${mpChart(D,D.cur?D.cur.cov:R&&R.cov,D.cur?'Coverage '+fInt(D.hc)+' orang sekarang':'Coverage susunan rekomendasi')}</div>`:'';
+  const chart=on(id,'chart')?`<div class="card fill1" data-a style="--f:1.55;display:flex;flex-direction:column"><div class="ctitle">Kebutuhan agent on-duty per jam vs coverage ${D.cur&&D.cur.sched?`jadwal shift aktual (${fInt(D.hc)} orang · ${fInt(D.sched.nd)} hari)`:D.cur?`${fInt(D.hc)} orang sekarang (${D.cur.P} pagi + ${D.cur.Q} siang)`:R?`${R.P} pagi + ${R.Q} siang`:''}</div>${mpChart(D,D.cur?D.cur.cov:R&&R.cov,D.cur&&D.cur.sched?'On-duty menurut jadwal (rata-rata)':D.cur?'Coverage '+fInt(D.hc)+' orang sekarang':'Coverage susunan rekomendasi')}</div>`:'';
   const tb=on(id,'dow')?(()=>{const mx=Math.max(...D.dow.map(y=>y.need)),mn=Math.min(...D.dow.map(y=>y.need)),cl=x=>x.need===mx?'hi':x.need===mn?'lo':'';
-    return `<div class="card" data-a style="--f:1;display:flex;flex-direction:column"><div class="ctitle">Per hari · atur libur & shift ½</div><table class="tbl mpt"><thead><tr><th></th>${D.dow.map(x=>`<th class="n ${cl(x)}">${DOWS[x.w]}</th>`).join('')}</tr></thead><tbody><tr><td>Case/hari</td>${D.dow.map(x=>`<td class="n ${cl(x)}">${f1(x.avg)}</td>`).join('')}</tr><tr><td>Butuh on-duty</td>${D.dow.map(x=>`<td class="n b ${cl(x)}">${f1(x.need)}</td>`).join('')}</tr><tr><td>Maks libur/½</td>${D.dow.map(x=>`<td class="n ${cl(x)}">${x.maxOff==null?'—':fInt(x.maxOff)}</td>`).join('')}</tr></tbody></table><div class="legend" style="margin-top:auto"><span><i style="background:#EAF6EE"></i>tersepi → cocok libur/½</span><span><i style="background:#FFF1E6"></i>teramai</span><span>maks libur = headcount − kebutuhan (+15%)</span></div></div>`})():'';
+    return `<div class="card" data-a style="--f:1;display:flex;flex-direction:column"><div class="ctitle">Per hari · atur libur & shift ½</div><table class="tbl mpt"><thead><tr><th></th>${D.dow.map(x=>`<th class="n ${cl(x)}">${DOWS[x.w]}</th>`).join('')}</tr></thead><tbody><tr><td>Case/hari</td>${D.dow.map(x=>`<td class="n ${cl(x)}">${f1(x.avg)}</td>`).join('')}</tr><tr><td>Butuh on-duty</td>${D.dow.map(x=>`<td class="n b ${cl(x)}">${f1(x.need)}</td>`).join('')}</tr>${D.sched?`<tr><td>Masuk (jadwal)</td>${D.dow.map(x=>`<td class="n ${cl(x)}">${x.onDuty==null?'—':f1(x.onDuty)}</td>`).join('')}</tr>`:''}<tr><td>Maks libur/½</td>${D.dow.map(x=>`<td class="n ${cl(x)}">${x.maxOff==null?'—':fInt(x.maxOff)}</td>`).join('')}</tr></tbody></table><div class="legend" style="margin-top:auto"><span><i style="background:#EAF6EE"></i>tersepi → cocok libur/½</span><span><i style="background:#FFF1E6"></i>teramai</span><span>maks libur = headcount − kebutuhan (+15%)</span></div></div>`})():'';
   const pkH=MPH[D.pk],sorted=[...D.dow].sort((a,b)=>a.need-b.need),low=sorted.slice(0,2).map(x=>DOW[x.w]),high=sorted.slice(-2).reverse().map(x=>DOW[x.w]);
   const h=hl(id,[`Beban ${f1(D.opN/D.nD)} case/hari = <b>${f1(D.fte)} FTE</b>; supaya tiap jam ${HH(MP.open)}–${HH(MP.close)} tertutup butuh <b>${R?R.n:0} orang (${R?R.P:0} pagi + ${R?R.Q:0} siang)</b>, sekarang ${fInt(D.hc)}${gap>0?` → <b>kurang ${gap}</b>`:gap<0?` → slack ${-gap}`:''}.`,
     D.short.length?`Dengan ${fInt(D.hc)} orang, jam <b>${D.short.map(HH).join(', ')}</b> belum tertutup.`:`Jam paling butuh orang <b>${HH(pkH)}</b> (${f1(D.req[D.pk])} agent on-duty).`,
     `Libur & shift ½ paling aman di <b>${low.join(' / ')}</b>; hindari ${high.join(' / ')} (paling ramai).`]);
-  return head(id,'mp',title,`Sumber: case ${vip?'VIP':'Customer Support'} yang di-handle ${D.teamFound?(vip?'Account Manager':'tim Helpdesk'):'semua tim'} · jam Created ${HH(MP.open)}–${HH(MP.close)} · ${esc(C.long)} · kapasitas = P75 case per agent per hari`)+body(mpInputs(kind,D)+k+row(chart,tb)+h)}
+  return head(id,'mp',title,`Sumber: case ${vip?'VIP':'Customer Support'} yang di-handle ${D.teamFound?(vip?'Account Manager':'tim Helpdesk'):'semua tim'} · jam Created ${HH(MP.open)}–${HH(MP.close)} · ${esc(C.long)} · kapasitas = P75 case per agent per hari${D.sched?` · headcount & coverage = jadwal shift ${vip?'AM':'HD'}`:''}`)+body(mpInputs(kind,D)+k+row(chart,tb)+h)}
 function sManpowerRec(){const id='ops-mp-rec',title='Manpower Recommendation';
   const hd=C.cs?mpData('cs'):null,vp=C.vip?mpData('vip'):null;
   if(!hd&&!vp)return head(id,'mp',title)+body(needCS());

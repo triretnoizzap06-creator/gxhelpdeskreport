@@ -69,7 +69,7 @@
   const BD = { strip: '', chip: 'linear-gradient(135deg,#FDE68A,#FBCFE8 55%,#BFDBFE)', fg: '#3F2A00', m: 'cake', say: 'Happy Birthday! 🎉' };
 
   /* ---------- dates ---------- */
-  const FIXED = { '01-01': 'newyear', '08-17': 'merdeka', '10-31': 'halloween', '12-22': 'ibu', '12-25': 'xmas' };   // 22 Des = Hari Ibu (menggantikan tema Natal khusus hari itu)
+  const FIXED = { '01-01': 'newyear', '01-02': 'newyear', '01-03': 'newyear', '08-17': 'merdeka', '10-31': 'halloween', '12-22': 'ibu', '12-25': 'xmas' };   // 22 Des = Hari Ibu (menggantikan tema Natal khusus hari itu)
   const DATED = {   // SKB 3 Menteri 2027
     '2027-01-05': 'isra', '2027-02-06': 'imlek', '2027-03-08': 'nyepi', '2027-03-10': 'lebaran', '2027-03-11': 'lebaran', '2027-03-28': 'easter',
     '2027-05-17': 'adha', '2027-05-20': 'waisak', '2027-06-06': 'hijri', '2027-08-15': 'maulid', '2027-12-26': 'isra'

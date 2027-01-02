@@ -84,6 +84,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "ai-report.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "cr.js",
       "use": "@vercel/static"
     },

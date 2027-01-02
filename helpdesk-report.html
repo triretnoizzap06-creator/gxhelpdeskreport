@@ -2093,7 +2093,7 @@ function mpSched(kind,days){if(!SHIFT||!SHIFT.months||!days.length)return null;c
   const cov=MPH.map(()=>0),dowP=Array(7).fill(0),dowD=Array(7).fill(0),ppl=new Set(),codes={};let nd=0,noAM=0,noPM=0;
   for(const d of days){const iso=isoD(d),mo=SHIFT.months[iso.slice(0,7)];if(!mo||!Array.isArray(mo[tm])||!mo[tm].length)continue;nd++;const w=new Date(d).getDay();dowD[w]++;let am=0,pm=0,on=0;
     for(const p of mo[tm]){const code=p.days&&p.days[iso],h=shHours(code);if(!h)continue;ppl.add(p.name);on++;const c=SHIFT.codes[code];codes[code]=codes[code]||{n:0,label:c.label||code,time:c.time};codes[code].n++;
-      const len=h[1]-h[0],f=len>=8?(len-1)/len:1;MPH.forEach((hh,i)=>{if(hh>=h[0]&&hh<h[1])cov[i]+=f});if(h[0]<=8)am++;if(h[1]>=21)pm++}
+      MPH.forEach((hh,i)=>{if(hh>=h[0]&&hh<h[1])cov[i]+=1});if(h[0]<=8)am++;if(h[1]>=21)pm++}
     dowP[w]+=on;if(!am)noAM++;if(!pm)noPM++}
   if(nd<Math.max(1,days.length*.5))return null;
   return {nd,nDays:days.length,cov:cov.map(v=>v/nd),hc:ppl.size,dow:dowP.map((v,i)=>dowD[i]?v/dowD[i]:null),codes:Object.entries(codes).sort((a,b)=>b[1].n-a[1].n),noAM,noPM}}

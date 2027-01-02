@@ -178,6 +178,10 @@
     {
       "src": "gx-keys.js",
       "use": "@vercel/static"
+    },
+    {
+      "src": "site.webmanifest",
+      "use": "@vercel/static"
     }
   ],
   "routes": [

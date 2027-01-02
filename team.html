@@ -308,6 +308,10 @@ textarea.at-on{position:relative;background:transparent!important;color:transpar
 @media (max-width:760px){.pn-g{grid-template-columns:1fr}}
 main.wide{max-width:1640px}
 .vrep .vr-tx p{display:none}.vrep .vr-card{cursor:pointer}
+.vrep .vr-card{position:relative;overflow:hidden;border-left:4px solid var(--vr-c,#F5C518)}.vrep .vr-ic{background:var(--vr-bg)!important;color:var(--vr-c)}.vrep .ios-btn{background:var(--vr-c)!important;border-color:var(--vr-c)!important;color:#fff!important}.vrep .vr-tx h2{color:var(--vr-ink,inherit)}
+.vr-rfo{--vr-c:#E8590C;--vr-bg:linear-gradient(160deg,#FFE8D6,#FFC9A3);--vr-ink:#9A3412}.vr-visit{--vr-c:#0F766E;--vr-bg:linear-gradient(160deg,#D5F5EE,#9FE3D3);--vr-ink:#115E59}.vr-ai{--vr-c:#6D28D9;--vr-bg:linear-gradient(160deg,#EDE7FE,#CDBDFB);--vr-ink:#5B21B6}
+.vrep .vr-card:hover{box-shadow:0 6px 18px rgba(0,0,0,.06)}
+
 .lay{display:flex;flex-direction:column}.lay-c{order:1;min-width:0}.lay-l{order:2}.lay-r{order:3}
 @media (min-width:1280px){main{max-width:1640px}.lay{display:grid;grid-template-columns:260px minmax(0,1fr) 340px;gap:22px;align-items:start}.lay-l{order:0;grid-column:1;grid-row:1;position:sticky;top:76px}.lay-c{grid-column:2;grid-row:1}.lay-r{grid-column:3;grid-row:1;position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}
   .lay-l .tboard .tools-h{flex-wrap:wrap}.lay-l .tboard .tools-h h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.lay-l .ios-search{min-width:0;flex:1 1 100%;order:3}.lay-l #tbWho.ios-seg{grid-template-columns:1fr;gap:8px}.lay-l .tbp{padding:9px 12px}.tbp.tball{display:block;text-align:center;font-weight:600;font-size:13px;color:var(--muted);border-style:dashed}
@@ -338,9 +342,9 @@ main.wide{max-width:1640px}
   </div><aside class="lay-l" aria-label="Reports">
   <section class="tboard"><div class="tools-h"><h2>Message Templates</h2><span class="sp"></span><label class="ios-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tbQ" type="search" placeholder="Search"></label><button class="ios-btn" id="tbNew" type="button">＋ New</button></div>
     <div class="ios-seg" id="tbWho"></div><div class="ios-grid" id="tboard"></div></section>
-  <section class="vrep" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
-  <section class="vrep"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
-  <section class="vrep"><div class="vr-card"><div class="vr-ic">💬</div><div class="vr-tx"><h2>AI Report</h2><p>Report DotAI mistakes with the room chat link, and read the answers — synced with CSO Workspace.</p></div><button class="ios-btn" id="airOpen" type="button">Open AI Report</button></div></section>
+  <section class="vrep vr-rfo" id="rfoSec" hidden><div class="vr-card"><div class="vr-ic">📑</div><div class="vr-tx"><h2>RFO Report</h2><p>Reason of Outage letter for the customer — fill or paste the outage details, the duration is counted for you. Download as PDF or image.</p></div><button class="ios-btn" id="rfoOpen" type="button">Create RFO Report</button></div></section>
+  <section class="vrep vr-visit"><div class="vr-card"><div class="vr-ic">📄</div><div class="vr-tx"><h2>Customer Visit Report</h2><p>Paste the technician's visit details → get a clean report image for the customer. Edit anything, then download or copy it straight into WhatsApp.</p></div><button class="ios-btn" id="vrOpen" type="button">Create Report</button></div></section>
+  <section class="vrep vr-ai"><div class="vr-card"><div class="vr-ic">💬</div><div class="vr-tx"><h2>AI Report</h2><p>Report DotAI mistakes with the room chat link, and read the answers — synced with CSO Workspace.</p></div><button class="ios-btn" id="airOpen" type="button">Open AI Report</button></div></section>
   </aside><aside class="lay-r" aria-label="Tools & Access">
   <section class="tools"><div class="tools-h"><h2>Tools &amp; Access</h2><span class="sp"></span><span id="tState"></span><button class="btn hidden" id="tEdit">✎ Edit Tools</button><button class="btn hidden" id="tLogin">🔒 SPV Login to Edit</button></div>
     <div id="tUnlock"></div><div id="tools"></div></section>

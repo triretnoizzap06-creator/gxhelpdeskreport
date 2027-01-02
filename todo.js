@@ -474,13 +474,13 @@ export default async function handler(req, res) {
     }
     if (q.get('shift') != null) {
       const KEY = 'team-shift-schedule';
-      if (req.method === 'GET') { const { d } = await docOf(KEY); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null, changes: Array.isArray(d.changes) ? d.changes : [] } : null }); }
+      if (req.method === 'GET') { const { d } = await docOf(KEY); const cl = n => String(n || '').replace(/\s*[●•·].*$/, '').trim(); if (d && d.months) Object.values(d.months).forEach(m => ['HD', 'AM'].forEach(t => Array.isArray(m && m[t]) && m[t].forEach(x => { if (x) x.name = cl(x.name); }))); return json(res, { shift: d && d.months ? { months: d.months, codes: d.codes || {}, updatedAt: d.updatedAt || null, changes: Array.isArray(d.changes) ? d.changes : [] } : null }); }
       if (req.method !== 'POST') return json(res, { error: 'method' }, 405);
       const b = await readJson(req), now = new Date().toISOString();
       if (!authed(req) && !(await relayOk(b.key))) return json(res, { error: 'spv-login-required', detail: 'Login sebagai SPV untuk sync jadwal.' }, 401);
       const months = (Array.isArray(b.months) ? b.months : []).filter(m => m && /^\d{4}-\d{2}$/.test(m.month)).slice(0, 3);
       if (!months.length) return json(res, { error: 'no-data', detail: 'Tidak ada data jadwal.' }, 400);
-      const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 80), nick: str(p && p.nick, 30), days }; };
+      const person = p => { const days = {}; Object.entries((p && p.days) || {}).forEach(([k, v]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = str(v, 8); }); return { name: str(p && p.name, 120).replace(/\s*[●•·].*$/, '').trim().slice(0, 80), nick: str(p && p.nick, 30), days }; };
       const codes = {}; Object.entries(b.codes || {}).slice(0, 80).forEach(([k, v]) => { codes[str(k, 8)] = { label: str(v && v.label, 40), time: str(v && v.time, 20), type: str(v && v.type, 10), bg: /^#[0-9a-f]{3,8}$/i.test(v && v.bg) ? v.bg : '', fg: /^#[0-9a-f]{3,8}$/i.test(v && v.fg) ? v.fg : '' }; });
       let fresh = [];
       await saveDoc(KEY, d => { const old = d.months && typeof d.months === 'object' ? d.months : {}, today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); fresh = [];

@@ -2047,7 +2047,7 @@ function sSwot(){const id='ops-swot',title='SWOT Analysis';const nt=noTraffic(id
   const MD=cs?mpData('cs'):null,SC=MD&&MD.sched,shortH=SC?MD.short:[],pkI=MD&&MD.req?MD.pk:null;
   const schedS=SC&&!shortH.length?F(`Jadwal shift Helpdesk (${fInt(SC.hc)} orang) menutup semua jam ${HH(MP.open)}–${HH(MP.close)}; jam tersibuk ${HH(MPH[pkI])} dijaga rata-rata <b>${f1(SC.cov[pkI])} orang</b>.`):null;
   const schedW=SC?(shortH.length?F(`Menurut jadwal shift, jam <b>${shortH.map(HH).join(', ')}</b> on-duty lebih sedikit dari kebutuhan (${fInt(SC.hc)} orang Helpdesk).`):null):Q('Ketimpangan workload per jam perlu dicek dengan jadwal shift (jadwal belum tersinkron).');
-  const schedT=SC&&(SC.noAM||SC.noPM)?F(`Ada <b>${fInt(SC.noAM)}</b> hari tanpa shift pagi dan <b>${fInt(SC.noPM)}</b> hari tanpa shift siang di jadwal — PIC WCM H+1 (pagi) / Investigated H+1 (siang) berisiko kosong.`):null;
+  const schedT=SC&&(SC.noAM||SC.noPM)?F(`Jadwal: ${[SC.noAM?`<b>${fInt(SC.noAM)} hari</b> tanpa shift pagi (PIC WCM H+1)`:'',SC.noPM?`<b>${fInt(SC.noPM)} hari</b> tanpa shift siang (PIC Investigated H+1)`:''].filter(Boolean).join(' dan ')} — tugas H+1 berisiko tertunda.`):null;
   const Sx=[cs&&cs.rateAdj>=90?F(`Resolution rate Customer Support <b>${fPct(cs.rateAdj,1)}</b> (target ≥ 90%).`):null,
       vip&&vip.rateAdj>=95?F(`Resolution VIP <b>${fPct(vip.rateAdj,1)}</b> dari ${fInt(vip.total)} kasus.`):null,
       md!=null&&md<=AFR_SLA?F(`Median first response <b>${f1(md)} menit</b>; ${fPct(w5,0)} tiket diambil ≤ ${AFR_SLA} menit.`):null,
@@ -2064,7 +2064,7 @@ function sSwot(){const id='ops-swot',title='SWOT Analysis';const nt=noTraffic(id
       F(`<b>${fPct(nightShare,1)}</b> case masuk di luar jam tim Helpdesk (${HH(NIGHT.from)}–${HH(NIGHT.to)}), ditangani back-up Contact Center.`),
       schedT,
       Q(`Closing update GX Connect tiap 3 jam (workflow) berbarengan dengan jam sibuk ${top3.map(x=>HH(x.h)).join(', ')} — risiko status tiket telat ter-update.`),
-      Q('Risiko backlog saat back-up malam oleh Contact Center perlu divalidasi dengan jumlah agent CC per malam dan case yang diteruskan ke pagi.')].filter(Boolean);
+      ].filter(Boolean);
   const tag={F:'<span class="sw-t f">Fakta</span>',A:'<span class="sw-t a">Rekomendasi</span>',Q:'<span class="sw-t q">Perlu dicek</span>'};
   const box=(cls,name,sub,list)=>`<div class="card swq ${cls}" data-a><div class="sw-h"><b>${name}</b><span>${sub}</span></div><ul>${list.map((x,i)=>`<li>${tag[x.k]}${ed(`${id}.${cls}${i}`,x.t,'span')}</li>`).join('')}</ul></div>`;
   return head(id,'ops',title,`${trafficSrc(T)}${SC?' · jadwal shift HD':''} · workflow Helpdesk · Fakta = dari data · Rekomendasi = usulan action · Perlu dicek = hipotesis`)+body(`<div class="swg">${box('s','Strengths','kekuatan',Sx)}${box('w','Weaknesses','kelemahan',Wx)}${box('o','Opportunities','peluang',Ox)}${box('t','Threats','risiko',Tx)}</div>`)}

@@ -1271,7 +1271,7 @@ function subFallback(ds,I){const mp=new Map();if(I.team<0||I.handler<0)return mp
 function prepMain(ds,kind,fromCs){
   if(!ds)return [];
   const I=idx(ds,MAIN_FIELDS),g=(r,k)=>I[k]<0?'':String(r[I[k]]??'').trim(),EX=exclList(),isEx=n=>!!n&&EX.includes(norm(n)),AT=afrIdx(ds,I);
-  const out=[],seen=new Set(),TZ=tzShift(ds,I),FX=afrFixMap(),LK=afrLockMap(),LOCK=afrLockedCol(ds,I),SUBOF=subFallback(ds,I),teamFor=h=>SUBOF.get(h)||ROSTER_TEAM.get(norm(h))||'Other';
+  const out=[],seen=new Set(),TZ=tzShift(ds,I),FX=afrFixMap(),LK=afrLockMap(),LOCK=afrLockedCol(ds,I),SUBOF=subFallback(ds,I),teamFor=h=>SUBOF.get(h)||ROSTER_TEAM.get(norm(h))||(kind==='vip'?'Other':'Helpdesk');   /* handler tanpa Sub Division → Helpdesk (CS report) */
   const NAMES=FX.size&&I.monitored>=0?[...new Set(ds.rows.map(r=>agentName(r[I.monitored])).filter(Boolean))]:[];
   for(const r of ds.rows){
     let date=I.date<0?null:parseDate(r[I.date]);if(date!=null&&TZ)date+=TZ;

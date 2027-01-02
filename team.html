@@ -63,7 +63,7 @@ main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
 .trow .act2{display:flex;gap:4px;justify-content:flex-end}.trow .ed{display:none;gap:4px}.editing .trow .ed{display:flex}.editing .trow .act2 .open{display:none}
 .editing .trow{grid-template-columns:minmax(170px,1.05fr) minmax(230px,1.45fr) minmax(220px,1.25fr) 150px}
 .tools .k{display:none}
-.lnks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #F1F1F3}.lnks-h{width:100%;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.lnks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #F1F1F3}.lnks-sep{flex-basis:100%;height:1px;background:var(--line);margin:4px 0}.lnks-h{width:100%;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .lk2{display:inline-flex;align-items:center;gap:4px}.lk2 a{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;text-decoration:none;color:var(--ink);font-size:13px;max-width:100%}
 .lk2 a:hover{border-color:var(--y);background:#FFFBEA}.lk2 a b{font-weight:700}.lk2 a small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.lk2 a em{font-style:normal;color:var(--muted);font-size:12px}
 .lk2 .ed{display:none;gap:3px}.editing .lk2 .ed{display:inline-flex}
@@ -478,8 +478,12 @@ function quickHtml(G) { const L = [], seen = new Set(), key = (n, u) => String(n
     const k = key(it.name, u); if (seen.has(k)) return; seen.add(k); L.push({ it, u, gi, ii }); }));
   if (!L.some(x => x.u === GXC)) L.unshift({ it: { name: 'GX Connect' }, u: GXC });
   if (!L.length) return '';
-  return `<div class="tg"><div class="tg-h"><span>Quick Links</span><span class="cnt">${L.length}</span></div><div class="lnks">${L.map(({ it, u }) => { const ext = /^https?:/.test(u);
-    return `<span class="lk2"><a href="${esc(u || '#')}"${ext ? ' target="_blank" rel="noopener"' : ''} title="${esc(it.note || u)}"><b>${esc(it.name)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}<em>${ext ? '↗' : '→'}</em></a></span>`; }).join('')}</div></div>`; }
+  /* urutan grup: GX Connect → TMRW Labs → link kerjaan → CSO Workspace & tools dashboard, dipisah garis */
+  const grp = ({ it, u }) => /gxcsconnect\./.test(u) ? 0 : /tmrw/i.test((it.name || '') + ' ' + u) ? 1 : /cso workspace|knowledge base|^quiz/i.test(it.name || '') ? 3 : 2;
+  const B = [[], [], [], []]; L.forEach(x => B[grp(x)].push(x)); B[0].sort((a, c) => (/public/i.test(a.it.name) ? 1 : 0) - (/public/i.test(c.it.name) ? 1 : 0));
+  const one = ({ it, u }) => { const ext = /^https?:/.test(u);
+    return `<span class="lk2"><a href="${esc(u || '#')}"${ext ? ' target="_blank" rel="noopener"' : ''} title="${esc(it.note || u)}"><b>${esc(it.name)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}<em>${ext ? '↗' : '→'}</em></a></span>`; };
+  return `<div class="tg"><div class="tg-h"><span>Quick Links</span><span class="cnt">${L.length}</span></div><div class="lnks">${B.filter(g => g.length).map(g => g.map(one).join('')).join('<span class="lnks-sep" aria-hidden="true"></span>')}</div></div>`; }
 function renderTools() {
   const G = ensure(TEAM);
   $('#tools').closest('.tools').classList.toggle('editing', TL.edit);

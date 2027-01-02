@@ -26,10 +26,10 @@
   /* ---- <input type="date"> → tampilan dd/mm/yy (pakai label di atas input; picker bawaan tetap jalan) ---- */
   const css = document.createElement('style');
   css.textContent = `.gxd{position:relative;display:inline-block;max-width:100%}.gxd>input[type=date]{color:transparent!important}.gxd>input[type=date]::-webkit-datetime-edit{color:transparent!important}
-.gxd-v{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;font:inherit;color:inherit;white-space:nowrap;overflow:hidden}.gxd-v.ph{opacity:.45}`;
+.gxd-v{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;font:inherit;color:inherit;white-space:nowrap;overflow:hidden}.gxd-v.ph{opacity:.45}.gxd:has(.dmy)>.gxd-v{display:none!important}.gxd:has(.dmy){display:inline-flex}`;   /* halaman yg punya input dd/mm/yyyy sendiri (.dmy, mis. Helpdesk Report) → label ini disembunyikan biar tidak numpuk */
   const lab = inp => { const v = inp.parentElement && inp.parentElement.classList.contains('gxd') ? inp.nextElementSibling : null; if (!v) return;
     v.textContent = inp.value ? gxDMY(inp.value) : 'dd/mm/yy'; v.classList.toggle('ph', !inp.value); };
-  const wrap = inp => { if (inp.dataset.gxd || inp.closest('.gxd')) return; inp.dataset.gxd = 1; const c0 = getComputedStyle(inp).color; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c0)) inp.dataset.gxdColor = c0;
+  const wrap = inp => { if (inp.dataset.gxd || inp.dataset.dmy || inp.closest('.gxd,.dmy')) return; inp.dataset.gxd = 1; const c0 = getComputedStyle(inp).color; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c0)) inp.dataset.gxdColor = c0;
     const cs = getComputedStyle(inp), w = document.createElement('span'); w.className = 'gxd'; if (cs.display === 'block' || inp.style.width === '100%' || cs.width === inp.parentElement.clientWidth + 'px') w.style.display = 'block';
     inp.parentNode.insertBefore(w, inp); w.appendChild(inp); const v = document.createElement('span'); v.className = 'gxd-v'; w.appendChild(v);
     const pl = parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth); v.style.left = pl + 'px'; v.style.fontSize = cs.fontSize; v.style.fontWeight = cs.fontWeight; v.style.color = inp.dataset.gxdColor || getComputedStyle(w).color;
